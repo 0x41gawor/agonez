@@ -4,7 +4,7 @@ The **single source of truth for progress**. Every agent reads this file first a
 last step of its task. Humans pick the next task from "Next up" and paste the matching prompt from
 [AGENT_PROMPTS.md](AGENT_PROMPTS.md).
 
-Last updated: 2026-11-28 — T3.1 (#7) in **review** on `impl/T3.1-identity-binding`, rebased on `b024385`: lineage identity and revision binding everywhere; golden re-run against the pre-T3.1 baseline shows only the ten additive `04` §2 fields plus one by-design refusal (run 1, session 15, `session_not_current`). Earlier today: T5.1 merged (`8400aac`, promotion via duplicate; not on the numbered path); #6 (T2.1 + T2.3 + T6.2 docs, `e1a0dee`) deployed 17:18 UTC, post-deploy checks passed (handoff/T6.2.md). Next: review and merge #7, then #8 T3.5 ∥ T3.2.
+Last updated: 2026-11-28 — #7 T3.1 merged (`2ac8650`): lineage identity and revision binding everywhere, run header fields of `04` §2; golden vs the pre-T3.1 baseline: only `ADDITIVE_FIELDS` + run 1 session 15 (`session_not_current`, by design). Not deployed yet (no migration). Next: #8 T3.5 ∥ T3.2.
 
 ---
 
@@ -14,8 +14,8 @@ Last updated: 2026-11-28 — T3.1 (#7) in **review** on `impl/T3.1-identity-bind
 | --- | --- | --- | --- |
 | 1 | ~~Deploy #6~~ | — | Deployed 2026-11-28 17:18 UTC; checks per [handoff/T6.2.md](handoff/T6.2.md) passed. The runner's "Applying database migration" INFO line is not printed (logging is configured after the migration step); `agonez_schema_migrations` is the check. Rollback: redeploy `e79fc1d`, never older than `227d3ce`. |
 | 2 | ~~T5.1~~ promotion backend | — | Merged `8400aac` 2026-11-28 ([handoff/T5.1.md](handoff/T5.1.md)); no migration. T3.1 rebases on it (shared file: `tests/integration/test_run_creation.py`). |
-| 3 | **T3.1** (#7) | — | In **review** (mandatory) on `impl/T3.1-identity-binding`. Golden: only `ADDITIVE_FIELDS` + run 1 session 15 (`session_not_current`, by design; [handoff/T3.1.md](handoff/T3.1.md)). Merge gate "T2.3 re-run" done on the branch; rebased on `b024385` (T5.1) and re-run against the same baseline (handoff/T3.1.md). |
-| 4 | **T3.5** ∥ **T3.2** (#8) | each other | After #7 merges. T3.5 edits `execution/service.py` (after T3.1, not in parallel with it). T3.2 can reuse `RunPlanRepository.has_unapplied_changes` and the run-header SQL fragments (handoff/T3.1.md "For the next tasks"). |
+| 3 | ~~T3.1~~ (#7) | — | Merged `2ac8650` 2026-11-28 ([handoff/T3.1.md](handoff/T3.1.md)); no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `b024385`. |
+| 4 | **T3.5** ∥ **T3.2** (#8) | each other | Ready now (#7 merged). T3.5 edits `execution/service.py` (after T3.1, not in parallel with it). T3.2 can reuse `RunPlanRepository.has_unapplied_changes` and the run-header SQL fragments (handoff/T3.1.md "For the next tasks"). |
 
 Update this table whenever a task finishes.
 
@@ -43,7 +43,7 @@ deploys with `./redeploy.sh` from `/home/agonez`; agents never deploy.
 | 4 | T1.2 | review | A | ✓ `64ce51f` 2026-11-25 |
 | 5 | T2.2 | review | B | ✓ `227d3ce` 2026-11-28 |
 | 6 | T2.1 + T2.3 (stacked, merged together; + T6.2 docs) | review + **T6.2** (passed, [handoff/T6.2.md](handoff/T6.2.md)) | B | ✓ `e1a0dee` 2026-11-28 |
-| 7 | T3.1 | review (mandatory) + T2.3 re-run | B | |
+| 7 | T3.1 | review (mandatory) + T2.3 re-run | B | ✓ `2ac8650` 2026-11-28 |
 | 8 | T3.5, T3.2 | review | C | |
 | 9 | T3.3 | review (mandatory) | C | |
 | 10 | T3.4 | review (mandatory) | C | |
@@ -66,11 +66,11 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | T2.1 | Migration 0019: convert legacy runs | T1.1, T0.2, T2.2 (merge), T6.2 (merge) | done | `impl/T2.1-convert-legacy-runs` (deleted) | merged in `e1a0dee` (#6) | 2026-11-28 |
 | T2.2 | Run creation/deletion with run plans | T1.2 | done | `impl/T2.2-run-creation` (deleted) | `227d3ce` | 2026-11-28 |
 | T2.3 | Conversion golden comparison | T2.1 (stacked) | done | `impl/T2.3-golden-comparison` (deleted) | merged in `e1a0dee` (#6) | 2026-11-28 |
-| T3.1 | Identity and binding refactor (+ run header fields) | T2.1 + T2.3 merged | review | `impl/T3.1-identity-binding` (rebased on `b024385`) | `32a4528` | 2026-11-28 |
-| T3.2 | Run-plan state, revision read, discard | T3.1 merged | todo | | | |
+| T3.1 | Identity and binding refactor (+ run header fields) | T2.1 + T2.3 merged | done | `impl/T3.1-identity-binding` (deleted) | `32a4528`, merged `2ac8650` | 2026-11-28 |
+| T3.2 | Run-plan state, revision read, discard | T3.1 merged | ready | | | |
 | T3.3 | Apply: sessions, tracks, validation, concurrency | T3.1, T3.2 | todo | | | |
 | T3.4 | Prescription rebase, impact, dry run | T3.3 | todo | | | |
-| T3.5 | Exercise-identity analytics fixes | T3.1 | todo | | | |
+| T3.5 | Exercise-identity analytics fixes | T3.1 | ready | | | |
 | T4.1 | Frontend API client, types, routes, stubs, UI flag | contract `04` | todo | | | |
 | T4.2 | Run Plan tab | T4.1 | todo | | | |
 | T4.3 | PlanCreator run context | T4.1 | todo | | | |
@@ -209,13 +209,11 @@ writes it down here or in the design, in the same commit:
     `/home/agonez/be/src`. Lint: `/home/agonez/be/.venv/bin/ruff check .`, types:
     `/home/agonez/be/.venv/bin/mypy src`.
   - Frontend in a worktree: run `npm ci` in `<worktree>/web-fe` first (`node_modules` is not shared).
-- Baseline suites (2026-11-28, after T5.1 = #6 + promotion, dump `agonez_db_backup_2026-11-28.sql`): backend
-  199 passed, 83 skipped (the integration tests, without the URL); `pytest -m integration` 82 passed,
-  1 skipped (T1.1's rollback test: the newest dump already records 0018), no xfails; the golden test
-  adds about 2.5 min. Web 166 passed. `ruff` and `mypy src` are green.
-- On the T3.1 branch rebased on `b024385` (2026-11-28, dump `agonez_db_backup_2026-11-28.sql`):
-  backend 202 passed, 89 skipped; `pytest -m integration` 88 passed, 1 skipped in 2 min 31 s;
-  golden with `AGONEZ_GOLDEN_BASELINE` (saved on `7678784`) 2 passed; `ruff`, `mypy src` green.
+- Baseline suites (2026-11-28, after #7 = T3.1, dump `agonez_db_backup_2026-11-28.sql`): backend
+  202 passed, 89 skipped (the integration tests, without the URL); `pytest -m integration` 88 passed,
+  1 skipped (T1.1's rollback test: the newest dump already records 0018), no xfails, about 2.5 min.
+  Golden against a saved baseline (handoff/T2.3.md, handoff/T3.1.md): 2 passed. Web 166 passed.
+  `ruff` and `mypy src` are green.
 - Pre-existing defects found by T6.2 (outside this feature, no task in this plan): run overview
   answers 500 after a mobile-added exercise (`service.py:1596`, null `exercise_trace_id`; 0 such rows
   in production on 2026-11-28); `live_mobile_execution_api_scenarios.py` is out of date (patch in
