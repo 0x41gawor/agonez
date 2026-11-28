@@ -66,7 +66,7 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | T2.1 | Migration 0019: convert legacy runs | T1.1, T0.2, T2.2 (merge), T6.2 (merge) | done | `impl/T2.1-convert-legacy-runs` (deleted) | merged in `e1a0dee` (#6) | 2026-11-28 |
 | T2.2 | Run creation/deletion with run plans | T1.2 | done | `impl/T2.2-run-creation` (deleted) | `227d3ce` | 2026-11-28 |
 | T2.3 | Conversion golden comparison | T2.1 (stacked) | done | `impl/T2.3-golden-comparison` (deleted) | merged in `e1a0dee` (#6) | 2026-11-28 |
-| T3.1 | Identity and binding refactor (+ run header fields) | T2.1 + T2.3 merged | review | `impl/T3.1-identity-binding` | `refactor(be): lineage identity and revision binding` | 2026-11-28 |
+| T3.1 | Identity and binding refactor (+ run header fields) | T2.1 + T2.3 merged | review | `impl/T3.1-identity-binding` | `747ca55` | 2026-11-28 |
 | T3.2 | Run-plan state, revision read, discard | T3.1 merged | todo | | | |
 | T3.3 | Apply: sessions, tracks, validation, concurrency | T3.1, T3.2 | todo | | | |
 | T3.4 | Prescription rebase, impact, dry run | T3.3 | todo | | | |
