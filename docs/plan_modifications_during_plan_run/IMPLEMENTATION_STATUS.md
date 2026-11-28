@@ -67,7 +67,7 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | T2.2 | Run creation/deletion with run plans | T1.2 | done | `impl/T2.2-run-creation` (deleted) | `227d3ce` | 2026-11-28 |
 | T2.3 | Conversion golden comparison | T2.1 (stacked) | done | `impl/T2.3-golden-comparison` (deleted) | merged in `e1a0dee` (#6) | 2026-11-28 |
 | T3.1 | Identity and binding refactor (+ run header fields) | T2.1 + T2.3 merged | done | `impl/T3.1-identity-binding` (deleted) | `32a4528`, merged `2ac8650` | 2026-11-28 |
-| T3.2 | Run-plan state, revision read, discard | T3.1 merged | review | `impl/T3.2-run-plan-state` | see branch | 2026-11-28 |
+| T3.2 | Run-plan state, revision read, discard | T3.1 merged | review | `impl/T3.2-run-plan-state` | `56dcabd` | 2026-11-28 |
 | T3.3 | Apply: sessions, tracks, validation, concurrency | T3.1, T3.2 | todo | | | |
 | T3.4 | Prescription rebase, impact, dry run | T3.3 | todo | | | |
 | T3.5 | Exercise-identity analytics fixes | T3.1 | ready | | | |
@@ -166,7 +166,7 @@ Finished tasks:
   `feb3cfb`, awaiting review, **not merged**).
 - [T3.2](handoff/T3.2.md) — run-plan state, revision read and discard (`GET …/run-plan`,
   `GET …/run-plan/revisions/{id}`, `POST …/run-plan/discard`; 2026-11-28 on
-  `impl/T3.2-run-plan-state`, awaiting review, **not merged**).
+  `impl/T3.2-run-plan-state`, `56dcabd`, awaiting review, **not merged**).
 
 ## Where things are recorded
 
