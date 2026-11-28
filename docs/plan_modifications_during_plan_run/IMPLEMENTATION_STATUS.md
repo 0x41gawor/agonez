@@ -66,7 +66,7 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | T2.1 | Migration 0019: convert legacy runs | T1.1, T0.2, T2.2 (merge), T6.2 (merge) | done | `impl/T2.1-convert-legacy-runs` (deleted) | merged in `e1a0dee` (#6) | 2026-11-28 |
 | T2.2 | Run creation/deletion with run plans | T1.2 | done | `impl/T2.2-run-creation` (deleted) | `227d3ce` | 2026-11-28 |
 | T2.3 | Conversion golden comparison | T2.1 (stacked) | done | `impl/T2.3-golden-comparison` (deleted) | merged in `e1a0dee` (#6) | 2026-11-28 |
-| T3.1 | Identity and binding refactor (+ run header fields) | T2.1 + T2.3 merged | review | `impl/T3.1-identity-binding` | `747ca55` | 2026-11-28 |
+| T3.1 | Identity and binding refactor (+ run header fields) | T2.1 + T2.3 merged | review | `impl/T3.1-identity-binding` (rebased on `b024385`) | `32a4528` | 2026-11-28 |
 | T3.2 | Run-plan state, revision read, discard | T3.1 merged | todo | | | |
 | T3.3 | Apply: sessions, tracks, validation, concurrency | T3.1, T3.2 | todo | | | |
 | T3.4 | Prescription rebase, impact, dry run | T3.3 | todo | | | |
@@ -213,9 +213,9 @@ writes it down here or in the design, in the same commit:
   199 passed, 83 skipped (the integration tests, without the URL); `pytest -m integration` 82 passed,
   1 skipped (T1.1's rollback test: the newest dump already records 0018), no xfails; the golden test
   adds about 2.5 min. Web 166 passed. `ruff` and `mypy src` are green.
-- On the T3.1 branch (2026-11-28, dump `agonez_db_backup_2026-11-28.sql`): backend 192 passed,
-  75 skipped; `pytest -m integration` 74 passed, 1 skipped in 2 min 52 s; golden with
-  `AGONEZ_GOLDEN_BASELINE` (saved on `7678784`) 2 passed; `ruff`, `mypy src` green.
+- On the T3.1 branch rebased on `b024385` (2026-11-28, dump `agonez_db_backup_2026-11-28.sql`):
+  backend 202 passed, 89 skipped; `pytest -m integration` 88 passed, 1 skipped in 2 min 31 s;
+  golden with `AGONEZ_GOLDEN_BASELINE` (saved on `7678784`) 2 passed; `ruff`, `mypy src` green.
 - Pre-existing defects found by T6.2 (outside this feature, no task in this plan): run overview
   answers 500 after a mobile-added exercise (`service.py:1596`, null `exercise_trace_id`; 0 such rows
   in production on 2026-11-28); `live_mobile_execution_api_scenarios.py` is out of date (patch in

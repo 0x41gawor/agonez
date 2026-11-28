@@ -545,6 +545,14 @@ async def test_t_del_04_deleting_a_plan_after_promotion_leaves_the_run(
     expect(await client.delete(f"/api/plans/{ids[deleted]}"), 204)
 
     assert (await client.get(f"/api/plans/{ids[deleted]}")).status_code == 404
+    if deleted == "library":
+        # The header no longer names a source plan (04 §1.1, T3.1); nothing else changes.
+        assert before["overview"]["run"]["source_plan"] == {
+            "plan_id": library["id"],
+            "code": f"P{library['id']:03d}",
+            "name": library["name"],
+        }
+        before["overview"]["run"]["source_plan"] = None
     assert await run_plan_and_run() == before
     assert await plan_snapshot(db, survivor) == survivor_before
     if deleted == "promoted":
