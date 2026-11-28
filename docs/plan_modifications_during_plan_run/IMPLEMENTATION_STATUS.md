@@ -4,7 +4,7 @@ The **single source of truth for progress**. Every agent reads this file first a
 last step of its task. Humans pick the next task from "Next up" and paste the matching prompt from
 [AGENT_PROMPTS.md](AGENT_PROMPTS.md).
 
-Last updated: 2026-11-28 — #7 T3.1 merged (`2ac8650`): lineage identity and revision binding everywhere, run header fields of `04` §2; golden vs the pre-T3.1 baseline: only `ADDITIVE_FIELDS` + run 1 session 15 (`session_not_current`, by design). Not deployed yet (no migration). Next: #8 T3.5 ∥ T3.2.
+Last updated: 2026-11-28 — #7 T3.1 merged (`2ac8650`): lineage identity and revision binding everywhere, run header fields of `04` §2; golden vs the pre-T3.1 baseline: only `ADDITIVE_FIELDS` + run 1 session 15 (`session_not_current`, by design). Not deployed yet (no migration). Next: #8 T3.5 ∥ T3.2. T3.2 in review on `impl/T3.2-run-plan-state` (three run-plan routes, no migration; handoff/T3.2.md).
 
 ---
 
@@ -67,7 +67,7 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | T2.2 | Run creation/deletion with run plans | T1.2 | done | `impl/T2.2-run-creation` (deleted) | `227d3ce` | 2026-11-28 |
 | T2.3 | Conversion golden comparison | T2.1 (stacked) | done | `impl/T2.3-golden-comparison` (deleted) | merged in `e1a0dee` (#6) | 2026-11-28 |
 | T3.1 | Identity and binding refactor (+ run header fields) | T2.1 + T2.3 merged | done | `impl/T3.1-identity-binding` (deleted) | `32a4528`, merged `2ac8650` | 2026-11-28 |
-| T3.2 | Run-plan state, revision read, discard | T3.1 merged | ready | | | |
+| T3.2 | Run-plan state, revision read, discard | T3.1 merged | review | `impl/T3.2-run-plan-state` | see branch | 2026-11-28 |
 | T3.3 | Apply: sessions, tracks, validation, concurrency | T3.1, T3.2 | todo | | | |
 | T3.4 | Prescription rebase, impact, dry run | T3.3 | todo | | | |
 | T3.5 | Exercise-identity analytics fixes | T3.1 | ready | | | |
@@ -124,6 +124,7 @@ update the affected document section.
 | 2026-11-28 | T2.3 | 06 T2.3, 07 T-MIG-10 | The normaliser keeps ids: exec ids compared exactly, plan-row ids translated through the 0019 reference map; expected differences are an allow-list of path + exact change. Reads more than listed (also `exec` tables and views). The re-run after T3.1 compares with a saved baseline (`AGONEZ_GOLDEN_SAVE` / `_BASELINE`) | Dropping ids would not prove the remap; T3.1 code cannot read a database without 0019 | Not needed (handoff/T2.3.md) |
 | 2026-11-28 | T3.1 | 02 §3.4 | Plan structures load every applied revision of the run plan (plus session/microcycle revisions); a retired track uses the newest applied revision that holds it. Also (not in the §3.4 table): session exercise counts count only tracks of the bound workout; `/next` of a retired exercise is `none`; `revision_changed_here` follows the event rule in the overview too; transitions keep `effective_on` = microcycle start | Retired tracks need their last revision loaded; completeness must not count removed exercises | 04 §2 traces/fallback rows refined (handoff/T3.1.md) |
 | 2026-11-28 | T3.1 | 06 T2.3/T3.1, 07 T-MIG-10, T-INT-ID-08 | Golden tests convert first and capture with the current code (default: answer/stable/no writes/no retired or unapplied; `AGONEZ_GOLDEN_BASELINE` compares, `AGONEZ_GOLDEN_SAVE` saves); the negative test injects its faults after 0019. One non-additive allowed read: whole-read rule `session_not_current`. T-INT-ID-08 is a unit test | T3.1 code cannot read a database without 0019; 0019's own comparison ran at #6 | Not needed (handoff/T3.1.md) |
+| 2026-11-28 | T3.2 | 02 §3.2 | `RunPlanService` also takes the `ExecutionRepository` (reconcile before state and discard, so `GET …/run-plan` writes date-owned statuses like the other run reads); `app.py` builds its own `RunPlanRepository`; the run-header SQL fragments moved to `run_plan_repository.py` | `run_status` must agree with the overview; the new module cannot import from `execution/repository.py`, which imports it | Not needed, `04` unchanged (handoff/T3.2.md) |
 | 2026-11-28 | T6.2 | 07 §6b RB-03, RB-06 | RB-03 applied only 0019 (0018 already on the dump, as in production). RB-06 passes only with a patched copy of `live_mobile_execution_api_scenarios.py` (`handoff/T6.2-scripts/live_mobile_t62.diff`) after saving prescriptions; the unpatched script fails identically before 0019 | The script is stale (read-ahead marks sessions missed; wrong snapshot key); real runs have few saved prescriptions | Not needed (handoff/T6.2.md) |
 
 ---
@@ -163,6 +164,9 @@ Finished tasks:
 - [T5.1](handoff/T5.1.md) — promotion backend: duplicate takes `{name?, source_revision_id?}`,
   a duplicated run plan records `source_plan_id` (2026-11-28 on `impl/T5.1-promotion-duplicate`,
   `feb3cfb`, awaiting review, **not merged**).
+- [T3.2](handoff/T3.2.md) — run-plan state, revision read and discard (`GET …/run-plan`,
+  `GET …/run-plan/revisions/{id}`, `POST …/run-plan/discard`; 2026-11-28 on
+  `impl/T3.2-run-plan-state`, awaiting review, **not merged**).
 
 ## Where things are recorded
 
@@ -214,6 +218,9 @@ writes it down here or in the design, in the same commit:
   1 skipped (T1.1's rollback test: the newest dump already records 0018), no xfails, about 2.5 min.
   Golden against a saved baseline (handoff/T2.3.md, handoff/T3.1.md): 2 passed. Web 166 passed.
   `ruff` and `mypy src` are green.
+- On the T3.2 branch (2026-11-28, on `473dbf5`): backend 202 passed, 110 skipped;
+  `pytest -m integration` 109 passed, 1 skipped in 193 s; golden against a baseline saved before the
+  change: 2 passed; `ruff`, `mypy src` green.
 - Pre-existing defects found by T6.2 (outside this feature, no task in this plan): run overview
   answers 500 after a mobile-added exercise (`service.py:1596`, null `exercise_trace_id`; 0 such rows
   in production on 2026-11-28); `live_mobile_execution_api_scenarios.py` is out of date (patch in

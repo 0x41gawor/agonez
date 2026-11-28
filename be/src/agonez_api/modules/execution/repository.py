@@ -15,7 +15,11 @@ from agonez_api.modules.execution.domain import (
     version_of,
 )
 from agonez_api.modules.execution.errors import conflict, invalid, not_found
-from agonez_api.modules.execution.run_plan_repository import RunPlanRepository
+from agonez_api.modules.execution.run_plan_repository import (
+    RUN_PLAN_HEADER_COLUMNS,
+    RUN_PLAN_HEADER_JOINS,
+    RunPlanRepository,
+)
 from agonez_api.modules.execution.schemas import (
     EventCreate,
     EventPatch,
@@ -28,29 +32,6 @@ from agonez_api.modules.execution.schemas import (
 )
 
 Row = dict[str, Any]
-
-# The run header of 04 §2, for a query with the run aliased as ``run``: the run plan, its
-# library source (NULL once deleted) and the current revision (the latest applied one).
-RUN_PLAN_HEADER_JOINS = """
-    JOIN plans.workout_plans AS plan ON plan.id = run.run_plan_id
-    LEFT JOIN plans.workout_plans AS source_plan ON source_plan.id = plan.source_plan_id
-    JOIN LATERAL (
-        SELECT applied.id, applied.revision_no
-        FROM plans.plan_revisions AS applied
-        WHERE applied.plan_id = run.run_plan_id AND applied.status = 'RELEASED'
-        ORDER BY applied.revision_no DESC
-        LIMIT 1
-    ) AS current_revision ON TRUE
-"""
-RUN_PLAN_HEADER_COLUMNS = """
-    plan.id AS plan_id, 'P' || lpad(plan.id::text, 3, '0') AS plan_code,
-    plan.name AS plan_name,
-    source_plan.id AS source_plan_id,
-    'P' || lpad(source_plan.id::text, 3, '0') AS source_plan_code,
-    source_plan.name AS source_plan_name,
-    current_revision.id AS current_plan_revision_id,
-    current_revision.revision_no AS current_revision_no
-"""
 
 
 @dataclass(frozen=True)

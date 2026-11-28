@@ -91,6 +91,17 @@ ALLOWED: dict[str, dict[str, str]] = {
     f"{REPOSITORY}::PlanRepository.delete_plan_image": {
         "DELETE FROM plans.plan_images": "cover image: plan-level, not revision-scoped (D14)",
     },
+    "modules/execution/run_plan_repository.py::RunPlanRepository.discard": {
+        "DELETE FROM plans.day_prescriptions": (
+            "WHERE revision_id = the run plan's revision selected with status = 'DRAFT' FOR "
+            "UPDATE in the same transaction, after the run, plan and advisory locks; the child "
+            "rows cascade; a RELEASED revision cannot be selected (02 §1.4)"
+        ),
+        "UPDATE plans.plan_revisions": (
+            "lock_version and updated_at of that locked DRAFT revision only; status, number "
+            "and released_at are not written"
+        ),
+    },
     "modules/execution/repository.py::ExecutionRepository.delete_plan_run": {
         "DELETE FROM plans.workout_plans": (
             "the deleted run's own run plan only (id = its run_plan_id AND scope = 'run'), "

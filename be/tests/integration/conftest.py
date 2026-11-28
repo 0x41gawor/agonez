@@ -40,6 +40,8 @@ from agonez_api.core.database import DatabasePool, create_database_pool, open_da
 from agonez_api.migrations import runner
 from agonez_api.migrations.runner import run_migrations
 from agonez_api.modules.execution.repository import ExecutionRepository
+from agonez_api.modules.execution.run_plan import RunPlanService
+from agonez_api.modules.execution.run_plan_repository import RunPlanRepository
 from agonez_api.modules.execution.service import ExecutionService
 from agonez_api.modules.mobile_execution.repository import MobileExecutionRepository
 from agonez_api.modules.mobile_execution.service import MobileExecutionService
@@ -419,8 +421,13 @@ def clock() -> FrozenClock:
 @pytest.fixture
 def app(settings: Settings, pool: DatabasePool, clock: FrozenClock) -> FastAPI:
     application = create_app(settings=settings, pool=pool)
-    # create_app() builds the service with the real date; routes resolve it from app.state.
+    # create_app() builds the services with the real date; routes resolve them from app.state.
     application.state.execution_service = ExecutionService(
+        application.state.execution_repository,
+        today=clock,
+    )
+    application.state.run_plan_service = RunPlanService(
+        RunPlanRepository(pool),
         application.state.execution_repository,
         today=clock,
     )

@@ -28,6 +28,8 @@ from agonez_api.modules.atlas.service import AtlasService
 from agonez_api.modules.execution.errors import ExecutionAPIError
 from agonez_api.modules.execution.repository import ExecutionRepository
 from agonez_api.modules.execution.router import router as execution_router
+from agonez_api.modules.execution.run_plan import RunPlanService
+from agonez_api.modules.execution.run_plan_repository import RunPlanRepository
 from agonez_api.modules.execution.service import ExecutionService
 from agonez_api.modules.mobile_execution.repository import MobileExecutionRepository
 from agonez_api.modules.mobile_execution.router import router as mobile_execution_router
@@ -75,6 +77,7 @@ def create_app(
     plan_service = PlanService(plan_repository)
     plan_analysis_service = PlanAnalysisService(plan_repository)
     execution_service = ExecutionService(execution_repository)
+    run_plan_service = RunPlanService(RunPlanRepository(database_pool), execution_repository)
     mobile_execution_service = MobileExecutionService(mobile_execution_repository)
     waitlist_store = WaitlistStore(settings.waitlist_path)
 
@@ -110,6 +113,7 @@ def create_app(
     app.state.plan_analysis_service = plan_analysis_service
     app.state.execution_repository = execution_repository
     app.state.execution_service = execution_service
+    app.state.run_plan_service = run_plan_service
     app.state.mobile_execution_repository = mobile_execution_repository
     app.state.mobile_execution_service = mobile_execution_service
     app.state.waitlist_store = waitlist_store

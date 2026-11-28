@@ -447,6 +447,17 @@ class PlanDraftArtifact(APIModel):
     days: list[DayArtifact]
 
 
+class PlanRevisionArtifact(PlanDraftArtifact):
+    """One revision of a run plan, read-only (``04`` §1.2).
+
+    The identity fields are the plan's current ones; ``lock_version`` is informational for an
+    applied revision.
+    """
+
+    status: PlanRevisionStatus
+    released_at: datetime | None
+
+
 class PlanCreate(APIModel):
     name: str = Field(min_length=1, max_length=200)
     description: str | None = None
