@@ -71,7 +71,7 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | T3.2 | Run-plan state, revision read, discard | T3.1 merged | ready | | | |
 | T3.3 | Apply: sessions, tracks, validation, concurrency | T3.1, T3.2 | todo | | | |
 | T3.4 | Prescription rebase, impact, dry run | T3.3 | todo | | | |
-| T3.5 | Exercise-identity analytics fixes | T3.1 | review | `impl/T3.5-exercise-identity` | `fix(be): exercise identity in analytics and defaults` | 2026-11-28 |
+| T3.5 | Exercise-identity analytics fixes | T3.1 | review | `impl/T3.5-exercise-identity` | `b04c765` | 2026-11-28 |
 | T4.1 | Frontend API client, types, routes, stubs, UI flag | contract `04` | todo | | | |
 | T4.2 | Run Plan tab | T4.1 | todo | | | |
 | T4.3 | PlanCreator run context | T4.1 | todo | | | |
