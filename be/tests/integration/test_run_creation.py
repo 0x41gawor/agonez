@@ -836,6 +836,13 @@ async def test_t_del_01_deleting_the_library_plan_leaves_the_run(
         await fingerprint(db, run.draft_id),
         await run_snapshot(db, run.run_id),
     ) == before
+    # The header no longer names a source plan (04 §1.1); nothing else changes.
+    assert overview["run"]["source_plan"] == {
+        "plan_id": library["id"],
+        "code": f"P{library['id']:03d}",
+        "name": library["name"],
+    }
+    overview["run"]["source_plan"] = None
     assert expect(await client.get(f"{RUNS}/{run.run_id}/overview")) == overview
 
 

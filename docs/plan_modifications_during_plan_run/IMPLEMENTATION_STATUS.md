@@ -4,7 +4,7 @@ The **single source of truth for progress**. Every agent reads this file first a
 last step of its task. Humans pick the next task from "Next up" and paste the matching prompt from
 [AGENT_PROMPTS.md](AGENT_PROMPTS.md).
 
-Last updated: 2026-11-28 — T5.1 merged (`8400aac`, promotion via duplicate; not on the numbered path). Earlier today: #6 (T2.1 + T2.3 + T6.2 docs, `e1a0dee`) deployed 17:18 UTC, post-deploy checks passed (handoff/T6.2.md). Next: T3.1 (in development), then #8 T3.5 ∥ T3.2.
+Last updated: 2026-11-28 — T3.1 (#7) in **review** on `impl/T3.1-identity-binding`, rebased on `b024385`: lineage identity and revision binding everywhere; golden re-run against the pre-T3.1 baseline shows only the ten additive `04` §2 fields plus one by-design refusal (run 1, session 15, `session_not_current`). Earlier today: T5.1 merged (`8400aac`, promotion via duplicate; not on the numbered path); #6 (T2.1 + T2.3 + T6.2 docs, `e1a0dee`) deployed 17:18 UTC, post-deploy checks passed (handoff/T6.2.md). Next: review and merge #7, then #8 T3.5 ∥ T3.2.
 
 ---
 
@@ -14,7 +14,8 @@ Last updated: 2026-11-28 — T5.1 merged (`8400aac`, promotion via duplicate; no
 | --- | --- | --- | --- |
 | 1 | ~~Deploy #6~~ | — | Deployed 2026-11-28 17:18 UTC; checks per [handoff/T6.2.md](handoff/T6.2.md) passed. The runner's "Applying database migration" INFO line is not printed (logging is configured after the migration step); `agonez_schema_migrations` is the check. Rollback: redeploy `e79fc1d`, never older than `227d3ce`. |
 | 2 | ~~T5.1~~ promotion backend | — | Merged `8400aac` 2026-11-28 ([handoff/T5.1.md](handoff/T5.1.md)); no migration. T3.1 rebases on it (shared file: `tests/integration/test_run_creation.py`). |
-| 3 | **T3.1** (#7) | — | In development; rebase on `8400aac` (T5.1; shared file `tests/integration/test_run_creation.py`). Before changing code, save the golden baseline on `master` (handoff/T2.3.md "For the next tasks → T3.1"); re-run against it afterwards, only the additive fields of `04` §2 may differ. Mandatory review. |
+| 3 | **T3.1** (#7) | — | In **review** (mandatory) on `impl/T3.1-identity-binding`. Golden: only `ADDITIVE_FIELDS` + run 1 session 15 (`session_not_current`, by design; [handoff/T3.1.md](handoff/T3.1.md)). Merge gate "T2.3 re-run" done on the branch; rebased on `b024385` (T5.1) and re-run against the same baseline (handoff/T3.1.md). |
+| 4 | **T3.5** ∥ **T3.2** (#8) | each other | After #7 merges. T3.5 edits `execution/service.py` (after T3.1, not in parallel with it). T3.2 can reuse `RunPlanRepository.has_unapplied_changes` and the run-header SQL fragments (handoff/T3.1.md "For the next tasks"). |
 
 Update this table whenever a task finishes.
 
@@ -65,7 +66,7 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | T2.1 | Migration 0019: convert legacy runs | T1.1, T0.2, T2.2 (merge), T6.2 (merge) | done | `impl/T2.1-convert-legacy-runs` (deleted) | merged in `e1a0dee` (#6) | 2026-11-28 |
 | T2.2 | Run creation/deletion with run plans | T1.2 | done | `impl/T2.2-run-creation` (deleted) | `227d3ce` | 2026-11-28 |
 | T2.3 | Conversion golden comparison | T2.1 (stacked) | done | `impl/T2.3-golden-comparison` (deleted) | merged in `e1a0dee` (#6) | 2026-11-28 |
-| T3.1 | Identity and binding refactor (+ run header fields) | T2.1 + T2.3 merged | todo | | | |
+| T3.1 | Identity and binding refactor (+ run header fields) | T2.1 + T2.3 merged | review | `impl/T3.1-identity-binding` | `refactor(be): lineage identity and revision binding` | 2026-11-28 |
 | T3.2 | Run-plan state, revision read, discard | T3.1 merged | todo | | | |
 | T3.3 | Apply: sessions, tracks, validation, concurrency | T3.1, T3.2 | todo | | | |
 | T3.4 | Prescription rebase, impact, dry run | T3.3 | todo | | | |
@@ -121,6 +122,8 @@ update the affected document section.
 | 2026-11-28 | T2.1 | 02 §4.2, §4.3 | 0019 also locks the plans/exec tables (EXCLUSIVE); the reference map records `workout_plan` and `plan_revision` rows too (not the draft copy), PK + entity CHECK; `released_at` = midnight UTC of the first microcycle start; raises if a run's revisions span two plans; verification requires every F1–F13 reference of **every** run to lie in the run's own run plan | Conceptual SQL made concrete; fail safe on unexpected data | No (handoff/T2.1.md) |
 | 2026-11-25 | T1.1 | 02 §2 | `copy_revision_tree` also rejects NULL arguments and missing revisions, locks the target revision, raises with SQLSTATEs 22004/P0002/55000; map entities are `day`, `workout_unit`, `exercise_slot`, `exercise_variant`, `set_infra` (target muscles unmapped); tests copy every non-empty template revision (only one is RELEASED) | Defensive, distinguishable errors; §2 SQL is conceptual; the dump has a single RELEASED revision | Not needed (handoff/T1.1.md) |
 | 2026-11-28 | T2.3 | 06 T2.3, 07 T-MIG-10 | The normaliser keeps ids: exec ids compared exactly, plan-row ids translated through the 0019 reference map; expected differences are an allow-list of path + exact change. Reads more than listed (also `exec` tables and views). The re-run after T3.1 compares with a saved baseline (`AGONEZ_GOLDEN_SAVE` / `_BASELINE`) | Dropping ids would not prove the remap; T3.1 code cannot read a database without 0019 | Not needed (handoff/T2.3.md) |
+| 2026-11-28 | T3.1 | 02 §3.4 | Plan structures load every applied revision of the run plan (plus session/microcycle revisions); a retired track uses the newest applied revision that holds it. Also (not in the §3.4 table): session exercise counts count only tracks of the bound workout; `/next` of a retired exercise is `none`; `revision_changed_here` follows the event rule in the overview too; transitions keep `effective_on` = microcycle start | Retired tracks need their last revision loaded; completeness must not count removed exercises | 04 §2 traces/fallback rows refined (handoff/T3.1.md) |
+| 2026-11-28 | T3.1 | 06 T2.3/T3.1, 07 T-MIG-10, T-INT-ID-08 | Golden tests convert first and capture with the current code (default: answer/stable/no writes/no retired or unapplied; `AGONEZ_GOLDEN_BASELINE` compares, `AGONEZ_GOLDEN_SAVE` saves); the negative test injects its faults after 0019. One non-additive allowed read: whole-read rule `session_not_current`. T-INT-ID-08 is a unit test | T3.1 code cannot read a database without 0019; 0019's own comparison ran at #6 | Not needed (handoff/T3.1.md) |
 | 2026-11-28 | T6.2 | 07 §6b RB-03, RB-06 | RB-03 applied only 0019 (0018 already on the dump, as in production). RB-06 passes only with a patched copy of `live_mobile_execution_api_scenarios.py` (`handoff/T6.2-scripts/live_mobile_t62.diff`) after saving prescriptions; the unpatched script fails identically before 0019 | The script is stale (read-ahead marks sessions missed; wrong snapshot key); real runs have few saved prescriptions | Not needed (handoff/T6.2.md) |
 
 ---
@@ -150,6 +153,10 @@ Finished tasks:
 - [T2.3](handoff/T2.3.md) — golden comparison of all Execution and mobile reads across 0019
   (`golden.py`, T-MIG-10; 2026-11-28 on `impl/T2.3-golden-comparison`, stacked on T2.1, **not
   merged**).
+- [T3.1](handoff/T3.1.md) — lineage identity and revision binding in every Execution and mobile
+  read/write path, run header `source_plan`/`current_revision`/`has_unapplied_changes`, `retired`
+  flags, `session_not_current`; golden re-run against a pre-T3.1 baseline (2026-11-28 on
+  `impl/T3.1-identity-binding`, **not merged**).
 - [T6.2](handoff/T6.2.md) — migration 0019 rehearsal: RB-01…RB-08 pass on the 2026-11-28 15:10
   dump (0019 ≈ 0.4 s with fsync; rollback to `e79fc1d` rehearsed; deploy steps for #6), 2026-11-28
   on `impl/T6.2-rehearsal`, **not merged**.
@@ -206,6 +213,9 @@ writes it down here or in the design, in the same commit:
   199 passed, 83 skipped (the integration tests, without the URL); `pytest -m integration` 82 passed,
   1 skipped (T1.1's rollback test: the newest dump already records 0018), no xfails; the golden test
   adds about 2.5 min. Web 166 passed. `ruff` and `mypy src` are green.
+- On the T3.1 branch (2026-11-28, dump `agonez_db_backup_2026-11-28.sql`): backend 192 passed,
+  75 skipped; `pytest -m integration` 74 passed, 1 skipped in 2 min 52 s; golden with
+  `AGONEZ_GOLDEN_BASELINE` (saved on `7678784`) 2 passed; `ruff`, `mypy src` green.
 - Pre-existing defects found by T6.2 (outside this feature, no task in this plan): run overview
   answers 500 after a mobile-added exercise (`service.py:1596`, null `exercise_trace_id`; 0 such rows
   in production on 2026-11-28); `live_mobile_execution_api_scenarios.py` is out of date (patch in

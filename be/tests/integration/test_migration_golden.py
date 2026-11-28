@@ -1,13 +1,14 @@
 """T-MIG-10: migration 0019 changes no Execution read model (T2.3, ``06``).
 
-Every run of the newest dump without 0019 is read through the API, 0019 runs through the real
-runner, and everything is read again by the same code. ``golden.py`` documents what is read, the
-normaliser and the allow-list of expected differences. Nothing here depends on particular ids,
-so the module also checks a fresh dump (``AGONEZ_TEST_DB_DUMP``, T6.2). ``pytest -s`` prints how
-many ids were translated and how often each allowed difference occurred.
-
-``AGONEZ_GOLDEN_SAVE`` / ``AGONEZ_GOLDEN_BASELINE`` re-run the comparison with later code
-(``golden.py``, "Re-running with later code").
+Merge #6 ran the comparison across 0019: every run of the newest dump without 0019 read
+through the API, 0019 by the real runner, everything read again by the same code
+(``golden.py`` documents what is read, the normaliser and the allow-lists; results in
+``handoff/T2.3.md``). Since T3.1 the read code needs a converted database, so both tests convert
+first: ``test_mig_10`` checks that the current code reads every converted run, and compares
+the reads with a capture saved by earlier code when ``AGONEZ_GOLDEN_BASELINE`` names one
+(``AGONEZ_GOLDEN_SAVE`` writes one; ``golden.py``, "Re-running with later code"). Nothing here
+depends on particular ids, so the module also checks a fresh dump (``AGONEZ_TEST_DB_DUMP``).
+``pytest -s`` prints how often each allowed difference occurred.
 """
 
 import os
@@ -19,7 +20,6 @@ import pytest
 from conftest import RUN_PLAN_CONVERSION, FrozenClock, apply_migrations
 from golden import (
     ADDITIVE_FIELDS,
-    EXPECTED_AFTER_CONVERSION,
     Capture,
     Scope,
     capture,
@@ -28,6 +28,7 @@ from golden import (
     mask_lineage_keys,
     observation_scope,
     save,
+    session_not_current,
     settle,
     unanswered,
 )
@@ -55,6 +56,49 @@ def _require_meaningful(reads: Capture, scope: Scope) -> None:
     assert pending and pending <= previews
 
 
+async def _bound_to_older_revisions(db: AsyncConnection) -> set[tuple[int, int]]:
+    """``(run id, session id)`` of sessions bound to an older applied revision than the current."""
+    rows = await (
+        await db.execute(
+            """
+            SELECT session.plan_run_id, session.id
+            FROM exec.workout_sessions AS session
+            JOIN exec.plan_runs AS run ON run.id = session.plan_run_id
+            JOIN plans.day_prescriptions AS day ON day.id = session.source_plan_day_id
+            WHERE day.revision_id <> (
+                SELECT applied.id FROM plans.plan_revisions AS applied
+                WHERE applied.plan_id = run.run_plan_id AND applied.status = 'RELEASED'
+                ORDER BY applied.revision_no DESC LIMIT 1
+            )
+            """
+        )
+    ).fetchall()
+    return {(row["plan_run_id"], row["id"]) for row in rows}
+
+
+def _nothing_retired_or_unapplied(reads: Capture) -> None:
+    """No Apply ran on a converted dump: no track is retired and no working copy differs."""
+    flags: Counter[tuple[str, object]] = Counter()
+    for read, document in reads.items():
+        body = document["body"]
+        if document["status"] != 200:
+            continue
+        if read.kind == "exec overview":
+            flags[("has_unapplied_changes", body["run"]["has_unapplied_changes"])] += 1
+        elif read.kind == "exec plan-runs":
+            for item in body["items"]:
+                flags[("has_unapplied_changes", item["has_unapplied_changes"])] += 1
+        elif read.kind == "exec workout-traces":
+            flags.update(("retired", item["retired"]) for item in body["items"])
+        elif read.kind == "exec workout-trace":
+            flags[("retired", body["workout"]["retired"])] += 1
+            flags.update(("retired", item["retired"]) for item in body["columns"])
+        elif read.kind == "exec exercise-trace":
+            flags[("retired", body["trace"]["retired"])] += 1
+    print(f"T3.1 flags: {dict(flags)}")
+    assert set(flags) == {("has_unapplied_changes", False), ("retired", False)}, flags
+
+
 async def test_mig_10_conversion_changes_no_execution_read_model(
     db: AsyncConnection,
     client: httpx.AsyncClient,
@@ -62,57 +106,47 @@ async def test_mig_10_conversion_changes_no_execution_read_model(
     clock: FrozenClock,
     tmp_path: Path,
 ) -> None:
+    """T-MIG-10 with the current code (T3.1 and later): convert, then read everything.
+
+    The comparison across 0019 itself needs the read code of merge #6, which could still read
+    a database without 0019; it passed there (``handoff/T2.3.md``). From T3.1 on this test
+    checks that the current code reads every converted run (every read answers, two captures
+    are equal, no read writes), and compares the reads with a capture saved by earlier code
+    when ``AGONEZ_GOLDEN_BASELINE`` names one (``golden.py``, "Re-running with later code").
+    ``AGONEZ_GOLDEN_SAVE`` writes the capture for the next comparison.
+    """
     legacy = await legacy_run_ids(db)
     assert legacy, "the dump holds no legacy run"
     scope = await observation_scope(db)
     assert set(legacy) <= {run.run_id for run in scope.runs}
 
-    baseline = os.environ.get(BASELINE_ENV)
-    if baseline:
-        # Later code, which cannot read an unconverted database: compare with the saved capture.
-        await apply_migrations(settings, tmp_path / "versions", through=RUN_PLAN_CONVERSION)
-        await settle(client, clock, scope)
-        current = mask_lineage_keys(await capture(client, db, clock, scope))
-        result = compare(load(Path(baseline)), current, allowed=ADDITIVE_FIELDS)
-        print(result.summary())
-        result.require_clean(f"the reads differ from {baseline}")
-        return
+    await apply_migrations(settings, tmp_path / "versions", through=RUN_PLAN_CONVERSION)
+    mapping = await reference_map(db)
+    assert sorted({run_id for run_id, _, _ in mapping}) == legacy
 
-    # The capture before 0019 is stable: reconciling reads settle first, then two captures
-    # are equal and nothing in the database moves between them.
     await settle(client, clock, scope)
     first = await capture(client, db, clock, scope)
     database = await whole_database(db)
-    before = await capture(client, db, clock, scope)
-    compare(first, before).require_clean("the capture before 0019 is not stable")
+    current = mask_lineage_keys(await capture(client, db, clock, scope))
+    compare(mask_lineage_keys(first), current).require_clean("the capture is not stable")
     assert await whole_database(db) == database, "a read wrote to the database"
-    _require_meaningful(before, scope)
+    _require_meaningful(current, scope)
+    _nothing_retired_or_unapplied(current)
 
-    await apply_migrations(settings, tmp_path / "versions", through=RUN_PLAN_CONVERSION)
-    after = await capture(client, db, clock, scope)
-
-    mapping = await reference_map(db)
-    assert sorted({run_id for run_id, _, _ in mapping}) == legacy
-    result = compare(before, after, allowed=EXPECTED_AFTER_CONVERSION, mapping=mapping)
-    print(result.summary())
-    result.require_clean("migration 0019 changed a read model")
-
-    # Not vacuous: ids of every kind went through the map, and every legacy run really is
-    # read from its run plan now.
-    assert set(result.translated) == {
-        "plan_revision",
-        "day",
-        "workout_unit",
-        "exercise_slot",
-        "exercise_variant",
-        "set_infra",
-    }, result.translated
-    assert result.allowed[("stored rows", "$.plan_runs.*.run_plan_id")] == len(legacy)
-    assert result.allowed[("exec plan-runs", "$.items[*].plan.plan_id")] == len(legacy)
+    baseline = os.environ.get(BASELINE_ENV)
+    if baseline:
+        result = compare(
+            load(Path(baseline)),
+            current,
+            allowed=ADDITIVE_FIELDS,
+            documents=(session_not_current(await _bound_to_older_revisions(db)),),
+        )
+        print(result.summary())
+        result.require_clean(f"the reads differ from {baseline}")
 
     target = os.environ.get(SAVE_ENV)
     if target:
-        save(after, Path(target))
+        save(current, Path(target))
 
 
 async def test_the_golden_comparison_reports_a_wrong_conversion(
@@ -129,10 +163,10 @@ async def test_the_golden_comparison_reports_a_wrong_conversion(
     scope = await observation_scope(db, [run_id])
     session = min(scope.runs[0].pending)
 
+    # Since T3.1 the code reads converted databases only: both captures follow 0019.
+    await apply_migrations(settings, tmp_path / "versions", through=RUN_PLAN_CONVERSION)
     await settle(client, clock, scope)
     before = await capture(client, db, clock, scope)
-    await apply_migrations(settings, tmp_path / "versions", through=RUN_PLAN_CONVERSION)
-    mapping = await reference_map(db)
 
     # 1. A valid but wrong target: the run starts from its working copy.
     await db.execute(
@@ -175,12 +209,7 @@ async def test_the_golden_comparison_reports_a_wrong_conversion(
         (run_id,),
     )
 
-    result = compare(
-        before,
-        await capture(client, db, clock, scope),
-        allowed=EXPECTED_AFTER_CONVERSION,
-        mapping=mapping,
-    )
+    result = compare(before, await capture(client, db, clock, scope), allowed=ADDITIVE_FIELDS)
     found = {(item.read.kind, item.generic_path) for item in result.unexpected}
     assert {
         ("exec overview", "$.run.initial_revision.plan_revision_id"),

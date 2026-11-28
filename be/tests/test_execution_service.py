@@ -1,6 +1,7 @@
 from datetime import date
 from decimal import Decimal
 from typing import Any, cast
+from uuid import UUID
 
 import pytest
 
@@ -10,6 +11,9 @@ from agonez_api.modules.execution.run_plan_repository import not_executable
 from agonez_api.modules.execution.schemas import ExercisePrescriptionPut, PlanRunCreate
 from agonez_api.modules.execution.service import ExecutionService
 from agonez_api.modules.plans.executability import ExecutabilityIssue
+
+WORKOUT_KEY = UUID("00000000-0000-4000-8000-000000000002")
+SLOT_KEY = UUID("00000000-0000-4000-8000-000000000041")
 
 
 def revision_tree() -> RevisionTree:
@@ -58,7 +62,7 @@ def test_projection_is_shared_screen_shape() -> None:
 
 def test_exercise_trace_exposes_the_governing_variant_load_step() -> None:
     bundle = RunBundle(
-        run={},
+        run={"current_plan_revision_id": 31},
         microcycles=[
             {
                 "id": 1,
@@ -67,9 +71,16 @@ def test_exercise_trace_exposes_the_governing_variant_load_step() -> None:
                 "plan_revision_no": 2,
             }
         ],
-        workout_tracks=[{"id": 2, "name": "Push A", "logical_key": "day:0"}],
+        workout_tracks=[
+            {"id": 2, "name": "Push A", "logical_key": "day:0", "plan_lineage_key": WORKOUT_KEY}
+        ],
         exercise_tracks=[
-            {"id": 41, "workout_unit_track_id": 2, "logical_key": "slot:0"}
+            {
+                "id": 41,
+                "workout_unit_track_id": 2,
+                "logical_key": "slot:0",
+                "plan_lineage_key": SLOT_KEY,
+            }
         ],
         sessions=[],
         workout_prescriptions=[],
@@ -80,11 +91,20 @@ def test_exercise_trace_exposes_the_governing_variant_load_step() -> None:
         set_performances=[],
         events=[],
         plan_days=[],
-        plan_workouts=[{"id": 10, "revision_id": 31, "day_ordinal": 0}],
+        plan_workouts=[
+            {
+                "id": 10,
+                "revision_id": 31,
+                "revision_no": 2,
+                "day_ordinal": 0,
+                "lineage_key": WORKOUT_KEY,
+            }
+        ],
         plan_slots=[
             {
                 "id": 20,
                 "workout_unit_id": 10,
+                "lineage_key": SLOT_KEY,
                 "ordinal": 0,
                 "role": "PRIMARY_PROGRESSIVE",
                 "description": None,

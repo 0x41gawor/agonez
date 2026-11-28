@@ -80,21 +80,24 @@ its library source on today's data. 0019 numbers the applied revisions 1..n in o
 use, so a run whose library revisions are numbered differently would show a ``revision_no``
 difference; that is reported, not allowed.
 
-Re-running with later code (T3.1)
----------------------------------
-Code that reads ``plan_lineage_key`` cannot capture the "before" side on a database without
-0019, so the comparison is against a file instead:
+Re-running with later code (T3.1 and after)
+-------------------------------------------
+Code from T3.1 on reads ``plan_lineage_key`` and ``run_plan_id``, so it cannot capture the
+"before" side on a database without 0019: the comparison across 0019 above (with
+``EXPECTED_AFTER_CONVERSION`` and the reference map) ran with the code of merge #6 and is
+recorded in ``handoff/T2.3.md``. Since T3.1 the golden test converts first and captures with
+the current code; it compares against a file instead:
 
 1. on the old code: ``AGONEZ_GOLDEN_SAVE=<file>`` makes the golden test write the capture it
    took after 0019 (``save``);
 2. on the new code, same dump: ``AGONEZ_GOLDEN_BASELINE=<file>`` makes it convert, capture and
-   compare with that file, with ``ADDITIVE_FIELDS`` as the only allow-list.
+   compare with that file. Allowed: ``ADDITIVE_FIELDS`` (one ``added(kind, path, reason)`` per
+   additive field of ``04`` §2; it accepts a key that the baseline does not have, never a
+   changed one) and the whole-read rule ``session_not_current`` (T3.1's binding rule).
 
 Plan ids come from sequences and repeat for the same dump; lineage keys are random and are
-masked in saved files (``mask_lineage_keys``). ``ADDITIVE_FIELDS`` is empty: add one entry per
-additive field of ``04`` §2 (``added(kind, path, reason)`` accepts a key that the baseline does
-not have, never a changed one). If ``settle`` writes on a dump (a run that was still
-``scheduled``), the two runs stamp different ``updated_at`` values (``run.version``).
+masked in saved files (``mask_lineage_keys``). If ``settle`` writes on a dump (a run that was
+still ``scheduled``), the two runs stamp different ``updated_at`` values (``run.version``).
 """
 
 import json
@@ -542,9 +545,58 @@ def added(kind: str, path: str, reason: str) -> AllowedDifference:
     return AllowedDifference(kind, path, reason, lambda before, *_: before is MISSING)
 
 
-# T3.1 and later: the additive fields of ``04`` §2, e.g.
-# added("exec overview", "$.run.source_plan", "04 §2: run header")
-ADDITIVE_FIELDS: tuple[AllowedDifference, ...] = ()
+_RUN_HEADER = "04 §2 run header (T3.1): the run plan's source, current revision, unapplied edits"
+_RETIRED = "04 §2 traces (T3.1): a track absent from the current revision is retired"
+
+# The additive fields of ``04`` §2, one entry each (T3.1).
+ADDITIVE_FIELDS: tuple[AllowedDifference, ...] = (
+    added("exec overview", "$.run.source_plan", _RUN_HEADER),
+    added("exec overview", "$.run.current_revision", _RUN_HEADER),
+    added("exec overview", "$.run.has_unapplied_changes", _RUN_HEADER),
+    added("exec plan-runs", "$.items[*].source_plan", _RUN_HEADER),
+    added("exec plan-runs", "$.items[*].current_revision", _RUN_HEADER),
+    added("exec plan-runs", "$.items[*].has_unapplied_changes", _RUN_HEADER),
+    added("exec workout-traces", "$.items[*].retired", _RETIRED),
+    added("exec workout-trace", "$.workout.retired", _RETIRED),
+    added("exec workout-trace", "$.columns[*].retired", _RETIRED),
+    added("exec exercise-trace", "$.trace.retired", _RETIRED),
+)
+
+
+@dataclass(frozen=True)
+class AllowedDocument:
+    """A whole read that may change, e.g. from an answer to a refusal; checked first."""
+
+    kind: str  # ``Read.kind``
+    reason: str
+    accepts: Callable[[Read, dict[str, Any], dict[str, Any]], bool]  # read, before, after
+
+
+def session_not_current(bound_to_older: Iterable[tuple[int, int]]) -> AllowedDocument:
+    """T3.1 (``02`` §3.4): no fallback for a session bound to an older applied revision.
+
+    ``bound_to_older`` holds ``(run id, session id)`` of the sessions whose bound revision is
+    not their run's current one (read from the database). Only the exact refusal of such a
+    session is accepted, and only where the baseline answered.
+    """
+    sessions = frozenset(bound_to_older)
+
+    def accepts(read: Read, before: dict[str, Any], after: dict[str, Any]) -> bool:
+        session_id = int(read.at.removeprefix("session "))
+        error = (after["body"] or {}).get("error", {})
+        return (
+            (read.run_id, session_id) in sessions
+            and before["status"] == 200
+            and after["status"] == 422
+            and error.get("code") == "fallback_unavailable"
+            and error.get("details") == {"session_id": session_id, "reason": "session_not_current"}
+        )
+
+    return AllowedDocument(
+        "mobile fallback preview",
+        "the session is bound to an older applied revision: settled, not prepared any more",
+        accepts,
+    )
 
 
 # --- Comparing ------------------------------------------------------------------------------
@@ -666,9 +718,10 @@ def compare(
     after: Capture,
     *,
     allowed: tuple[AllowedDifference, ...] = (),
+    documents: tuple[AllowedDocument, ...] = (),
     mapping: ReferenceMap | None = None,
 ) -> Comparison:
-    """Every difference between two captures that the allow-list does not accept."""
+    """Every difference between two captures that the allow-lists do not accept."""
     mapping = mapping or {}
     rules = {(rule.kind, rule.path): rule for rule in allowed}
     result = Comparison()
@@ -686,6 +739,9 @@ def compare(
             )
             continue
         result.reads += 1
+        if any(rule.kind == read.kind and rule.accepts(read, old, new) for rule in documents):
+            result.allowed[(read.kind, "(whole read)")] += 1
+            continue
         for part in ("status", "etag"):
             if old[part] != new[part]:
                 result.unexpected.append(Difference(read, part, part, old[part], new[part]))

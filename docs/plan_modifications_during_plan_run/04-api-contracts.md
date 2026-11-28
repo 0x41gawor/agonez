@@ -212,13 +212,13 @@ Errors: `404 plan_run_not_found`, `409 run_plan_not_modifiable`, `409 draft_vers
 | `DELETE /api/v1/exec/plan-runs/{id}` | Also deletes the run plan. Plans promoted from it survive (`source_plan_id` → NULL). | Same contract. |
 | `PATCH /api/v1/exec/plan-runs/{id}/sessions/{session_id}` (`status: scheduled` on a cancelled session) | New 409 `session_workout_removed` when the session's workout is no longer in the current run-plan revision. | New error on an existing endpoint. |
 | `GET …/microcycles` (timeline, `ExecutionService._timeline`) | When a retained cancellation shares a date with another session, `days[].session` is the non-cancelled one. | Same shape. |
-| Traces (`…/workout-traces`, `…/exercise-traces/{id}`, `…/analysis/queue`) | `day_ordinal`/`slot_ordinal` = position in the current revision; new `retired: bool` on workout and exercise traces; retired tracks excluded from the analysis queue. | Additive. |
+| Traces (`…/workout-traces`, `…/exercise-traces/{id}`, `…/analysis/queue`) | `day_ordinal`/`slot_ordinal` = position in the current revision (a retired track: in the newest applied revision that still holds it); new `retired: bool` on workout traces (`items[]`, `workout`), their exercise columns (`columns[]`) and exercise traces (`trace`); lists ordered by current position, retired ones last; retired tracks excluded from the analysis queue; `…/next` of a retired exercise is `state: none`, `blocked_reason: no_future_session` (T3.1). | Additive. |
 | `GET …/load-series` | Each point gains `exercise_id`, `exercise_name`; `first_value`/`latest_value`/`delta_pct` computed over the latest exercise segment. | Additive. |
 | `GET /api/plans` | Lists `scope = 'library'` only. `PlanSummary` gains `scope`, `source_plan_id`. | Additive. |
 | `GET /api/plans/{id}`, `GET /api/plans/{id}/draft`, `PUT …/draft` response | Gain `scope: "library" \| "run"`, `source_plan_id`, `plan_run_id` (draft/detail only). `PUT` accepts and ignores them. | Additive. |
 | `DELETE /api/plans/{id}` | Run plan → `409 {"detail": "Run plans are deleted together with their plan run"}`. Library plans with runs are now deletable (no more 500). | Behaviour fix. |
 | `POST /api/plans/{id}/duplicate` | Optional body (§4). | Empty/absent body keeps today's behaviour. |
-| `GET/POST /api/v1/mobile/sessions/{id}/prescription/fallback` | `fallback_unavailable` gains `details.reason = "session_not_current"` for sessions bound to a non-current revision (retired workouts). | Additive. |
+| `GET/POST /api/v1/mobile/sessions/{id}/prescription/fallback` | `fallback_unavailable` gains `details.reason = "session_not_current"` (`details = {session_id, reason}`) for sessions bound to a non-current revision (retired workouts, settled missed sessions). | Additive. |
 
 All other mobile endpoints are unchanged in shape.
 

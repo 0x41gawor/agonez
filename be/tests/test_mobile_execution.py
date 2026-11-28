@@ -166,6 +166,10 @@ def test_off_schedule_contract_requires_mode_and_true_acknowledgement(
         start_payload(off_schedule=off_schedule)
 
 
+def bound_to_current(sessions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [{**row, "bound_to_current_revision": True} for row in sessions]
+
+
 def test_startable_occurrences_skip_missed_but_never_a_scheduled_one() -> None:
     sessions = [
         {"session_id": 31, "workout_track_id": 1, "microcycle_ordinal": 7, "status": "missed"},
@@ -196,7 +200,7 @@ def test_startable_occurrences_skip_missed_but_never_a_scheduled_one() -> None:
         },
     ]
 
-    assert startable_session_ids(sessions) == {31, 36, 32, 38}
+    assert startable_session_ids(bound_to_current(sessions)) == {31, 36, 32, 38}
 
 
 def test_missed_occurrences_before_an_executed_one_are_not_recoverable() -> None:
@@ -210,7 +214,24 @@ def test_missed_occurrences_before_an_executed_one_are_not_recoverable() -> None
         {"session_id": 7, "workout_track_id": 6, "microcycle_ordinal": 3, "status": "scheduled"},
     ]
 
-    assert startable_session_ids(sessions) == {3, 4, 7}
+    assert startable_session_ids(bound_to_current(sessions)) == {3, 4, 7}
+
+
+def test_occurrences_bound_to_an_older_revision_are_never_startable() -> None:
+    """T3.1: a session of an older revision is history; it still orders the others."""
+    sessions = [
+        {"session_id": 1, "workout_track_id": 5, "microcycle_ordinal": 1, "status": "missed"},
+        {"session_id": 2, "workout_track_id": 5, "microcycle_ordinal": 2, "status": "completed"},
+        {"session_id": 3, "workout_track_id": 5, "microcycle_ordinal": 3, "status": "missed"},
+        {"session_id": 4, "workout_track_id": 5, "microcycle_ordinal": 4, "status": "scheduled"},
+        {"session_id": 5, "workout_track_id": 6, "microcycle_ordinal": 1, "status": "missed"},
+    ]
+    rows = [
+        {**row, "bound_to_current_revision": row["session_id"] not in {2, 3, 5}}
+        for row in sessions
+    ]
+
+    assert startable_session_ids(rows) == {4}
 
 
 def test_today_session_starts_on_schedule_despite_an_earlier_missed_occurrence() -> None:
@@ -230,7 +251,7 @@ def test_today_session_starts_on_schedule_despite_an_earlier_missed_occurrence()
             start_payload(session_id=564),
             session_status="scheduled",
             expected_session_id=564,
-            track_startable_ids=startable_session_ids(sessions),
+            track_startable_ids=startable_session_ids(bound_to_current(sessions)),
         )
         == "on_schedule"
     )
@@ -419,7 +440,14 @@ def test_prescription_source_distinguishes_analysis_fallback_and_hybrid() -> Non
 
 def test_fallback_rows_do_not_count_as_saved_desktop_analysis() -> None:
     bundle = SimpleNamespace(
-        exercise_tracks=[{"workout_unit_track_id": 4}, {"workout_unit_track_id": 4}],
+        exercise_tracks=[
+            {"workout_unit_track_id": 4, "plan_lineage_key": "slot-a"},
+            {"workout_unit_track_id": 4, "plan_lineage_key": "slot-b"},
+        ],
+        plan_slots=[
+            {"workout_unit_id": 40, "lineage_key": "slot-a"},
+            {"workout_unit_id": 40, "lineage_key": "slot-b"},
+        ],
         exercise_prescriptions=[
             {"workout_session_id": 7, "generation_source": "analysis"},
             {"workout_session_id": 7, "generation_source": "plan_fallback"},
@@ -427,7 +455,9 @@ def test_fallback_rows_do_not_count_as_saved_desktop_analysis() -> None:
     )
 
     assert ExecutionService._completeness(  # type: ignore[arg-type]
-        ExecutionService(None), bundle, {"id": 7, "workout_unit_track_id": 4}  # type: ignore[arg-type]
+        ExecutionService(None),  # type: ignore[arg-type]
+        bundle,
+        {"id": 7, "workout_unit_track_id": 4, "source_plan_workout_unit_id": 40},
     ) == "partial"
 
 
@@ -463,7 +493,7 @@ async def test_fallback_materialization_preserves_analysis_and_fills_missing_slo
                 "source_plan_workout_unit_id": 40,
                 "scheduled_date": datetime(2026, 10, 10, tzinfo=timezone.utc).date(),
                     "session_status": "scheduled",
-                    "plan_revision_id": 2,
+                    "current_revision_id": 2,
                     "microcycle_ordinal": 4,
                     "source_revision_id": 2,
                 "name": "Push A",

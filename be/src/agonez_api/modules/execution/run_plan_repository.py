@@ -17,6 +17,7 @@ from agonez_api.modules.plans.executability import (
     summarize_issues,
     validate_executable,
 )
+from agonez_api.modules.plans.fingerprint import definition_fingerprint
 from agonez_api.modules.plans.repository import RevisionCopyMap, copy_revision, load_revision_rows
 
 Row = dict[str, Any]
@@ -125,6 +126,28 @@ class RunPlanRepository:
         draft_id = cast(int, draft["id"])
         await copy_revision(connection, released_id, draft_id, regenerate_progression_ids=False)
         return CreatedRunPlan(plan_id, released_id, draft_id, released_copy)
+
+    async def has_unapplied_changes(
+        self, connection: Any, *, run_plan_id: int, current_revision_id: int
+    ) -> bool:
+        """Whether the working copy's definition differs from the current revision's.
+
+        Plan identity fields (name, description, accent, cover) are not part of the
+        definition fingerprint, so editing them never counts (``01`` D14, ``04`` §1.1).
+        """
+        draft = await _fetch_optional(
+            connection,
+            """
+            SELECT id FROM plans.plan_revisions
+            WHERE plan_id = %s AND status = 'DRAFT'
+            """,
+            (run_plan_id,),
+        )
+        if draft is None:
+            return False
+        draft_rows = await load_revision_rows(connection, cast(int, draft["id"]))
+        current_rows = await load_revision_rows(connection, current_revision_id)
+        return definition_fingerprint(draft_rows) != definition_fingerprint(current_rows)
 
 
 def not_executable(code: str, issues: Sequence[ExecutabilityIssue]) -> ExecutionAPIError:

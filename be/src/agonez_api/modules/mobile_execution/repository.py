@@ -67,6 +67,23 @@ def expected_plan_structure_sql(workout_unit_ref: str) -> str:
     """
 
 
+def current_revision_sql(run_plan_ref: str) -> str:
+    """The run's current revision (its latest applied one) as a scalar subquery.
+
+    ``run_plan_ref`` is a column reference to ``exec.plan_runs.run_plan_id`` chosen by the
+    caller, never user input.
+    """
+    return f"""
+        (
+            SELECT applied.id
+            FROM plans.plan_revisions AS applied
+            WHERE applied.plan_id = {run_plan_ref} AND applied.status = 'RELEASED'
+            ORDER BY applied.revision_no DESC
+            LIMIT 1
+        )
+    """
+
+
 def prescription_is_complete(row: Row) -> bool:
     """Whether a prescription covers the whole plan structure of its session."""
     return bool(
@@ -85,9 +102,12 @@ def startable_session_ids(sessions: list[Row]) -> set[int]:
     occurrence are candidates: once a later exposure was performed, an earlier one can no
     longer be recovered out of order. Among the candidates, every missed occurrence up to
     and including the earliest scheduled one is startable. A missed occurrence therefore
-    never blocks a later one, while a scheduled occurrence is never skipped.
+    never blocks a later one, while a scheduled occurrence is never skipped. An occurrence
+    bound to an older revision than the run's current one is history, never a candidate
+    (``02`` §3.4: the workout it was built from is no longer the plan).
 
-    Each row needs ``session_id``, ``workout_track_id``, ``microcycle_ordinal`` and ``status``.
+    Each row needs ``session_id``, ``workout_track_id``, ``microcycle_ordinal``, ``status``
+    and ``bound_to_current_revision``.
     """
     by_track: dict[int, list[Row]] = {}
     for item in sessions:
@@ -99,6 +119,8 @@ def startable_session_ids(sessions: list[Row]) -> set[int]:
             index for index, item in enumerate(items) if item["status"] in EXECUTED_SESSION_STATUSES
         ]
         for item in items[executed[-1] + 1 if executed else 0 :]:
+            if not item["bound_to_current_revision"]:
+                continue
             if item["status"] == "missed":
                 startable.add(cast(int, item["session_id"]))
             elif item["status"] == "scheduled":
@@ -212,9 +234,7 @@ class MobileExecutionRepository:
                        run.microcycle_duration_days, plan.name AS plan_name,
                        current_mc.ordinal AS current_microcycle_ordinal
                 FROM exec.plan_runs AS run
-                JOIN plans.plan_revisions AS revision
-                  ON revision.id = run.initial_plan_revision_id
-                JOIN plans.workout_plans AS plan ON plan.id = revision.plan_id
+                JOIN plans.workout_plans AS plan ON plan.id = run.run_plan_id
                 LEFT JOIN exec.microcycles AS current_mc
                   ON current_mc.plan_run_id = run.id
                  AND %s BETWEEN current_mc.starts_on AND current_mc.ends_on
@@ -231,9 +251,7 @@ class MobileExecutionRepository:
                 """
                 SELECT run.*, run.status::text AS status, plan.name AS plan_name
                 FROM exec.plan_runs AS run
-                JOIN plans.plan_revisions AS revision
-                  ON revision.id = run.initial_plan_revision_id
-                JOIN plans.workout_plans AS plan ON plan.id = revision.plan_id
+                JOIN plans.workout_plans AS plan ON plan.id = run.run_plan_id
                 WHERE run.id = %s
                 """,
                 (plan_run_id,),
@@ -298,13 +316,18 @@ class MobileExecutionRepository:
             # outside the current microcycle, so it is read separately from the summaries.
             track_sessions = await self._fetch_all(
                 connection,
-                """
+                f"""
                 SELECT session.id AS session_id,
                        session.workout_unit_track_id AS workout_track_id,
                        session.status::text AS status,
-                       session_mc.ordinal AS microcycle_ordinal
+                       session_mc.ordinal AS microcycle_ordinal,
+                       source_day.revision_id = {current_revision_sql("run.run_plan_id")}
+                           AS bound_to_current_revision
                 FROM exec.workout_sessions AS session
                 JOIN exec.microcycles AS session_mc ON session_mc.id = session.microcycle_id
+                JOIN exec.plan_runs AS run ON run.id = session.plan_run_id
+                JOIN plans.day_prescriptions AS source_day
+                  ON source_day.id = session.source_plan_day_id
                 WHERE session.plan_run_id = %s
                 """,
                 (plan_run_id,),
@@ -587,16 +610,18 @@ class MobileExecutionRepository:
     async def _ensure_fallback_prescription(self, connection: Any, session_id: int) -> None:
         session = await self._fetch_optional(
             connection,
-            """
+            f"""
             SELECT session.id, session.plan_run_id, session.microcycle_id,
                    session.workout_unit_track_id, session.source_plan_workout_unit_id,
                    session.scheduled_date, session.status::text AS session_status,
-                   mc.plan_revision_id, mc.ordinal AS microcycle_ordinal,
+                   mc.ordinal AS microcycle_ordinal,
                    source_day.revision_id AS source_revision_id,
+                   {current_revision_sql("run.run_plan_id")} AS current_revision_id,
                    source_workout.name, source_workout.description,
                    source_workout.warmup_notes, source_workout.stretch_notes
             FROM exec.workout_sessions AS session
             JOIN exec.microcycles AS mc ON mc.id = session.microcycle_id
+            JOIN exec.plan_runs AS run ON run.id = session.plan_run_id
             JOIN plans.workout_unit_prescriptions AS source_workout
               ON source_workout.id = session.source_plan_workout_unit_id
             JOIN plans.day_prescriptions AS source_day
@@ -614,11 +639,13 @@ class MobileExecutionRepository:
                 "Fallback prescription can only be prepared for a pending session",
                 {"status": session["session_status"]},
             )
-        if session["source_revision_id"] != session["plan_revision_id"]:
+        if session["source_revision_id"] != session["current_revision_id"]:
+            # Bound to an older revision: its workout is history (a retired workout, or a
+            # settled session that Apply did not rebind), never prescribed from the plan.
             raise invalid(
                 "fallback_unavailable",
-                "The session plan source does not belong to its governing revision",
-                {"session_id": session_id},
+                "The session is bound to an earlier revision of the run plan",
+                {"session_id": session_id, "reason": "session_not_current"},
             )
 
         workout = await self._fetch_optional(
@@ -646,7 +673,7 @@ class MobileExecutionRepository:
                 """,
                 (
                     session_id,
-                    session["plan_revision_id"],
+                    session["source_revision_id"],
                     session["source_plan_workout_unit_id"],
                     session["name"],
                     session["description"],
@@ -712,7 +739,7 @@ class MobileExecutionRepository:
             LEFT JOIN exec.exercise_unit_tracks AS track
               ON track.plan_run_id = %s
              AND track.workout_unit_track_id = %s
-             AND track.logical_key = 'slot:' || slot.ordinal::text
+             AND track.plan_lineage_key = slot.lineage_key
             LEFT JOIN LATERAL (
                 SELECT exercise_performance.id
                 FROM exec.exercise_unit_performances AS exercise_performance
@@ -1487,14 +1514,19 @@ class MobileExecutionRepository:
                 )
                 track_sessions = await self._fetch_all(
                     connection,
-                    """
+                    f"""
                     SELECT candidate.id AS session_id,
                            candidate.workout_unit_track_id AS workout_track_id,
                            candidate.status::text AS status,
-                           candidate_mc.ordinal AS microcycle_ordinal
+                           candidate_mc.ordinal AS microcycle_ordinal,
+                           source_day.revision_id = {current_revision_sql("run.run_plan_id")}
+                               AS bound_to_current_revision
                     FROM exec.workout_sessions AS candidate
                     JOIN exec.microcycles AS candidate_mc
                       ON candidate_mc.id = candidate.microcycle_id
+                    JOIN exec.plan_runs AS run ON run.id = candidate.plan_run_id
+                    JOIN plans.day_prescriptions AS source_day
+                      ON source_day.id = candidate.source_plan_day_id
                     WHERE candidate.plan_run_id = %s
                       AND candidate.workout_unit_track_id = %s
                     ORDER BY candidate_mc.ordinal, candidate.id
