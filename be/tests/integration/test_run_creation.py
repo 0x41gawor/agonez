@@ -2,8 +2,8 @@
 
 T-INT-RUN-01…09, T-DEL-01, T-DEL-02 and T-IMM-04 of ``07``. Every new run copies the library
 revision it is created from into its own run plan (r1 RELEASED, executed; r2 DRAFT, the
-working copy) and binds only to r1. T-INT-RUN-05/06 cover the run-plan draft half; their
-Apply half lands with T3.3.
+working copy) and binds only to r1. T-INT-RUN-05/06 cover both the run-plan draft half and,
+since T3.3, the Apply half (through ``RunPlanService.apply``: the route comes with T3.4).
 """
 
 import copy
@@ -32,6 +32,8 @@ from builders import (
 from conftest import RUN_PLAN_CONVERSION, FrozenClock
 from psycopg import AsyncConnection, errors
 
+from agonez_api.modules.execution.run_plan import RunPlanService
+from agonez_api.modules.execution.run_plan_schemas import RunPlanApply
 from agonez_api.modules.plans.fingerprint import definition_fingerprint
 from agonez_api.modules.plans.repository import load_revision_rows
 
@@ -872,3 +874,115 @@ async def test_t_imm_04_referenced_released_rows_cannot_be_deleted(
                 await db.execute(f"DELETE FROM {table} WHERE id = %s", (row_id,))
 
     assert await plan_snapshot(db, run.plan_id) == before
+
+
+async def apply_run_plan(service: RunPlanService, run: CreatedRun) -> int:
+    """Apply the run plan's working copy (T3.3); returns the new applied revision's id."""
+    state = await service.get_state(run.run_id)
+    result = await service.apply(
+        run.run_id,
+        RunPlanApply(
+            draft_lock_version=state.draft.lock_version,
+            expected_applied_revision_id=state.current_revision.plan_revision_id,
+        ),
+    )
+    assert result.applied_revision.plan_revision_id is not None
+    return result.applied_revision.plan_revision_id
+
+
+async def test_int_run_05_applying_run_plan_edits_does_not_reach_the_library(
+    client: httpx.AsyncClient,
+    db: AsyncConnection,
+    clock: FrozenClock,
+    run_plan_service: RunPlanService,
+    library: dict[str, Any],
+) -> None:
+    """Apply half (T3.3): the library plan's rows, draft and `updated_at` stay as they were."""
+    run = await create_run(client, db, library["revision_id"], clock)
+    library_before = (
+        await plan_snapshot(db, library["id"]),
+        await fingerprint(db, library["revision_id"]),
+        expect(await client.get(f"/api/plans/{library['id']}")),
+        expect(await client.get(f"/api/plans/{library['id']}/draft")),
+    )
+    draft = expect(await client.get(f"/api/plans/{run.plan_id}/draft"))
+    draft["days"][0]["workout_unit"]["exercise_slots"][0]["variants"][0]["sets"].pop()
+    draft["days"][2]["workout_unit"]["name"] = "Legs"
+    expect(await client.put(f"/api/plans/{run.plan_id}/draft", json=draft))
+
+    applied = await apply_run_plan(run_plan_service, run)
+
+    assert await fingerprint(db, applied) != await fingerprint(db, run.released_id)
+    assert (
+        await plan_snapshot(db, library["id"]),
+        await fingerprint(db, library["revision_id"]),
+        expect(await client.get(f"/api/plans/{library['id']}")),
+        expect(await client.get(f"/api/plans/{library['id']}/draft")),
+    ) == library_before
+
+
+async def test_int_run_06_applying_one_run_leaves_the_other(
+    client: httpx.AsyncClient,
+    db: AsyncConnection,
+    clock: FrozenClock,
+    run_plan_service: RunPlanService,
+    library: dict[str, Any],
+    spare_exercise: str,
+) -> None:
+    """Apply half (T3.3): run B's plan, sessions, prescriptions and reads stay as they were."""
+    first = await create_run(client, db, library["revision_id"], clock)
+    second = await create_run(client, db, library["revision_id"], clock)
+    # Run B has a prepared prescription that run A's Apply must not reach.
+    second_session = run_sessions(second.overview)[0]["session_id"]
+    expect(
+        await client.post(
+            f"/api/v1/mobile/sessions/{second_session}/prescription/fallback",
+            headers=DEVICE_HEADERS,
+        )
+    )
+    second_before = (
+        await plan_snapshot(db, second.plan_id),
+        await run_snapshot(db, second.run_id),
+        await snapshot_tables(
+            db,
+            ["exec.exercise_unit_prescriptions"],
+            where={
+                "exec.exercise_unit_prescriptions": (
+                    "row_.workout_unit_prescription_id IN (SELECT prescription.id "
+                    "FROM exec.workout_unit_prescriptions AS prescription "
+                    "JOIN exec.workout_sessions AS session "
+                    "ON session.id = prescription.workout_session_id "
+                    "WHERE session.plan_run_id = %s)",
+                    (second.run_id,),
+                )
+            },
+        ),
+        expect(await client.get(f"{RUNS}/{second.run_id}/overview")),
+    )
+    draft = expect(await client.get(f"/api/plans/{first.plan_id}/draft"))
+    draft["days"][0]["workout_unit"]["exercise_slots"][1]["variants"][0]["exercise_slug"] = (
+        spare_exercise
+    )
+    expect(await client.put(f"/api/plans/{first.plan_id}/draft", json=draft))
+
+    await apply_run_plan(run_plan_service, first)
+
+    assert (
+        await plan_snapshot(db, second.plan_id),
+        await run_snapshot(db, second.run_id),
+        await snapshot_tables(
+            db,
+            ["exec.exercise_unit_prescriptions"],
+            where={
+                "exec.exercise_unit_prescriptions": (
+                    "row_.workout_unit_prescription_id IN (SELECT prescription.id "
+                    "FROM exec.workout_unit_prescriptions AS prescription "
+                    "JOIN exec.workout_sessions AS session "
+                    "ON session.id = prescription.workout_session_id "
+                    "WHERE session.plan_run_id = %s)",
+                    (second.run_id,),
+                )
+            },
+        ),
+        expect(await client.get(f"{RUNS}/{second.run_id}/overview")),
+    ) == second_before

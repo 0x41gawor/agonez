@@ -2,8 +2,8 @@
 
 T-API-RP-01…07 and T-API-PLANS-06 of ``07`` (T-API-RP-08 is ``tests/test_openapi.py``), the
 history entries, the discard lock order of ``02`` §5, and the converted runs of the dump.
-Apply is T3.3: ``apply_working_copy`` (``test_identity.py``) stands in for it, and the change
-events it will write are inserted by SQL.
+``apply_working_copy`` (``test_identity.py``) runs the real Apply (T3.3); Apply's own tests are
+``test_apply_sessions.py`` and ``test_apply_concurrency.py``.
 """
 
 import asyncio
@@ -18,7 +18,6 @@ from builders import expect, finalize_session, make_run, run_sessions
 from conftest import FrozenClock
 from plan_trees import bodies, read_tree
 from psycopg import AsyncConnection, errors
-from psycopg.types.json import Jsonb
 from test_identity import apply_working_copy, edit_working_copy, new_slot, renumber, workout
 from test_run_creation import (
     RUNS,
@@ -35,6 +34,7 @@ from test_run_creation import (
 
 from agonez_api.core.database import DatabasePool
 from agonez_api.modules.execution import run_plan_repository
+from agonez_api.modules.execution.run_plan import RunPlanService
 
 __all__ = ["library", "spare_exercise"]  # fixtures shared with the run creation tests
 
@@ -215,6 +215,7 @@ async def test_api_rp_02_03_a_saved_change_is_unapplied_until_it_is_reverted(
 async def test_api_rp_04_every_revision_of_the_run_plan_can_be_read(
     client: httpx.AsyncClient,
     db: AsyncConnection,
+    run_plan_service: RunPlanService,
     clock: FrozenClock,
     library: dict[str, Any],
     spare_exercise: str,
@@ -252,7 +253,7 @@ async def test_api_rp_04_every_revision_of_the_run_plan_can_be_read(
     assert "lineage_key" not in draft_response.text
 
     # After a second Apply both applied revisions stay readable, whatever the run's status.
-    second = await apply_working_copy(db, run)
+    second = await apply_working_copy(run_plan_service, run)
     header = expect(await client.get(f"{RUNS}/{run.run_id}/overview"))["run"]
     expect(
         await client.patch(
@@ -356,13 +357,14 @@ async def test_api_rp_05_discard_resets_the_working_copy_to_the_current_revision
 async def test_discard_goes_back_to_the_latest_applied_revision(
     client: httpx.AsyncClient,
     db: AsyncConnection,
+    run_plan_service: RunPlanService,
     clock: FrozenClock,
     library: dict[str, Any],
     spare_exercise: str,
 ) -> None:
     run = await create_run(client, db, library["revision_id"], clock)
     await edit_working_copy(client, run, restructure(spare_exercise))
-    second = await apply_working_copy(db, run)
+    second = await apply_working_copy(run_plan_service, run)
     released = {
         revision_id: await read_tree(db, revision_id) for revision_id in (run.released_id, second)
     }
@@ -541,41 +543,28 @@ async def test_the_source_plan_is_null_once_the_library_plan_is_deleted(
 async def test_history_lists_applied_revisions_newest_first_with_their_events(
     client: httpx.AsyncClient,
     db: AsyncConnection,
+    run_plan_service: RunPlanService,
     clock: FrozenClock,
     library: dict[str, Any],
     spare_exercise: str,
 ) -> None:
     run = await create_run(client, db, library["revision_id"], clock)
     await edit_working_copy(client, run, restructure(spare_exercise))
-    second = await apply_working_copy(db, run)
+    second = await apply_working_copy(run_plan_service, run, note="Pec deck removed from the gym")
     await edit_working_copy(client, run, change_rep_range_of_legs)
-    third = await apply_working_copy(db, run)
-    impact = {
-        "sessions_rebound": 21,
-        "sessions_added": 1,
-        "sessions_removed": 2,
-        "sessions_retained": 3,
-        "exercises_added": 4,
-        "exercises_retired": 5,
-        "analysis_rebased": 6,
-        "analysis_discarded": 7,
+    third = await apply_working_copy(run_plan_service, run)
+    events = {
+        row["to_plan_revision_id"]: row
+        for row in await all_rows(
+            db,
+            """
+            SELECT id, to_plan_revision_id FROM exec.plan_run_events
+            WHERE plan_run_id = %s AND event_type = 'plan_revision_changed'
+            """,
+            run.run_id,
+        )
     }
-    # The event Apply writes for r1 -> r2; r2 -> r3 is left without one.
-    event = await one(
-        db,
-        """
-        INSERT INTO exec.plan_run_events (
-            plan_run_id, event_type, occurred_at, title, details,
-            from_plan_revision_id, to_plan_revision_id, metadata
-        ) VALUES (%s, 'plan_revision_changed', now(), 'Run plan modified', %s, %s, %s, %s)
-        RETURNING id
-        """,
-        run.run_id,
-        "Pec deck removed from the gym",
-        run.released_id,
-        second,
-        Jsonb({"kind": "run_plan_applied", "_source": "system", "impact": impact}),
-    )
+    assert set(events) == {second, third}
 
     result = await state(client, run.run_id)
 
@@ -586,22 +575,48 @@ async def test_history_lists_applied_revisions_newest_first_with_their_events(
         {key: value for key, value in entry.items() if key != "released_at"}
         for entry in result["history"]
     ]
-    nothing = {"note": None, "event_id": None, "impact": None}
+    # Two microcycles of Upper / rest / Lower, all four sessions still to come.
+    nothing = {
+        "sessions_added": 0,
+        "sessions_removed": 0,
+        "sessions_retained": 0,
+        "analysis_rebased": 0,
+        "analysis_discarded": 0,
+    }
     assert history == [
-        {"plan_revision_id": third, "revision_no": 3, "origin": "applied", **nothing},
+        {
+            "plan_revision_id": third,
+            "revision_no": 3,
+            "origin": "applied",
+            "note": None,
+            "event_id": events[third]["id"],
+            "impact": {
+                "sessions_rebound": 4,
+                "exercises_added": 0,
+                "exercises_retired": 0,
+                **nothing,
+            },
+        },
         {
             "plan_revision_id": second,
             "revision_no": 2,
             "origin": "applied",
             "note": "Pec deck removed from the gym",
-            "event_id": event["id"],
-            "impact": impact,
+            "event_id": events[second]["id"],
+            "impact": {
+                "sessions_rebound": 4,
+                "exercises_added": 1,
+                "exercises_retired": 1,
+                **nothing,
+            },
         },
         {
             "plan_revision_id": run.released_id,
             "revision_no": 1,
             "origin": "copied_from_library",
-            **nothing,
+            "note": None,
+            "event_id": None,
+            "impact": None,
         },
     ]
 

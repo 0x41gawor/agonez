@@ -2,11 +2,11 @@
 
 T-INT-AN-01…07 of ``07``. Load defaults and load-series deltas never cross core exercise
 identity (D9); transitions, plan sets and the timeline follow each session's bound revision.
-Apply is T3.3: ``apply_working_copy`` of ``test_identity`` stands in for it, and
-``record_revision_change`` for what Apply writes about the microcycles.
+``apply_working_copy`` of ``test_identity`` runs the real Apply (T3.3), which also moves
+later microcycles to the new revision and writes the change event.
 """
 
-from datetime import date, timedelta
+from datetime import timedelta
 from typing import Any
 
 import httpx
@@ -33,6 +33,8 @@ from test_identity import (
     workout,
 )
 from test_run_creation import RUNS, CreatedRun, all_rows, create_run, one
+
+from agonez_api.modules.execution.run_plan import RunPlanService
 
 MICROCYCLES = 4
 
@@ -157,41 +159,26 @@ def replace_exercise(workout_name: str, position: int, slug: str, sets: int | No
     return change
 
 
-async def record_revision_change(
-    db: AsyncConnection, run: CreatedRun, applied: int, today: date
-) -> int:
-    """What Apply writes besides sessions (``03`` §5.4): later microcycles and the event."""
-    await db.execute(
-        """
-        UPDATE exec.microcycles SET plan_revision_id = %s
-        WHERE plan_run_id = %s AND starts_on > %s
-        """,
-        (applied, run.run_id, today),
-    )
-    current = await one(
+async def change_microcycle(db: AsyncConnection, run: CreatedRun, applied: int) -> int:
+    """The ordinal of the microcycle holding Apply's ``plan_revision_changed`` event."""
+    event = await one(
         db,
         """
-        SELECT id, ordinal FROM exec.microcycles
-        WHERE plan_run_id = %s AND %s BETWEEN starts_on AND ends_on
+        SELECT mc.ordinal FROM exec.plan_run_events AS event
+        JOIN exec.microcycles AS mc ON mc.id = event.microcycle_id
+        WHERE event.plan_run_id = %s AND event.event_type = 'plan_revision_changed'
+          AND event.to_plan_revision_id = %s
         """,
         run.run_id,
-        today,
+        applied,
     )
-    await db.execute(
-        """
-        INSERT INTO exec.plan_run_events (
-            plan_run_id, microcycle_id, event_type, occurred_at, title,
-            from_plan_revision_id, to_plan_revision_id
-        ) VALUES (%s, %s, 'plan_revision_changed', now(), 'Plan changed', %s, %s)
-        """,
-        (run.run_id, current["id"], run.released_id, applied),
-    )
-    return current["ordinal"]
+    return int(event["ordinal"])
 
 
 async def test_int_an_01_a_replaced_exercise_has_no_load_defaults(
     client: httpx.AsyncClient,
     db: AsyncConnection,
+    run_plan_service: RunPlanService,
     clock: FrozenClock,
     run: CreatedRun,
     slugs: list[str],
@@ -206,7 +193,7 @@ async def test_int_an_01_a_replaced_exercise_has_no_load_defaults(
     assert before["defaults"]["from_previous_performance"] == [40.0] * 3
 
     await edit_working_copy(client, run, replace_exercise("Push", 0, slugs[3]))
-    await apply_working_copy(db, run)
+    await apply_working_copy(run_plan_service, run)
 
     after = await next_of(client, run.run_id, replaced)
     assert after["state"] == "editable"
@@ -231,6 +218,7 @@ async def test_int_an_01_a_replaced_exercise_has_no_load_defaults(
 async def test_int_an_02_load_series_is_segmented_by_exercise(
     client: httpx.AsyncClient,
     db: AsyncConnection,
+    run_plan_service: RunPlanService,
     clock: FrozenClock,
     run: CreatedRun,
     slugs: list[str],
@@ -243,7 +231,7 @@ async def test_int_an_02_load_series_is_segmented_by_exercise(
         await perform(client, clock, session)
 
     await edit_working_copy(client, run, replace_exercise("Push", 0, slugs[3]))
-    await apply_working_copy(db, run)
+    await apply_working_copy(run_plan_service, run)
 
     # No exposure of the new exercise yet: the latest point's exercise is still the old one.
     assert summary(await series_of(client, run.run_id, track)) == (
@@ -300,6 +288,7 @@ async def test_int_an_02_load_series_is_segmented_by_exercise(
 async def test_int_an_03_past_exposures_keep_their_plan_and_next_shows_the_current_one(
     client: httpx.AsyncClient,
     db: AsyncConnection,
+    run_plan_service: RunPlanService,
     clock: FrozenClock,
     run: CreatedRun,
     slugs: list[str],
@@ -310,7 +299,7 @@ async def test_int_an_03_past_exposures_keep_their_plan_and_next_shows_the_curre
     await perform(client, clock, push[0])
 
     await edit_working_copy(client, run, replace_exercise("Push", 0, e, sets=2))
-    await apply_working_copy(db, run)
+    await apply_working_copy(run_plan_service, run)
 
     body = expect(await client.get(f"{RUNS}/{run.run_id}/exercise-traces/{track}"))
     (past,) = body["exposures"]
@@ -336,6 +325,7 @@ async def test_int_an_03_past_exposures_keep_their_plan_and_next_shows_the_curre
 async def test_int_an_04_mid_microcycle_change_in_transitions_and_timeline(
     client: httpx.AsyncClient,
     db: AsyncConnection,
+    run_plan_service: RunPlanService,
     clock: FrozenClock,
     run: CreatedRun,
     slugs: list[str],
@@ -353,8 +343,8 @@ async def test_int_an_04_mid_microcycle_change_in_transitions_and_timeline(
         renumber(draft["days"])
 
     await edit_working_copy(client, run, change)
-    applied = await apply_working_copy(db, run)
-    here = await record_revision_change(db, run, applied, clock.today)
+    applied = await apply_working_copy(run_plan_service, run)
+    here = await change_microcycle(db, run, applied)
     assert here == pull[1]["microcycle_ordinal"]
 
     workouts = {
@@ -394,6 +384,7 @@ async def test_int_an_04_mid_microcycle_change_in_transitions_and_timeline(
 async def test_int_an_05_attendance_is_unchanged_by_a_plan_change(
     client: httpx.AsyncClient,
     db: AsyncConnection,
+    run_plan_service: RunPlanService,
     clock: FrozenClock,
     run: CreatedRun,
     slugs: list[str],
@@ -416,8 +407,7 @@ async def test_int_an_05_attendance_is_unchanged_by_a_plan_change(
         pull["workout_unit"] = None  # its future sessions are removed
 
     await edit_working_copy(client, run, change)
-    applied = await apply_working_copy(db, run)
-    await record_revision_change(db, run, applied, clock.today)
+    await apply_working_copy(run_plan_service, run)
 
     assert await attendance() == before
 
@@ -465,6 +455,7 @@ async def test_int_an_06_substitutions_stay_gaps_in_the_segment(
 async def test_int_an_06_a_substitute_adopted_by_the_plan_gives_no_defaults(
     client: httpx.AsyncClient,
     db: AsyncConnection,
+    run_plan_service: RunPlanService,
     clock: FrozenClock,
     run: CreatedRun,
     slugs: list[str],
@@ -476,7 +467,7 @@ async def test_int_an_06_a_substitute_adopted_by_the_plan_gives_no_defaults(
     await perform(client, clock, push[0], substitutes={0: e})
 
     await edit_working_copy(client, run, replace_exercise("Push", 0, slugs[3]))
-    await apply_working_copy(db, run)
+    await apply_working_copy(run_plan_service, run)
 
     defaults = (await next_of(client, run.run_id, track))["defaults"]
     assert defaults["from_previous_prescription"] == [None] * 3

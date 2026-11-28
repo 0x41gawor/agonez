@@ -635,6 +635,13 @@ class PlanRepository:
                         submitted_lock_version=payload.lock_version,
                         current_lock_version=current_version,
                     )
+                # After the stale-version check: a run plan's Apply renumbers the draft and
+                # bumps its lock version, and an editor still holding it must get the 409
+                # that makes it reload (04 §3), not a validation error.
+                if payload.revision_no != revision["revision_no"]:
+                    raise PlanDomainValidationError(
+                        "Payload revision_no is not this plan's draft revision"
+                    )
 
                 existing = await self._load_draft_rows(connection, plan_id)
                 submitted_ids = self._validate_nested_ids(payload, existing)
@@ -753,8 +760,6 @@ class PlanRepository:
             )
         if payload.revision_id != revision["id"]:
             raise PlanDomainValidationError("Payload revision_id is not this plan's draft revision")
-        if payload.revision_no != revision["revision_no"]:
-            raise PlanDomainValidationError("Payload revision_no is not this plan's draft revision")
 
     @staticmethod
     def _validate_nested_ids(

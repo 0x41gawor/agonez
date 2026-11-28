@@ -4,7 +4,7 @@ The **single source of truth for progress**. Every agent reads this file first a
 last step of its task. Humans pick the next task from "Next up" and paste the matching prompt from
 [AGENT_PROMPTS.md](AGENT_PROMPTS.md).
 
-Last updated: 2026-11-28 — #8 merged (T3.2 `5b2f58e`, T3.5 rebased on it, `431c078`): run-plan state, revision read and discard; load defaults and load-series stay within one core exercise. Not deployed yet (no migration). Next: #9 T3.3 (Apply).
+Last updated: 2026-11-28 — T3.3 (Apply service, no route yet; un-cancel guard) on `impl/T3.3-apply`, awaiting the mandatory review (#9). #8 merged (T3.2 `5b2f58e`, T3.5 `431c078`), not deployed yet (no migration). Next: review #9, then #10 T3.4.
 
 ---
 
@@ -16,7 +16,8 @@ Last updated: 2026-11-28 — #8 merged (T3.2 `5b2f58e`, T3.5 rebased on it, `431
 | 2 | ~~T5.1~~ promotion backend | — | Merged `8400aac` 2026-11-28 ([handoff/T5.1.md](handoff/T5.1.md)); no migration. T3.1 rebases on it (shared file: `tests/integration/test_run_creation.py`). |
 | 3 | ~~T3.1~~ (#7) | — | Merged `2ac8650` 2026-11-28 ([handoff/T3.1.md](handoff/T3.1.md)); no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `b024385`. |
 | 4 | ~~T3.5 ∥ T3.2~~ (#8) | — | Merged 2026-11-28: T3.2 `5b2f58e`, T3.5 `431c078` ([handoff/T3.2.md](handoff/T3.2.md), [handoff/T3.5.md](handoff/T3.5.md)); no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `473dbf5`. |
-| 5 | **T3.3** (#9) Apply | — | Ready now. Mandatory review. Read handoff/T3.2.md "For the next tasks → T3.3" (the Apply event's `metadata.impact` must have exactly the eight keys of `04` §1.1). |
+| 5 | **T3.3** (#9) Apply | — | **Review** (mandatory) on `impl/T3.3-apply` ([handoff/T3.3.md](handoff/T3.3.md)); no migration. The Apply route is not registered (T3.4). Deploy after merge: push + `redeploy.sh`; rollback = redeploy `2a5a9ef`. |
+| 6 | **T3.4** (#10) rebase, impact, route | — | After #9 merges (same files). Read handoff/T3.3.md "For the next tasks → T3.4": replace `_refuse_saved_prescription`/`_rebase_prescription`, register the route, HTTP half of T-API-AP-01/02, T-CONC-04 with saved prescriptions. Mandatory review. |
 
 Update this table whenever a task finishes.
 
@@ -70,7 +71,7 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | T2.3 | Conversion golden comparison | T2.1 (stacked) | done | `impl/T2.3-golden-comparison` (deleted) | merged in `e1a0dee` (#6) | 2026-11-28 |
 | T3.1 | Identity and binding refactor (+ run header fields) | T2.1 + T2.3 merged | done | `impl/T3.1-identity-binding` (deleted) | `32a4528`, merged `2ac8650` | 2026-11-28 |
 | T3.2 | Run-plan state, revision read, discard | T3.1 merged | done | `impl/T3.2-run-plan-state` (deleted) | `56dcabd`, merged `5b2f58e` | 2026-11-28 |
-| T3.3 | Apply: sessions, tracks, validation, concurrency | T3.1, T3.2 | ready | | | |
+| T3.3 | Apply: sessions, tracks, validation, concurrency | T3.1, T3.2 | review | `impl/T3.3-apply` | the commit adding handoff/T3.3.md | 2026-11-28 |
 | T3.4 | Prescription rebase, impact, dry run | T3.3 | todo | | | |
 | T3.5 | Exercise-identity analytics fixes | T3.1 | done | `impl/T3.5-exercise-identity` (deleted) | `b04c765`, merged as `0d06c5d` | 2026-11-28 |
 | T4.1 | Frontend API client, types, routes, stubs, UI flag | contract `04` | todo | | | |
@@ -94,8 +95,8 @@ that point, the agent applies the documented default and records it here.
 | ID | Question (short) | Default | Decision | Date | Needed by |
 | --- | --- | --- | --- | --- | --- |
 | Q1 | Reject non-executable plans at run creation? | No (only Apply validates) | **Yes, reject**: 422 `plan_not_executable` with Apply's issue list (no day-count rule); library plans stay permissive. T2.2 builds `validate_executable`, T3.3 reuses it | 2026-11-25 | T2.2 |
-| Q2 | Microcycle length changes out of scope for v1? | Yes | open | | T3.3, T4.3 |
-| Q3 | Rebind recoverable missed sessions? | Yes | open | | T3.3 |
+| Q2 | Microcycle length changes out of scope for v1? | Yes | **Default** (T3.3): Apply refuses a working copy whose day count differs from the run's, 422 `run_plan_not_executable` with `day_count_changed` (`details.expected_days`/`actual_days`); T4.3 still locks the day count in the editor | 2026-11-28 | T3.3, T4.3 |
+| Q3 | Rebind recoverable missed sessions? | Yes | **Default** (T3.3): rebound; status, date and adherence unchanged; "recoverable" = exactly what mobile start accepts (`startable_session_ids`) | 2026-11-28 | T3.3 |
 | Q4 | Analysis prescription with changed set structure: discard or carry loads by role? | Discard and report | open | | T3.4 |
 | Q5 | Demo seed `0001_execution_demo.sql` after 0019 | Guard it so it refuses to run | **Default**: guard the seed so it refuses to run once 0019 is applied; plan 6's revision 25 stays | 2026-11-25 | T2.1 |
 
@@ -128,6 +129,12 @@ update the affected document section.
 | 2026-11-28 | T3.1 | 06 T2.3/T3.1, 07 T-MIG-10, T-INT-ID-08 | Golden tests convert first and capture with the current code (default: answer/stable/no writes/no retired or unapplied; `AGONEZ_GOLDEN_BASELINE` compares, `AGONEZ_GOLDEN_SAVE` saves); the negative test injects its faults after 0019. One non-additive allowed read: whole-read rule `session_not_current`. T-INT-ID-08 is a unit test | T3.1 code cannot read a database without 0019; 0019's own comparison ran at #6 | Not needed (handoff/T3.1.md) |
 | 2026-11-28 | T3.5 | 02 §3.5 | Each default array is guarded by its own loads' exercise (prescribed / performed); a load point's exercise is the prescribed one, so substitutions do not split a segment; `normalize=first_exposure` indexes each segment to its own first value | Open points of §3.5; substituted runs keep their deltas | 04 §2, §6 |
 | 2026-11-28 | T3.2 | 02 §3.2 | `RunPlanService` also takes the `ExecutionRepository` (reconcile before state and discard, so `GET …/run-plan` writes date-owned statuses like the other run reads); `app.py` builds its own `RunPlanRepository`; the run-header SQL fragments moved to `run_plan_repository.py` | `run_status` must agree with the overview; the new module cannot import from `execution/repository.py`, which imports it | Not needed, `04` unchanged (handoff/T3.2.md) |
+| 2026-11-28 | T3.3 | 06 T3.3, 03 §6 | Plan-fallback prescriptions of rebound sessions are cleared already (`fallback_cleared`); only analysis rows and workout-prescription comments raise `NotImplementedError` (T3.4) | T-CONC-03 needs it: mobile start always starts from a prepared fallback | Not needed (handoff/T3.3.md) |
+| 2026-11-28 | T3.3 | 06 T3.3/T3.4 | Dry run implemented (`force_rollback`, pre-apply state loaded before the first write, rolled-back ids `null`, `SET CONSTRAINTS ALL IMMEDIATE` at the end); T3.4 keeps invariant 8 with prescriptions | It shapes the transaction; handoff/T3.2.md asked for the pre-apply state | Not needed |
+| 2026-11-28 | T3.3 | 04 §1.3, 03 §1 | Replay only for an older applied revision of the run plan (else 409); impact item shapes incl. per-workout `sessions_removed/retained`; exercises of added/removed workouts reported under `workouts`; `expected_days`/`actual_days` beside `issues`; a pending cancellation must be bound to the current revision | Contract details `04` left open; consistent with the un-cancel guard | 04 §1.3 and §2, 03 §1 |
+| 2026-11-28 | T3.3 | 04 §3 rule 1 | `PlanRepository.save_draft` checks `lock_version` before `revision_no`, so an editor holding a pre-Apply draft gets 409, not 422 | The documented 409 did not hold after a renumbering | Not needed (code now matches 04) |
+| 2026-11-28 | T3.3 | 02 §5, 03 §2 | `ExecutionRepository.reconcile`'s SQL moved unchanged to `run_plan_repository.reconcile_run_dates` (Apply's step 0 runs it in its transaction); new pure module `execution/run_plan_apply.py` imports mobile's `startable_session_ids` | One definition of the date transitions and of "recoverable" | Not needed |
+| 2026-11-28 | T3.3 | 07 T-API-AP-01/02, T-CONC-04 | T-API-AP-01 at service level and T-API-AP-02 at model level (no route until T3.4); T-CONC-04 only for a save without an existing prescription; T-INT-AN-07 keeps its SQL re-dating (real-Apply counterpart added) | The route and the rebase are T3.4 | Not needed (handoff/T3.3.md) |
 | 2026-11-28 | T6.2 | 07 §6b RB-03, RB-06 | RB-03 applied only 0019 (0018 already on the dump, as in production). RB-06 passes only with a patched copy of `live_mobile_execution_api_scenarios.py` (`handoff/T6.2-scripts/live_mobile_t62.diff`) after saving prescriptions; the unpatched script fails identically before 0019 | The script is stale (read-ahead marks sessions missed; wrong snapshot key); real runs have few saved prescriptions | Not needed (handoff/T6.2.md) |
 
 ---
@@ -173,6 +180,10 @@ Finished tasks:
 - [T3.2](handoff/T3.2.md) — run-plan state, revision read and discard (`GET …/run-plan`,
   `GET …/run-plan/revisions/{id}`, `POST …/run-plan/discard`; 2026-11-28 on
   `56dcabd`, merged in #8).
+- [T3.3](handoff/T3.3.md) — Apply service (`RunPlanService.apply`, no route until T3.4): release
+  the working copy, tracks by lineage, session rebind/delete/retain/create, microcycles, event,
+  dry run, plan-fallback clearing; un-cancel guard `session_workout_removed`; stale editors get 409
+  (2026-11-28 on `impl/T3.3-apply`, **not merged**).
 
 ## Where things are recorded
 

@@ -167,12 +167,19 @@ def validate_executable(
     return issues
 
 
-def summarize_issues(issues: Sequence[ExecutabilityIssue]) -> str:
-    """One readable sentence for an error message (the New Run screen shows it as is)."""
+START_LEAD = "This plan cannot be started yet."
+APPLY_LEAD = "These changes cannot be applied to the run yet."
+
+
+def summarize_issues(issues: Sequence[ExecutabilityIssue], *, lead: str = START_LEAD) -> str:
+    """One readable sentence for an error message (the New Run screen shows it as is).
+
+    ``lead`` opens it: run creation keeps the default, Apply passes ``APPLY_LEAD``.
+    """
     named = " ".join(issue.message for issue in issues[:SUMMARY_LIMIT])
     rest = len(issues) - SUMMARY_LIMIT
     more = f" And {_count(rest, 'more problem')}." if rest > 0 else ""
-    return f"This plan cannot be started yet. {named}{more}"
+    return f"{lead} {named}{more}"
 
 
 def _group(rows: Iterable[Row], key: str) -> dict[Any, list[Row]]:

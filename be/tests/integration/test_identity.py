@@ -3,10 +3,8 @@
 T-INT-ID-01…07 of ``07`` (T-INT-ID-08, the grep guard, is ``tests/test_identity_guard.py``).
 A run's tracks are found by the lineage keys of its run plan's workout units and slots, in the
 revision each session is bound to (or the current revision); positions come from the current
-revision. Apply is T3.3: ``apply_working_copy`` below stands in for it with the minimum the
-reads depend on (the working copy becomes the next applied revision; scheduled and missed
-sessions of a workout that is still planned are rebound to it by lineage, Q3; scheduled
-sessions of a removed workout are deleted, its missed ones keep their binding).
+revision. ``apply_working_copy`` below runs the real Apply (T3.3) through the service: the
+working copy becomes the next applied revision and the run follows it (``03`` §2-§5).
 """
 
 import copy
@@ -30,6 +28,9 @@ from builders import (
 from conftest import FrozenClock
 from psycopg import AsyncConnection
 from test_run_creation import RUNS, CreatedRun, all_rows, create_run, one
+
+from agonez_api.modules.execution.run_plan import RunPlanService
+from agonez_api.modules.execution.run_plan_schemas import RunPlanApply
 
 DEVICE_HEADERS = {"X-Agonez-Device-Id": str(DEVICE_ID)}
 Draft = dict[str, Any]
@@ -96,59 +97,21 @@ def new_slot(like: dict[str, Any], exercise: str) -> dict[str, Any]:
     return slot
 
 
-async def apply_working_copy(db: AsyncConnection, run: CreatedRun) -> int:
-    """Stand-in for Apply (T3.3): returns the new applied revision's id."""
-    draft = await one(
-        db,
-        """
-        SELECT id, revision_no FROM plans.plan_revisions
-        WHERE plan_id = %s AND status = 'DRAFT'
-        """,
-        run.plan_id,
+async def apply_working_copy(
+    service: RunPlanService, run: CreatedRun, *, note: str | None = None
+) -> int:
+    """Apply the run plan's working copy (T3.3); returns the new applied revision's id."""
+    state = await service.get_state(run.run_id)
+    result = await service.apply(
+        run.run_id,
+        RunPlanApply(
+            draft_lock_version=state.draft.lock_version,
+            expected_applied_revision_id=state.current_revision.plan_revision_id,
+            note=note,
+        ),
     )
-    applied = draft["id"]
-    await db.execute(
-        "UPDATE plans.plan_revisions SET status = 'RELEASED', released_at = now() WHERE id = %s",
-        (applied,),
-    )
-    working = await one(
-        db,
-        """
-        INSERT INTO plans.plan_revisions (plan_id, revision_no, status, based_on_revision_id)
-        VALUES (%s, %s, 'DRAFT', %s)
-        RETURNING id
-        """,
-        run.plan_id,
-        draft["revision_no"] + 1,
-        applied,
-    )
-    await db.execute(
-        "SELECT plans.copy_revision_tree(%s::integer, %s::integer, false)",
-        (applied, working["id"]),
-    )
-    await db.execute(
-        """
-        UPDATE exec.workout_sessions AS session
-        SET source_plan_day_id = unit.day_id, source_plan_workout_unit_id = unit.id
-        FROM exec.workout_unit_tracks AS track,
-             plans.workout_unit_prescriptions AS unit
-        JOIN plans.day_prescriptions AS day ON day.id = unit.day_id
-        WHERE session.plan_run_id = %s AND session.status IN ('scheduled', 'missed')
-          AND track.id = session.workout_unit_track_id
-          AND unit.lineage_key = track.plan_lineage_key AND day.revision_id = %s
-        """,
-        (run.run_id, applied),
-    )
-    await db.execute(
-        """
-        DELETE FROM exec.workout_sessions AS session
-        USING plans.day_prescriptions AS day
-        WHERE session.plan_run_id = %s AND session.status = 'scheduled'
-          AND day.id = session.source_plan_day_id AND day.revision_id <> %s
-        """,
-        (run.run_id, applied),
-    )
-    return applied
+    assert not result.already_applied and result.applied_revision.plan_revision_id
+    return result.applied_revision.plan_revision_id
 
 
 async def exercise_tracks(db: AsyncConnection, run_id: int) -> list[int]:
@@ -172,6 +135,7 @@ def exercise_of(trace: dict[str, Any]) -> str:
 async def test_int_id_01_reordered_slots_keep_each_track_on_its_exercise(
     client: httpx.AsyncClient,
     db: AsyncConnection,
+    run_plan_service: RunPlanService,
     clock: FrozenClock,
     library: dict[str, Any],
     slugs: list[str],
@@ -193,7 +157,7 @@ async def test_int_id_01_reordered_slots_keep_each_track_on_its_exercise(
         renumber(slots)
 
     await edit_working_copy(client, run, reverse)
-    await apply_working_copy(db, run)
+    await apply_working_copy(run_plan_service, run)
 
     after = await traces(client, run.run_id, tracks)
     assert {track: exercise_of(item) for track, item in after.items()} == {
@@ -218,6 +182,7 @@ async def test_int_id_01_reordered_slots_keep_each_track_on_its_exercise(
 async def test_int_id_02_a_slot_inserted_first_takes_no_existing_track(
     client: httpx.AsyncClient,
     db: AsyncConnection,
+    run_plan_service: RunPlanService,
     clock: FrozenClock,
     library: dict[str, Any],
     slugs: list[str],
@@ -233,7 +198,7 @@ async def test_int_id_02_a_slot_inserted_first_takes_no_existing_track(
         renumber(slots)
 
     await edit_working_copy(client, run, insert)
-    revision = await apply_working_copy(db, run)
+    revision = await apply_working_copy(run_plan_service, run)
 
     after = await traces(client, run.run_id, tracks)
     assert {exercise_of(item): item["slot_ordinal"] for item in after.values()} == {
@@ -245,32 +210,34 @@ async def test_int_id_02_a_slot_inserted_first_takes_no_existing_track(
     assert {track: exercise_of(item) for track, item in after.items()} == {
         track: exercise_of(item) for track, item in before.items()
     }
-    # The new slot has a lineage key of its own: no track follows it (Apply creates one, T3.3).
-    inserted = await one(
+    # The new slot has a lineage key of its own: Apply gives it a new track (T3.3).
+    inserted = await all_rows(
         db,
         """
-        SELECT slot.lineage_key,
-               EXISTS (
-                   SELECT 1 FROM exec.exercise_unit_tracks AS track
-                   WHERE track.plan_run_id = %s AND track.plan_lineage_key = slot.lineage_key
-               ) AS tracked
+        SELECT track.id
         FROM plans.exercise_slots AS slot
         JOIN plans.workout_unit_prescriptions AS unit ON unit.id = slot.workout_unit_id
         JOIN plans.day_prescriptions AS day ON day.id = unit.day_id
+        JOIN exec.exercise_unit_tracks AS track
+          ON track.plan_run_id = %s AND track.plan_lineage_key = slot.lineage_key
         WHERE day.revision_id = %s AND unit.name = 'Push' AND slot.ordinal = 0
         """,
         run.run_id,
         revision,
     )
-    assert inserted["tracked"] is False
+    (new_track,) = (item["id"] for item in inserted)
+    assert new_track not in tracks
+    assert exercise_of((await traces(client, run.run_id, [new_track]))[new_track]) == e
     queue = expect(await client.get(f"{RUNS}/{run.run_id}/analysis/queue"))
     push = next(item for item in queue["workouts"] if item["workout_name"] == "Push")
-    assert [item["slot_ordinal"] for item in push["exercises"]] == [1, 2, 3]
+    assert [item["slot_ordinal"] for item in push["exercises"]] == [0, 1, 2, 3]
+    assert push["exercises"][0]["exercise_trace_id"] == new_track
 
 
 async def test_int_id_03_04_retired_tracks_and_sessions_of_an_older_revision(
     client: httpx.AsyncClient,
     db: AsyncConnection,
+    run_plan_service: RunPlanService,
     clock: FrozenClock,
     library: dict[str, Any],
     slugs: list[str],
@@ -308,7 +275,7 @@ async def test_int_id_03_04_retired_tracks_and_sessions_of_an_older_revision(
         pull["workout_unit"] = None  # Pull becomes a rest day
 
     await edit_working_copy(client, run, remove)
-    await apply_working_copy(db, run)
+    await apply_working_copy(run_plan_service, run)
 
     # T-INT-ID-03: every read answers; retired tracks are flagged and keep their last plan.
     overview = expect(await client.get(f"{RUNS}/{run.run_id}/overview"))
@@ -392,6 +359,7 @@ async def test_int_id_03_04_retired_tracks_and_sessions_of_an_older_revision(
 async def test_int_id_05_pwa_save_finds_the_slot_by_lineage(
     client: httpx.AsyncClient,
     db: AsyncConnection,
+    run_plan_service: RunPlanService,
     clock: FrozenClock,
     library: dict[str, Any],
     slugs: list[str],
@@ -412,7 +380,7 @@ async def test_int_id_05_pwa_save_finds_the_slot_by_lineage(
         renumber(slots)
 
     await edit_working_copy(client, run, reverse)
-    revision = await apply_working_copy(db, run)
+    revision = await apply_working_copy(run_plan_service, run)
     following = expect(await client.get(f"{RUNS}/{run.run_id}/exercise-traces/{track}/next"))
     session = following["target"]["session_id"]
 
@@ -512,6 +480,7 @@ async def test_int_id_06_converted_run_transitions_per_exposure(
 async def test_int_id_07_ordinals_are_current_positions(
     client: httpx.AsyncClient,
     db: AsyncConnection,
+    run_plan_service: RunPlanService,
     clock: FrozenClock,
     library: dict[str, Any],
     slugs: list[str],
@@ -531,7 +500,7 @@ async def test_int_id_07_ordinals_are_current_positions(
         renumber(draft["days"])
 
     await edit_working_copy(client, run, move)
-    await apply_working_copy(db, run)
+    await apply_working_copy(run_plan_service, run)
 
     listing = expect(await client.get(f"{RUNS}/{run.run_id}/workout-traces"))["items"]
     assert [(item["workout_name"], item["day_ordinal"]) for item in listing] == [

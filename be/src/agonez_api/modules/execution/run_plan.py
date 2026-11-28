@@ -1,7 +1,8 @@
 """Run-plan lifecycle operations of one plan run (``02`` §3.2; ``04`` §1).
 
-Reading the state and a revision, and discarding the working copy's changes. Apply (T3.3)
-joins them here. Editing the working copy itself goes through the Plans API.
+Reading the state and a revision, discarding the working copy's changes and applying them
+to the run. Editing the working copy itself goes through the Plans API. The Apply route is
+registered with T3.4 (prescription rebase); until then only tests call ``apply``.
 """
 
 from collections.abc import Callable
@@ -13,7 +14,12 @@ from agonez_api.modules.execution.run_plan_repository import (
     RunPlanRepository,
     RunPlanStateRows,
 )
-from agonez_api.modules.execution.run_plan_schemas import RunPlanDiscard, RunPlanState
+from agonez_api.modules.execution.run_plan_schemas import (
+    RunPlanApply,
+    RunPlanApplyResult,
+    RunPlanDiscard,
+    RunPlanState,
+)
 from agonez_api.modules.plans.images import image_url
 from agonez_api.modules.plans.schemas import PlanRevisionArtifact
 from agonez_api.modules.plans.service import PlanService
@@ -48,6 +54,25 @@ class RunPlanService:
     async def discard(self, plan_run_id: int, payload: RunPlanDiscard) -> RunPlanState:
         await self._reconcile(plan_run_id)
         return self._state(await self._repository.discard(plan_run_id, payload))
+
+    async def apply(self, plan_run_id: int, payload: RunPlanApply) -> RunPlanApplyResult:
+        """``04`` §1.3. "Now" is this service's clock, the one ``reconcile`` uses (``03`` §1)."""
+        outcome = await self._repository.apply(plan_run_id, payload, as_of=self._today())
+        return RunPlanApplyResult.model_validate(
+            {
+                "dry_run": payload.dry_run,
+                "already_applied": outcome.already_applied,
+                "previous_revision": outcome.previous_revision,
+                "applied_revision": outcome.applied_revision,
+                "effective_on": outcome.effective_on,
+                "impact": (
+                    outcome.impact.report(rolled_back=payload.dry_run)
+                    if outcome.impact is not None
+                    else None
+                ),
+                "state": self._state(outcome.state),
+            }
+        )
 
     async def _reconcile(self, plan_run_id: int) -> None:
         """Date-owned transitions first, so ``run_status`` agrees with the run's other reads."""

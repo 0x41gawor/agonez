@@ -174,6 +174,25 @@ Response `200 RunPlanApplyResult`:
   workouts that are kept with their old binding. Cancelled sessions are never removed or re-dated.
 - `in_progress_session` (when present): `{ "session_id", "workout_name", "keeps_revision_no" }` — tells
   the user the running workout finishes on the old definition.
+- Item shapes (T3.3): `workouts.added[]` = `{ "workout_trace_id", "name" }`; `workouts.retired[]` =
+  `{ "workout_trace_id", "name", "sessions_removed", "sessions_retained" }` (that workout's share of
+  `sessions.removed` / `sessions.retained`). A track counts as added or retired by *this* Apply: it
+  is new, or its lineage was in the previous current revision and is not in the new one.
+  `exercises.added` / `exercises.retired` list only exercises of workouts the run keeps; an added
+  or removed workout is reported once, under `workouts`, with all its exercises.
+- `sessions.untouched_executed` counts the run's executed sessions (in progress or completed);
+  `redate_skipped` counts future-microcycle sessions that kept their date because an executed
+  session already holds the new one.
+- Replay (`already_applied: true`) is recognised only when `expected_applied_revision_id` is an
+  **older applied revision of this run plan** (it was current when the client loaded it) and the
+  working copy equals the current revision. Any other id is `409 run_plan_revision_conflict`.
+  `previous_revision` is then the revision the client expected, `applied_revision` the current one,
+  `effective_on` today.
+- `422 run_plan_not_executable`: `message` starts with "These changes cannot be applied to the run
+  yet." followed by the first three issue messages; with `day_count_changed`, `details` also carries
+  `expected_days` and `actual_days` next to `issues`.
+- The event's `metadata` is `{ "kind": "run_plan_applied", "_source": "system", "impact": { …the
+  eight integers of §1.1… } }`; `details` is the note (trimmed; blank → `null`).
 
 Errors:
 
@@ -210,7 +229,7 @@ Errors: `404 plan_run_not_found`, `409 run_plan_not_modifiable`, `409 draft_vers
 | `GET /api/v1/exec/plan-runs/preview` | Unchanged (reads the library revision). | — |
 | `GET /api/v1/exec/plan-runs`, `…/{id}/overview` (run header) | `run.plan` = the **run plan** `{plan_id, code, name}` (same text as before until renamed). New: `run.source_plan: {plan_id, code, name} \| null`, `run.current_revision: {plan_revision_id, revision_no}`, `run.has_unapplied_changes: bool`. `initial_revision` now points at run-plan revision 1. | Additive except `plan_id`/`code` now identify the run plan. Web FE updated in T4.5. |
 | `DELETE /api/v1/exec/plan-runs/{id}` | Also deletes the run plan. Plans promoted from it survive (`source_plan_id` → NULL). | Same contract. |
-| `PATCH /api/v1/exec/plan-runs/{id}/sessions/{session_id}` (`status: scheduled` on a cancelled session) | New 409 `session_workout_removed` when the session's workout is no longer in the current run-plan revision. | New error on an existing endpoint. |
+| `PATCH /api/v1/exec/plan-runs/{id}/sessions/{session_id}` (`status: scheduled` on a cancelled session) | New 409 `session_workout_removed` `{session_id}` when the session is not bound to the current run-plan revision (its workout was removed). Checked after the existing past-date refusal. | New error on an existing endpoint. |
 | `GET …/microcycles` (timeline, `ExecutionService._timeline`) | When a retained cancellation shares a date with another session, `days[].session` is the non-cancelled one. | Same shape. |
 | Traces (`…/workout-traces`, `…/exercise-traces/{id}`, `…/analysis/queue`) | `day_ordinal`/`slot_ordinal` = position in the current revision (a retired track: in the newest applied revision that still holds it); new `retired: bool` on workout traces (`items[]`, `workout`), their exercise columns (`columns[]`) and exercise traces (`trace`); lists ordered by current position, retired ones last; retired tracks excluded from the analysis queue; `…/next` of a retired exercise is `state: none`, `blocked_reason: no_future_session` (T3.1). | Additive. |
 | `GET …/load-series` | Each point gains `exercise_id`, `exercise_name`: the **prescribed** exercise (a substitution stays in its segment with `value: null`). A segment is a run of consecutive points with one `exercise_id`; `first_value`/`latest_value`/`delta_pct` are computed over the trailing one, the latest point's (all `null` when it has no value). `normalize=first_exposure` rewrites every segment as percentages of its own first value (T3.5). | Additive; unchanged for a series with one exercise. |

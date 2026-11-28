@@ -102,6 +102,15 @@ ALLOWED: dict[str, dict[str, str]] = {
             "and released_at are not written"
         ),
     },
+    "modules/execution/run_plan_repository.py::RunPlanRepository._release_working_copy": {
+        "UPDATE plans.plan_revisions": (
+            "Apply's draft renumbering (03 §2 step 3): revision_no, lock_version, updated_at, "
+            "then based_on_revision_id of the run plan's DRAFT only (WHERE id = the revision "
+            "_lock_run_plan selected with status = 'DRAFT' FOR UPDATE, and status = 'DRAFT' "
+            "again in the statement); status and released_at are not written; the new "
+            "RELEASED revision is inserted, never updated (D16)"
+        ),
+    },
     "modules/execution/repository.py::ExecutionRepository.delete_plan_run": {
         "DELETE FROM plans.workout_plans": (
             "the deleted run's own run plan only (id = its run_plan_id AND scope = 'run'), "

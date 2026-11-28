@@ -472,3 +472,9 @@ def mobile_execution_repository(app: FastAPI) -> MobileExecutionRepository:
 @pytest.fixture
 def mobile_execution_service(app: FastAPI) -> MobileExecutionService:
     return app.state.mobile_execution_service
+
+
+@pytest.fixture
+def run_plan_service(app: FastAPI) -> RunPlanService:
+    """Run-plan state, discard and Apply on the frozen ``clock`` (Apply has no route yet)."""
+    return app.state.run_plan_service

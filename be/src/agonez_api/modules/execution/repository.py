@@ -19,6 +19,7 @@ from agonez_api.modules.execution.run_plan_repository import (
     RUN_PLAN_HEADER_COLUMNS,
     RUN_PLAN_HEADER_JOINS,
     RunPlanRepository,
+    reconcile_run_dates,
 )
 from agonez_api.modules.execution.schemas import (
     EventCreate,
@@ -77,34 +78,7 @@ class ExecutionRepository:
         """Apply date-owned lifecycle transitions without background infrastructure."""
         async with self._pool.connection() as connection:
             async with connection.transaction():
-                await self._execute(
-                    connection,
-                    """
-                    UPDATE exec.plan_runs
-                    SET status = 'active', updated_at = clock_timestamp()
-                    WHERE (%s::integer IS NULL OR id = %s)
-                      AND status = 'scheduled' AND starts_on <= %s
-                    """,
-                    (plan_run_id, plan_run_id, as_of),
-                )
-                await self._execute(
-                    connection,
-                    """
-                    UPDATE exec.workout_sessions AS session
-                    SET status = 'missed', updated_at = clock_timestamp()
-                    WHERE (%s::integer IS NULL OR session.plan_run_id = %s)
-                      AND session.status = 'scheduled'
-                      AND session.scheduled_date < %s
-                      AND NOT EXISTS (
-                          SELECT 1
-                          FROM exec.workout_unit_prescriptions AS prescription
-                          JOIN exec.workout_unit_performances AS performance
-                            ON performance.workout_unit_prescription_id = prescription.id
-                          WHERE prescription.workout_session_id = session.id
-                      )
-                    """,
-                    (plan_run_id, plan_run_id, as_of),
-                )
+                await reconcile_run_dates(connection, plan_run_id, as_of)
 
     async def list_plan_runs(
         self,
@@ -1583,6 +1557,34 @@ class ExecutionRepository:
                         "invalid_status_transition",
                         "A past cancelled session cannot be rescheduled",
                     )
+                if old == "cancelled" and new == "scheduled":
+                    # A cancellation that an Apply retained when it removed the workout keeps
+                    # its old binding; the workout is no longer planned (02 §3.4, 03 §5.2).
+                    binding = await self._fetch_one(
+                        connection,
+                        """
+                        SELECT source_day.revision_id = (
+                                   SELECT applied.id FROM plans.plan_revisions AS applied
+                                   WHERE applied.plan_id = run.run_plan_id
+                                     AND applied.status = 'RELEASED'
+                                   ORDER BY applied.revision_no DESC
+                                   LIMIT 1
+                               ) AS bound_to_current_revision
+                        FROM exec.workout_sessions AS session
+                        JOIN exec.plan_runs AS run ON run.id = session.plan_run_id
+                        JOIN plans.day_prescriptions AS source_day
+                          ON source_day.id = session.source_plan_day_id
+                        WHERE session.id = %s
+                        """,
+                        (session_id,),
+                    )
+                    if not binding["bound_to_current_revision"]:
+                        raise conflict(
+                            "session_workout_removed",
+                            "This workout is no longer in the run plan, so its cancellation "
+                            "cannot be undone",
+                            {"session_id": session_id},
+                        )
                 has_performance = await self._fetch_optional(
                     connection,
                     """
