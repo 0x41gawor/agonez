@@ -206,13 +206,15 @@ async def finalize_session(
     *,
     load_kg: float = 20.0,
     device_id: UUID = DEVICE_ID,
+    substitutes: Mapping[int, int] | None = None,
 ) -> FinalizedWorkout:
     """Perform every prescribed set of a session through the mobile API and finalize it.
 
     Prepares the fallback prescription first (saved analysis rows are kept), then runs
     start, ops and finalize. ``performed_on`` must be the session's scheduled date: this
     helper does not send an off-schedule acknowledgement. Sets without a resolved load are
-    performed with ``load_kg``.
+    performed with ``load_kg``. ``substitutes`` replaces exercises from the Atlas before their
+    sets are performed: position in the prescription -> catalog exercise id.
     """
     headers = {"X-Agonez-Device-Id": str(device_id)}
     prescription = expect(
@@ -245,11 +247,24 @@ async def finalize_session(
     prescribed = [
         (exercise, item) for exercise in prescription["exercises"] for item in exercise["sets"]
     ]
-    operations = [
+    substitutions = [
         {
-            "op_id": str(uuid4()),
-            "seq": seq,
-            "at": at,
+            "type": "substitute_exercise",
+            "data": {
+                "exercise_performance_id": performance_ids[
+                    prescription["exercises"][position]["exercise_prescription_id"]
+                ],
+                "exercise_prescription_id": prescription["exercises"][position][
+                    "exercise_prescription_id"
+                ],
+                "actual_exercise_id": exercise_id,
+                "source": "atlas",
+            },
+        }
+        for position, exercise_id in (substitutes or {}).items()
+    ]
+    performed = [
+        {
             "type": "upsert_set",
             "data": {
                 "set_performance_id": str(uuid5(workout_id, f"set:{item['set_prescription_id']}")),
@@ -266,7 +281,11 @@ async def finalize_session(
                 "performed_at": at,
             },
         }
-        for seq, (exercise, item) in enumerate(prescribed, start=1)
+        for exercise, item in prescribed
+    ]
+    operations = [
+        {"op_id": str(uuid4()), "seq": seq, "at": at, **operation}
+        for seq, operation in enumerate((*substitutions, *performed), start=1)
     ]
     epoch = snapshot["lease"]["epoch"]
     for offset in range(0, len(operations), MAX_OPERATIONS_PER_BATCH):

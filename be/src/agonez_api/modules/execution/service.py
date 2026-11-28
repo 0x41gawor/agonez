@@ -3,6 +3,8 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Callable
 from datetime import date, timedelta
+from itertools import groupby
+from operator import itemgetter
 from statistics import mean
 from typing import Any, cast
 
@@ -1138,8 +1140,22 @@ class ExecutionService:
             if item["prescribed_set_id"] is not None and item["status"] == "performed"
         }
         previous_by_ordinal = {item["ordinal"]: item for item in previous_sets}
+        # Loads never cross core exercise identity (D9): after a replaced exercise there is
+        # nothing to default to.
+        target_exercise_id = structure["variant"]["exercise_id"] if structure else None
+        same_prescribed = bool(
+            basis_prescription
+            and basis_prescription["prescribed_exercise_id"] == target_exercise_id
+        )
+        same_performed = bool(
+            basis
+            and basis["actual_exercise_id"] == target_exercise_id
+            and basis["execution_mode"] != "substituted"
+        )
         previous_loads = [
             numeric(previous_by_ordinal.get(item["ordinal"], {}).get("prescribed_load_kg"))
+            if same_prescribed
+            else None
             for item in plan_sets
         ]
         performance_loads: list[float | None] = []
@@ -1152,9 +1168,7 @@ class ExecutionService:
             )
             performance_loads.append(
                 numeric(performed["load_kg"])
-                if performed is not None
-                and basis is not None
-                and basis["execution_mode"] != "substituted"
+                if performed is not None and same_performed
                 else None
             )
         saved = (
@@ -2139,7 +2153,12 @@ class ExecutionService:
         sessions: list[Row],
     ) -> dict[str, Any]:
         day_date = microcycle["starts_on"] + timedelta(days=day_ordinal)
-        session = next((item for item in sessions if item["scheduled_date"] == day_date), None)
+        # A retained cancellation may share its date with another session, which wins.
+        session = min(
+            (item for item in sessions if item["scheduled_date"] == day_date),
+            key=lambda item: item["status"] == "cancelled",
+            default=None,
+        )
         return {
             "day_ordinal": day_ordinal,
             "date": day_date,
@@ -2175,6 +2194,28 @@ class ExecutionService:
         ]
         return round(sum(values), 2) if values else None
 
+    @staticmethod
+    def _summarise_segment(
+        points: list[dict[str, Any]],
+        *,
+        normalize: str,
+    ) -> tuple[float | None, float | None, float | None]:
+        """``(first value, latest value, change in %)`` of one exercise's points.
+
+        With ``first_exposure`` normalisation the points are rewritten as percentages of
+        the segment's own first value.
+        """
+        comparable = [item["value"] for item in points if item["value"] is not None]
+        first = comparable[0] if comparable else None
+        latest = comparable[-1] if comparable else None
+        change = delta_pct(first, latest)
+        if normalize != "first_exposure" or first is None or latest is None or first == 0:
+            return first, latest, change
+        for point in points:
+            if point["value"] is not None:
+                point["value"] = round(point["value"] / first * 100, 2)
+        return 100.0, round(latest / first * 100, 2), change
+
     def _load_series(
         self,
         bundle: RunBundle,
@@ -2192,6 +2233,7 @@ class ExecutionService:
             if (not workout_track_ids or item["workout_unit_track_id"] in workout_track_ids)
             and (not exercise_track_ids or item["id"] in exercise_track_ids)
         ]
+        prescriptions = {item["id"]: item for item in bundle.exercise_prescriptions}
         series_output: list[dict[str, Any]] = []
         for track in tracks:
             performances = [
@@ -2224,8 +2266,13 @@ class ExecutionService:
                             ),
                             2,
                         )
+                # The point belongs to the prescribed exercise: a substitution (value
+                # None) does not start another segment.
+                prescription = prescriptions[performance["prescribed_exercise_unit_id"]]
                 raw_points.append(
                     {
+                        "exercise_id": prescription["prescribed_exercise_id"],
+                        "exercise_name": prescription["prescribed_exercise_name"],
                         "microcycle_ordinal": performance["microcycle_ordinal"],
                         "date": performance["scheduled_date"],
                         "performed_at": performance["workout_started_at"],
@@ -2241,25 +2288,13 @@ class ExecutionService:
                         "execution_mode": performance["execution_mode"],
                     }
                 )
-            comparable = [item["value"] for item in raw_points if item["value"] is not None]
-            raw_first = comparable[0] if comparable else None
-            raw_latest = comparable[-1] if comparable else None
-            if normalize == "first_exposure" and raw_first not in (None, 0):
-                for point in raw_points:
-                    point["value"] = (
-                        round(point["value"] / raw_first * 100, 2)
-                        if point["value"] is not None
-                        else None
-                    )
-                first_value: float | None = 100.0
-                latest_value = (
-                    round(raw_latest / raw_first * 100, 2)
-                    if raw_latest is not None
-                    else None
-                )
-            else:
-                first_value = raw_first
-                latest_value = raw_latest
+            # Values are only comparable within consecutive points of one core exercise
+            # (D9); the series is summarised by its latest segment.
+            segments = [
+                self._summarise_segment(list(points), normalize=normalize)
+                for _, points in groupby(raw_points, key=itemgetter("exercise_id"))
+            ]
+            first_value, latest_value, change = segments[-1] if segments else (None, None, None)
             workout = next(
                 item
                 for item in bundle.workout_tracks
@@ -2274,7 +2309,7 @@ class ExecutionService:
                     "points": raw_points,
                     "first_value": first_value,
                     "latest_value": latest_value,
-                    "delta_pct": delta_pct(raw_first, raw_latest),
+                    "delta_pct": change,
                 }
             )
         by_workout: dict[int, list[dict[str, Any]]] = defaultdict(list)

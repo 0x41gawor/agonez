@@ -99,6 +99,45 @@ def _nothing_retired_or_unapplied(reads: Capture) -> None:
     assert set(flags) == {("has_unapplied_changes", False), ("retired", False)}, flags
 
 
+async def _points_carry_their_prescribed_exercise(db: AsyncConnection, reads: Capture) -> None:
+    """The values of T3.5's point fields, which a baseline comparison only sees as added."""
+    rows = await (
+        await db.execute(
+            """
+            SELECT session.plan_run_id, performance.exercise_unit_track_id AS track_id,
+                   mc.ordinal, exercise.id AS exercise_id, exercise.name AS exercise_name
+            FROM exec.exercise_unit_performances AS performance
+            JOIN exec.exercise_unit_prescriptions AS prescription
+              ON prescription.id = performance.prescribed_exercise_unit_id
+            JOIN exec.workout_unit_prescriptions AS workout
+              ON workout.id = prescription.workout_unit_prescription_id
+            JOIN exec.workout_sessions AS session ON session.id = workout.workout_session_id
+            JOIN exec.microcycles AS mc ON mc.id = session.microcycle_id
+            JOIN core.exercises AS exercise
+              ON exercise.id = prescription.prescribed_exercise_id
+            """
+        )
+    ).fetchall()
+    expected = {
+        (row["plan_run_id"], row["track_id"], row["ordinal"]): (
+            row["exercise_id"],
+            row["exercise_name"],
+        )
+        for row in rows
+    }
+    checked = 0
+    for read, document in reads.items():
+        if read.kind != "exec load-series":
+            continue
+        for series in document["body"]["series"]:
+            for point in series["points"]:
+                key = (read.run_id, series["exercise_trace_id"], point["microcycle_ordinal"])
+                assert (point["exercise_id"], point["exercise_name"]) == expected[key], key
+                checked += 1
+    print(f"load-series points with their prescribed exercise: {checked}")
+    assert checked
+
+
 async def test_mig_10_conversion_changes_no_execution_read_model(
     db: AsyncConnection,
     client: httpx.AsyncClient,
@@ -132,6 +171,7 @@ async def test_mig_10_conversion_changes_no_execution_read_model(
     assert await whole_database(db) == database, "a read wrote to the database"
     _require_meaningful(current, scope)
     _nothing_retired_or_unapplied(current)
+    await _points_carry_their_prescribed_exercise(db, current)
 
     baseline = os.environ.get(BASELINE_ENV)
     if baseline:

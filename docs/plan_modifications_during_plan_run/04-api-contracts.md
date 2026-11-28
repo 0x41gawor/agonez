@@ -213,7 +213,8 @@ Errors: `404 plan_run_not_found`, `409 run_plan_not_modifiable`, `409 draft_vers
 | `PATCH /api/v1/exec/plan-runs/{id}/sessions/{session_id}` (`status: scheduled` on a cancelled session) | New 409 `session_workout_removed` when the session's workout is no longer in the current run-plan revision. | New error on an existing endpoint. |
 | `GET …/microcycles` (timeline, `ExecutionService._timeline`) | When a retained cancellation shares a date with another session, `days[].session` is the non-cancelled one. | Same shape. |
 | Traces (`…/workout-traces`, `…/exercise-traces/{id}`, `…/analysis/queue`) | `day_ordinal`/`slot_ordinal` = position in the current revision (a retired track: in the newest applied revision that still holds it); new `retired: bool` on workout traces (`items[]`, `workout`), their exercise columns (`columns[]`) and exercise traces (`trace`); lists ordered by current position, retired ones last; retired tracks excluded from the analysis queue; `…/next` of a retired exercise is `state: none`, `blocked_reason: no_future_session` (T3.1). | Additive. |
-| `GET …/load-series` | Each point gains `exercise_id`, `exercise_name`; `first_value`/`latest_value`/`delta_pct` computed over the latest exercise segment. | Additive. |
+| `GET …/load-series` | Each point gains `exercise_id`, `exercise_name`: the **prescribed** exercise (a substitution stays in its segment with `value: null`). A segment is a run of consecutive points with one `exercise_id`; `first_value`/`latest_value`/`delta_pct` are computed over the trailing one, the latest point's (all `null` when it has no value). `normalize=first_exposure` rewrites every segment as percentages of its own first value (T3.5). | Additive; unchanged for a series with one exercise. |
+| `GET …/exercise-traces/{id}/next` (and `next` of an exercise trace, and the prescription write responses) | `defaults.from_previous_prescription[*]` is `null` when the basis prescription's exercise differs from the target's; `defaults.from_previous_performance[*]` is `null` when the performed exercise differs (as before, also for a substituted basis). `basis` is unchanged (T3.5). | Same shape. |
 | `GET /api/plans` | Lists `scope = 'library'` only. `PlanSummary` gains `scope`, `source_plan_id`. | Additive. |
 | `GET /api/plans/{id}`, `GET /api/plans/{id}/draft`, `PUT …/draft` response | Gain `scope: "library" \| "run"`, `source_plan_id`, `plan_run_id` (draft/detail only). `PUT` accepts and ignores them. | Additive. |
 | `DELETE /api/plans/{id}` | Run plan → `409 {"detail": "Run plans are deleted together with their plan run"}`. Library plans with runs are now deletable (no more 500). | Behaviour fix. |
@@ -361,6 +362,7 @@ export interface RunPlanApplyResult {
 // plan-types.ts additions
 // PlanDraftArtifact & PlanSummary: scope: PlanScope; source_plan_id: number | null
 // PlanDraftArtifact & PlanDetail:   plan_run_id: number | null
+// execution-types.ts, LoadPoint: exercise_id: number; exercise_name: string   (T3.5)
 export interface PlanDuplicateRequest { name?: string; source_revision_id?: number }
 ```
 

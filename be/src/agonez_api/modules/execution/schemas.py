@@ -877,6 +877,8 @@ class EventPatch(APIModel):
 
 
 class LoadPoint(APIModel):
+    exercise_id: int
+    exercise_name: str
     microcycle_ordinal: int
     date: Date
     performed_at: datetime

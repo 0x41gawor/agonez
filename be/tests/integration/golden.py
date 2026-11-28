@@ -548,7 +548,9 @@ def added(kind: str, path: str, reason: str) -> AllowedDifference:
 _RUN_HEADER = "04 §2 run header (T3.1): the run plan's source, current revision, unapplied edits"
 _RETIRED = "04 §2 traces (T3.1): a track absent from the current revision is retired"
 
-# The additive fields of ``04`` §2, one entry each (T3.1).
+_POINT_EXERCISE = "04 §2 load-series (T3.5, 02 §3.5): each point names its prescribed exercise"
+
+# The additive fields of ``04`` §2, one entry each (T3.1, T3.5).
 ADDITIVE_FIELDS: tuple[AllowedDifference, ...] = (
     added("exec overview", "$.run.source_plan", _RUN_HEADER),
     added("exec overview", "$.run.current_revision", _RUN_HEADER),
@@ -560,6 +562,8 @@ ADDITIVE_FIELDS: tuple[AllowedDifference, ...] = (
     added("exec workout-trace", "$.workout.retired", _RETIRED),
     added("exec workout-trace", "$.columns[*].retired", _RETIRED),
     added("exec exercise-trace", "$.trace.retired", _RETIRED),
+    added("exec load-series", "$.series[*].points[*].exercise_id", _POINT_EXERCISE),
+    added("exec load-series", "$.series[*].points[*].exercise_name", _POINT_EXERCISE),
 )
 
 
