@@ -4,7 +4,7 @@ The **single source of truth for progress**. Every agent reads this file first a
 last step of its task. Humans pick the next task from "Next up" and paste the matching prompt from
 [AGENT_PROMPTS.md](AGENT_PROMPTS.md).
 
-Last updated: 2026-11-29 — **#11 complete**: T4.6 merged (`b27ee33`, translations, `pl`/`uk` plural rules, editor note) and FIX-queue-summary merged (`9f07503`); T4.5, T5.2, FIX-retired-save earlier. Flag still `false`. Web 414 passed, none skipped; integration 196 passed. Next: #12 gate — T6.1 ∥ RD-01 prep, then the flag flip.
+Last updated: 2026-11-29 — **T6.1 gate passed** (review): E2E-01…06 pass twice on fresh restores of the 2026-11-29 dump with `master` `76eff98`; the fixed mobile live script passes on converted runs; no product defect ([handoff/T6.1.md](handoff/T6.1.md)). #11 complete earlier (T4.6 `b27ee33`, FIX-queue-summary `9f07503`). Flag still `false`. Next: RD-01, then the flag flip (#12).
 
 ---
 
@@ -22,7 +22,7 @@ Last updated: 2026-11-29 — **#11 complete**: T4.6 merged (`b27ee33`, translati
 | 8 | ~~T4.2 ∥ T4.3 ∥ T4.4~~ | — | All merged 2026-11-29 ([handoff/T4.2.md](handoff/T4.2.md), [handoff/T4.3.md](handoff/T4.3.md), [handoff/T4.4.md](handoff/T4.4.md)); T4.4 last, with the wiring (`1d8fa8f`). |
 | 9 | ~~T4.5 ∥ T5.2~~ | — | Both merged 2026-11-29: T5.2 `8320253` (fast-forward), T4.5 `ad0eb70` (cherry-picked onto T5.2) ([handoff/T5.2.md](handoff/T5.2.md), [handoff/T4.5.md](handoff/T4.5.md)). |
 | 10 | ~~T4.6 ∥ FIX-queue-summary~~ | — | Both merged 2026-11-29: T4.6 `b27ee33` (fast-forward), FIX-queue-summary `9f07503` (cherry-picked) ([handoff/T4.6.md](handoff/T4.6.md), [handoff/FIX-queue-summary.md](handoff/FIX-queue-summary.md)). #11 is complete. |
-| 11 | **#12 gate: T6.1 ∥ RD-01 prep** | each other | Ready now. T6.1: E2E-01…06 (`07` §5) over HTTP against a disposable deployment of `master` restored from the 2026-11-29 dump; first applies the live mobile script patch. RD-01 prep: disposable backend + local web build with the flag on + checklist of `05` §2–§7; the owner walks through it. Then the one-line flag flip (#12). |
+| 11 | **#12 gate: T6.1 ∥ RD-01 prep** | each other | **T6.1: gate passed, in review** (`impl/T6.1-live-scenario`, [handoff/T6.1.md](handoff/T6.1.md)): E2E-01…06 pass twice on fresh restores of the 2026-11-29 dump with `master` `76eff98`, ≈ 30 s per round (`handoff/T6.1-scripts/gate.sh`); tests and docs only, merge any time. RD-01 prep: disposable backend + local web build with the flag on + checklist of `05` §2–§7; the owner walks through it. Then the one-line flag flip (#12); rerun `gate.sh` first if `be/` changed. |
 | — | ~~FIX-500s~~ | — | Merged 2026-11-29 ([handoff/FIX-500s.md](handoff/FIX-500s.md)); `be/` only, no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `14c3832`. |
 | — | ~~FIX-retired-save~~ | — | Merged `6098ee3` 2026-11-29 ([handoff/FIX-retired-save.md](handoff/FIX-retired-save.md)); `be/` only, no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `ad0eb70`. |
 | — | ~~FIX-queue-summary~~ | — | Merged `9f07503` 2026-11-29 ([handoff/FIX-queue-summary.md](handoff/FIX-queue-summary.md)); `be/` only, no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `b27ee33`. |
@@ -37,7 +37,7 @@ Update this table whenever a task finishes.
 | ~~Workout-trace `top_load_series` / `delta_pct_first_to_latest` span a replaced exercise~~ | Done in T4.5 (merged `ad0eb70`) | Frontend only, behind the flag: the workout trace also reads `load-series` (`include_draft=true`) and applies T3.5's segment rule; `be/` and the contract unchanged (handoff/T4.5.md). The server fields still span the replacement. |
 | ~~`execution.editor.planOwned(Week)` tells the athlete to change sets and reps in Plan Creator~~ | Done in T4.6 (merged `b27ee33`) | The note is now `planSource`; the run-plan sentence shows only with the flag on (handoff/T4.6.md) |
 | ~~Analysis queue `last_summary` shows a replaced exercise's loads under the new name~~ | Done in FIX-queue-summary (merged `9f07503`) | T3.5 known gap. `be/` only: `last_summary` is null when the latest performance's prescribed exercise is not the one the row names (handoff/FIX-queue-summary.md). |
-| Fix `live_mobile_execution_api_scenarios.py` (read-ahead marks sessions missed; `snapshot["exercises"]` → `["performance"]["exercises"]`; needs saved prescriptions) | In T6.1 (first step), before E2E-01 | Patch in `handoff/T6.2-scripts/live_mobile_t62.diff` |
+| ~~Fix `live_mobile_execution_api_scenarios.py` (read-ahead marks sessions missed; `snapshot["exercises"]` → `["performance"]["exercises"]`; needs saved prescriptions)~~ | Done in T6.1 (`impl/T6.1-live-scenario`) | T6.2's patch applied; `MOBILE_TEST_PREPARE_PRESCRIPTIONS=1` saves the next prescriptions first; passes on converted runs 11 and 17 (handoff/T6.1.md) |
 | Translations (T4.6) not read by a native speaker | Optional, before #12 | Written by the agent; owner may skim `pl` (and others) in RD-01. Terms table in handoff/T4.6.md |
 | A workout comment on a `scheduled` session of a removed workout is deleted with the session and not reported | Warned in the dialog by T4.4 (merged); listing the comments needs a contract change | handoff/T3.4.md "Known gaps": `04` §1.3 has no report shape for it. T4.4 chose the warning, no impact field: whenever a removed workout has `sessions_removed > 0` the dialog names it and says comments saved on those sessions are deleted and not listed, whether or not one exists (handoff/T4.4.md). |
 
@@ -63,7 +63,7 @@ deploys with `./redeploy.sh` from `/home/agonez`; agents never deploy.
 | 10 | T3.4 | review (mandatory) | C | ✓ `b0c49ad` 2026-11-29 |
 | — | T5.1 (any time after #5) | review | C | |
 | 11 | T4.1 … T4.5, T5.2, T4.6 (UI hidden: `RUN_PLAN_UI_ENABLED = false`) | review | D | ✓ `9f07503` 2026-11-29 |
-| 12 | Enable the UI (`RUN_PLAN_UI_ENABLED = true`) | **T6.1** + **RD-01** | D | |
+| 12 | Enable the UI (`RUN_PLAN_UI_ENABLED = true`) | **T6.1** (passed 2026-11-29 on `76eff98`, [handoff/T6.1.md](handoff/T6.1.md)) + **RD-01** | D | |
 
 ---
 
@@ -96,7 +96,7 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | FIX-retired-save | Refuse a prescription save for a retired exercise | T3.4 | done | `impl/FIX-retired-save` (deleted) | `3170604`, cherry-picked as `6098ee3` | 2026-11-29 |
 | FIX-queue-summary | Analysis queue `last_summary` of a replaced exercise | T3.5 | done | `impl/FIX-queue-summary` (deleted) | `3e833fc`, cherry-picked as `9f07503` | 2026-11-29 |
 | T6.2 | Migration 0019 rehearsal (gate for #6) | T0.2, T2.2 merged; T2.1 + T2.3 branch | done | `impl/T6.2-rehearsal` (deleted) | merged in `e1a0dee` (#6) | 2026-11-28 |
-| T6.1 | Live lifecycle scenario (gate for #12) | T3.2–T3.5, T5.1 merged | ready | | | |
+| T6.1 | Live lifecycle scenario (gate for #12) | T3.2–T3.5, T5.1 merged | review (gate passed) | `impl/T6.1-live-scenario` | the commit `test(be): live run-plan lifecycle scenario` | 2026-11-29 |
 
 ---
 
@@ -160,6 +160,7 @@ update the affected document section.
 | 2026-11-29 | T4.2 | 05 §3, §9, §10 | "Review & apply…" and "Save as new plan…" are rendered disabled; the run bar is re-read with a new `ExecutionContext.refresh()` instead of `load()`; extra `execution.runPlan.*` keys and a plural `historyImpact`, English text in all 11 locales | The dialogs are T4.4 / T5.2; `load()` unmounts the tab and drops its message; parity test needs every locale | No (handoff/T4.2.md) |
 | 2026-11-29 | FIX-retired-save | 04 §2 | Owner decision: a prescription save for a retired exercise is **refused** with 409 `not_next_session`, `current_target_session_id: null` (not accepted); DELETE unchanged | Mirrors `…/next` (`none`, `no_future_session`); the desktop editor already reloads the trace on this code | 04 §2, 07 T-INT-RX-11/12 (handoff/FIX-retired-save.md) |
 | 2026-11-29 | FIX-queue-summary | 04 §2, 07 | The analysis queue's `last_summary` is `null` when the latest performance's prescribed exercise differs from the row's current one; no older performance replaces it | A replaced exercise's loads were shown under the new name; same identity rule as the load series (D9) | 04 §2, 07 T-INT-AN-08 (handoff/FIX-queue-summary.md) |
+| 2026-11-29 | T6.1 | 07 §5 E2E-02, E2E-03 | E2E-02's session-1 hash leaves out the phone snapshot's setup notes (live per track by design; Apply adds the new exercise's note), the rest of the snapshot is compared path by path and no 304 is asserted; E2E-02 also removes one exercise of a kept workout (the refused retired-exercise save); E2E-03's "next session" is the next Push A exposure, started off schedule, not the next session by date | Setup notes are standing data ("not frozen at start"); the save must hit the case FIX-retired-save changed; only Push A has the replaced exercise and a load basis | Not needed (handoff/T6.1.md) |
 | 2026-11-28 | T6.2 | 07 §6b RB-03, RB-06 | RB-03 applied only 0019 (0018 already on the dump, as in production). RB-06 passes only with a patched copy of `live_mobile_execution_api_scenarios.py` (`handoff/T6.2-scripts/live_mobile_t62.diff`) after saving prescriptions; the unpatched script fails identically before 0019 | The script is stale (read-ahead marks sessions missed; wrong snapshot key); real runs have few saved prescriptions | Not needed (handoff/T6.2.md) |
 | 2026-11-29 | T4.4 | 05 §4.2, §5, §10, 06 T4.4 | `execution.runPlan.apply.*` keys split and extended (plural counts, `…Week` variants, error and loading copy), English text in all 11 locales; extra warning about workout comments; `close` follows every outcome; a dry run answering `already_applied` counts as success. Wired in the fix round (also replaces T4.2's disabled "Review & apply…" and T4.3's unfilled slot): both screens use `apply.success`/`successPlain` (T4.3's `plans.runContext.applied`/`appliedSessions` removed); on the tab "Show in editor" opens the editor without highlighting | `05` leaves the interface open; the impact cannot report a deleted comment; one pair of success keys; the editor takes no issues from another screen | No (handoff/T4.4.md) |
 | 2026-11-29 | T5.2 | 05 §7, §10, 06 T5.2 | The name field holds the default and is sent as shown (blank: omitted); success is shown inside the dialog; both entry points re-read the state first; the editor asks for a save first, shows the conflict banner for a draft saved elsewhere and allows one run dialog at a time; extra `promoteDialog` keys, English text in all 11 locales | "Send the name only if typed" (handoff/T5.1.md) would name an untouched default "<plan> copy"; the duplicate endpoint rejects no outdated state | No (handoff/T5.2.md) |
@@ -254,6 +255,11 @@ Finished tasks:
 - [FIX-queue-summary](handoff/FIX-queue-summary.md) — the analysis queue shows no last summary
   across an exercise change; the rule is `RunBundle.prescription_of`, shared with the load series;
   T-INT-AN-08 (2026-11-29, merged `9f07503`; no migration).
+- [T6.1](handoff/T6.1.md) — live run-plan lifecycle scenario `be/tests/live_run_plan_scenarios.py`
+  (E2E-01…06 over HTTP, guard `RUN_PLAN_ALLOW_DESTRUCTIVE_TEST=1` + 127.0.0.1:18161–18169), fixed
+  `live_mobile_execution_api_scenarios.py`, gate helpers `handoff/T6.1-scripts/`; **gate passed**
+  twice on fresh restores of the 2026-11-29 dump (2026-11-29 on `impl/T6.1-live-scenario`, in
+  review; tests and docs only).
 
 ## Where things are recorded
 
@@ -307,10 +313,13 @@ writes it down here or in the design, in the same commit:
   (36 files, none skipped) after T4.6. `ruff`, `mypy src`, `npm run lint` and `npm run typecheck` are green.
 - On the T4.6 branch (2026-11-29, on `96bdd36`): web 414 passed (36 files, none skipped), `npm run
   lint` and `npm run typecheck` green.
-- Pre-existing defects found by T6.2 (outside this feature, no task in this plan):
-  `live_mobile_execution_api_scenarios.py` is out of date (patch in
-  `handoff/T6.2-scripts/live_mobile_t62.diff`). The run-overview 500 after a mobile-added
-  exercise is fixed by FIX-500s (handoff/FIX-500s.md).
+- Pre-existing defects found by T6.2 (outside this feature): `live_mobile_execution_api_scenarios.py`
+  was out of date; fixed in T6.1 (on real data run it with `MOBILE_TEST_PREPARE_PRESCRIPTIONS=1`,
+  handoff/T6.1.md). The run-overview 500 after a mobile-added exercise is fixed by FIX-500s
+  (handoff/FIX-500s.md).
+- On the T6.1 branch (2026-11-29, on `76eff98`, tests and docs only): backend 226 passed,
+  197 skipped; `ruff`, `mypy src` green. Live gate (`handoff/T6.1-scripts/gate.sh`, container
+  `agonez-it-t61`, API on 127.0.0.1:18161): two rounds, each about 30 s, all green.
 - Library plan 6 (the demo plan "5x week, Push-Pull-Legs…", run 1 "Execution Demo"; revisions 6
   and RELEASED 25) has 5 DEFAULT variants without sets, so it is not executable: from T2.2 on, new
   runs cannot be started from it (run 1 keeps working). Every other library revision (plans 10, 14,

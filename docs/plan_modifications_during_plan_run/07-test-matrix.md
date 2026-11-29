@@ -245,7 +245,8 @@ Before enabling the UI (step #12 in `06`):
 - `test_execution_domain.py` (`resolve_next`) — unchanged semantics.
 - `test_mobile_execution.py` startability, completeness and prescription-version tests (fixtures
   updated for lineage only).
-- `live_mobile_execution_api_scenarios.py` against a converted backup (T6.2).
+- `live_mobile_execution_api_scenarios.py` against a converted backup (T6.2; fixed in T6.1, run it
+  with `MOBILE_TEST_PREPARE_PRESCRIPTIONS=1` on real data).
 - Library PlanCreator flows: create, import, duplicate, save, analysis, export, cover image.
 
 ## 9. Coverage of the required areas
