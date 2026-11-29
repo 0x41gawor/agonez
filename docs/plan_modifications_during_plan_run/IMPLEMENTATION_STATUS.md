@@ -4,7 +4,7 @@ The **single source of truth for progress**. Every agent reads this file first a
 last step of its task. Humans pick the next task from "Next up" and paste the matching prompt from
 [AGENT_PROMPTS.md](AGENT_PROMPTS.md).
 
-Last updated: 2026-11-29 — T5.2 merged (`8320253`, "Save as new plan…" dialog in the Run plan tab and the run-plan editor); T4.4 merged earlier (`1d8fa8f`). Flag still `false`. Web 376 passed, none skipped. Next: T4.5 (rebase onto T5.2) and FIX-retired-save in review, then T4.6.
+Last updated: 2026-11-29 — T4.5 merged (`ad0eb70`, peripheral Execution screens behind the flag) and FIX-retired-save merged (`6098ee3`, 409 for a save of a retired exercise); T5.2 merged earlier (`8320253`). Flag still `false`. Web 407 passed, none skipped; integration 195 passed. Next: T4.6 ∥ FIX-queue-summary.
 
 ---
 
@@ -20,8 +20,10 @@ Last updated: 2026-11-29 — T5.2 merged (`8320253`, "Save as new plan…" dialo
 | 6 | ~~T3.4~~ (#10) rebase, impact, route | — | Merged `b0c49ad` 2026-11-29 ([handoff/T3.4.md](handoff/T3.4.md)); no migration; the Apply route is live (no client calls it). Deploy: push + `redeploy.sh`; rollback = redeploy `bc0645b`. |
 | 7 | **#11 UI hidden** (T4.1 … T4.5, T5.2, T4.6) | Phase 4 tasks per `06` lanes | T4.1 merged `8f6fc12` 2026-11-29 ([handoff/T4.1.md](handoff/T4.1.md)); each later #11 task merges when reviewed, flag stays `false`. |
 | 8 | ~~T4.2 ∥ T4.3 ∥ T4.4~~ | — | All merged 2026-11-29 ([handoff/T4.2.md](handoff/T4.2.md), [handoff/T4.3.md](handoff/T4.3.md), [handoff/T4.4.md](handoff/T4.4.md)); T4.4 last, with the wiring (`1d8fa8f`). |
-| 9 | **T4.5** (T5.2 merged) | — | T5.2 merged `8320253` 2026-11-29 ([handoff/T5.2.md](handoff/T5.2.md)); T4.5 in review, rebases onto it. T4.5: peripheral Execution updates (run plan code/source plan in headers, retired tracks, load-series segments). T5.2: Promote dialog ("Save as new plan…" in the Run plan tab, `plansApi.duplicate(id, body)`). Both may touch `locales/*/execution.ts`: the second to merge rebases. Then T4.6 (translations). |
+| 9 | ~~T4.5 ∥ T5.2~~ | — | Both merged 2026-11-29: T5.2 `8320253` (fast-forward), T4.5 `ad0eb70` (cherry-picked onto T5.2) ([handoff/T5.2.md](handoff/T5.2.md), [handoff/T4.5.md](handoff/T4.5.md)). |
+| 10 | **T4.6 ∥ FIX-queue-summary** | each other | Ready now. T4.6: translate every string added since `7070ccb` in the 10 non-English locales, after rewriting `execution.editor.planOwned(Week)` in English. FIX-queue-summary: `be/` only, analysis queue `last_summary` null when its exercise differs from the current one. |
 | — | ~~FIX-500s~~ | — | Merged 2026-11-29 ([handoff/FIX-500s.md](handoff/FIX-500s.md)); `be/` only, no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `14c3832`. |
+| — | ~~FIX-retired-save~~ | — | Merged `6098ee3` 2026-11-29 ([handoff/FIX-retired-save.md](handoff/FIX-retired-save.md)); `be/` only, no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `ad0eb70`. |
 
 Update this table whenever a task finishes.
 
@@ -30,11 +32,11 @@ Update this table whenever a task finishes.
 | Follow-up | When | Notes |
 | --- | --- | --- |
 | Drop `public.agonez_0019_reference_map` with a new migration | One release after #6 (0019 deployed) | Kept for verification and a manual reverse remap (`02` §4.2, handoff/T2.1.md). No task in `06` owns it yet; plain table, no FKs. |
-| ~~Workout-trace `top_load_series` / `delta_pct_first_to_latest` span a replaced exercise~~ | Done in T4.5 (in review) | Frontend only, behind the flag: the workout trace also reads `load-series` (`include_draft=true`) and applies T3.5's segment rule; `be/` and the contract unchanged (handoff/T4.5.md). The server fields still span the replacement. |
-| Analysis queue `last_summary` shows a replaced exercise's loads under the new name | Before #12 (UI enabled) | T3.5 known gap; `QueueExercise` has no exercise id, so it needs `be/` (suggested: `last_summary` null when its exercise differs) (handoff/T4.5.md) |
-| `execution.editor.planOwned(Week)` tells the athlete to change sets and reps in Plan Creator | Before #12; before T4.6 translates, or with it | A run is changed through its run plan and Apply. Not in `05` §8 (handoff/T4.5.md) |
+| ~~Workout-trace `top_load_series` / `delta_pct_first_to_latest` span a replaced exercise~~ | Done in T4.5 (merged `ad0eb70`) | Frontend only, behind the flag: the workout trace also reads `load-series` (`include_draft=true`) and applies T3.5's segment rule; `be/` and the contract unchanged (handoff/T4.5.md). The server fields still span the replacement. |
+| Analysis queue `last_summary` shows a replaced exercise's loads under the new name | FIX-queue-summary (ready), before #12 | T3.5 known gap; `QueueExercise` has no exercise id, so it needs `be/` (suggested: `last_summary` null when its exercise differs) (handoff/T4.5.md) |
+| `execution.editor.planOwned(Week)` tells the athlete to change sets and reps in Plan Creator | In T4.6 (rewrite the English first) | A run is changed through its run plan and Apply. Not in `05` §8 (handoff/T4.5.md) |
 | Fix `live_mobile_execution_api_scenarios.py` (read-ahead marks sessions missed; `snapshot["exercises"]` → `["performance"]["exercises"]`; needs saved prescriptions) | Before the next use of the script (T6.1, §8 regression) | Patch in `handoff/T6.2-scripts/live_mobile_t62.diff` |
-| A workout comment on a `scheduled` session of a removed workout is deleted with the session and not reported | Warned in the dialog by T4.4 (in review); listing the comments needs a contract change | handoff/T3.4.md "Known gaps": `04` §1.3 has no report shape for it. T4.4 chose the warning, no impact field: whenever a removed workout has `sessions_removed > 0` the dialog names it and says comments saved on those sessions are deleted and not listed, whether or not one exists (handoff/T4.4.md). |
+| A workout comment on a `scheduled` session of a removed workout is deleted with the session and not reported | Warned in the dialog by T4.4 (merged); listing the comments needs a contract change | handoff/T3.4.md "Known gaps": `04` §1.3 has no report shape for it. T4.4 chose the warning, no impact field: whenever a removed workout has `sessions_removed > 0` the dialog names it and says comments saved on those sessions are deleted and not listed, whether or not one exists (handoff/T4.4.md). |
 
 ---
 
@@ -84,11 +86,12 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | T4.2 | Run Plan tab | T4.1 | done | `impl/T4.2-run-plan-tab` (deleted) | `0eb6de7`, cherry-picked onto `master` | 2026-11-29 |
 | T4.3 | PlanCreator run context | T4.1 | done | `impl/T4.3-plan-creator-run-context` (deleted) | `5e25f78` | 2026-11-29 |
 | T4.4 | Apply dialog | T4.1 | done | `impl/T4.4-apply-dialog` (deleted) | `522d435`, `1d8fa8f` | 2026-11-29 |
-| T4.5 | Peripheral Execution updates | T4.2, T3.5 | review | `impl/T4.5-execution-updates` | `feat(web): execution screens show run-plan changes` | 2026-11-29 |
-| T4.6 | Translations | T4.2–T4.5, T5.2 | todo | | | |
+| T4.5 | Peripheral Execution updates | T4.2, T3.5 | done | `impl/T4.5-execution-updates` (deleted) | `aa8090b`, cherry-picked as `ad0eb70` | 2026-11-29 |
+| T4.6 | Translations | T4.2–T4.5, T5.2 | ready | | | |
 | T5.1 | Promotion backend (duplicate with body) | T1.2, T2.2 merged | done | `impl/T5.1-promotion-duplicate` (deleted) | `feb3cfb`, merged `8400aac` | 2026-11-28 |
 | T5.2 | Promote dialog | T5.1, T4.1, T4.2 | done | `impl/T5.2-promote-dialog` (deleted) | `8320253` (fast-forward) | 2026-11-29 |
-| FIX-retired-save | Refuse a prescription save for a retired exercise | T3.4 | review | `impl/FIX-retired-save` | `fix(be): refuse a prescription save for a retired exercise` (branch tip) | 2026-11-29 |
+| FIX-retired-save | Refuse a prescription save for a retired exercise | T3.4 | done | `impl/FIX-retired-save` (deleted) | `3170604`, cherry-picked as `6098ee3` | 2026-11-29 |
+| FIX-queue-summary | Analysis queue `last_summary` of a replaced exercise | T3.5 | ready | | | |
 | T6.2 | Migration 0019 rehearsal (gate for #6) | T0.2, T2.2 merged; T2.1 + T2.3 branch | done | `impl/T6.2-rehearsal` (deleted) | merged in `e1a0dee` (#6) | 2026-11-28 |
 | T6.1 | Live lifecycle scenario (gate for #12) | T3.2–T3.5, T5.1 merged | todo | | | |
 
@@ -235,10 +238,10 @@ Finished tasks:
 - [T4.5](handoff/T4.5.md) — peripheral Execution screens behind the flag: run bar and run manager
   name the run plan and its source, New Run copy notice and `plan_not_executable` list, "Removed from
   plan" chips, "Run plan modified" links, un-cancel message, load histories split by exercise
-  (incl. the workout trace); T-FE-EX-01…06 (2026-11-29 on `impl/T4.5-execution-updates`, in review).
+  (incl. the workout trace); T-FE-EX-01…06 (2026-11-29, merged `ad0eb70`).
 - [FIX-retired-save](handoff/FIX-retired-save.md) — a prescription save for a retired exercise is
   refused (409 `not_next_session`); the retired rule is `RunBundle.is_retired`; T-INT-RX-11/12
-  (2026-11-29 on `impl/FIX-retired-save`, in review; no migration).
+  (2026-11-29, merged `6098ee3`; no migration).
 
 ## Where things are recorded
 
@@ -285,11 +288,11 @@ writes it down here or in the design, in the same commit:
     `/home/agonez/be/src`. Lint: `/home/agonez/be/.venv/bin/ruff check .`, types:
     `/home/agonez/be/.venv/bin/mypy src`.
   - Frontend in a worktree: run `npm ci` in `<worktree>/web-fe` first (`node_modules` is not shared).
-- Baseline suites (2026-11-29, after T4.1 + FIX-500s, dump `agonez_db_backup_2026-11-28.sql`): backend
-  226 passed, 194 skipped (the integration tests, without the URL); `pytest -m integration` 193 passed,
+- Baseline suites (2026-11-29, after T4.5 + FIX-retired-save, dump `agonez_db_backup_2026-11-28.sql`): backend
+  226 passed, 196 skipped (the integration tests, without the URL); `pytest -m integration` 195 passed,
   1 skipped (T1.1's rollback test: the newest dump already records 0018), no xfails, about 3.5 min.
-  Golden against a saved baseline (handoff/T2.3.md, T3.1.md, T3.5.md): 2 passed. Web 376 passed
-  (35 files, none skipped) after T5.2. `ruff`, `mypy src`, `npm run lint` and `npm run typecheck` are green.
+  Golden against a saved baseline (handoff/T2.3.md, T3.1.md, T3.5.md): 2 passed. Web 407 passed
+  (36 files, none skipped) after T4.5. `ruff`, `mypy src`, `npm run lint` and `npm run typecheck` are green.
 - Pre-existing defects found by T6.2 (outside this feature, no task in this plan):
   `live_mobile_execution_api_scenarios.py` is out of date (patch in
   `handoff/T6.2-scripts/live_mobile_t62.diff`). The run-overview 500 after a mobile-added
