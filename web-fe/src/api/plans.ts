@@ -4,6 +4,7 @@ import type {
   PlanDetail,
   PlanDraftArtifact,
   PlanDraftUpdate,
+  PlanDuplicateRequest,
   PlanImageWritten,
   PlanListResponse,
   ProgressionModelCatalogResponse,
@@ -27,8 +28,9 @@ export const plansApi = {
     postJson<PlanDraftArtifact>('/api/plans', payload, signal),
   importPlan: (payload: PlanAIImportDocument, signal?: AbortSignal) =>
     postJson<PlanDraftArtifact>('/api/plans/import', payload, signal),
-  duplicate: (planId: number, signal?: AbortSignal) =>
-    postJson<PlanDraftArtifact>(`/api/plans/${planId}/duplicate`, {}, signal),
+  /** Without a body (`{}`) the backend copies the draft and names it "<name> copy" (`04` §4). */
+  duplicate: (planId: number, body: PlanDuplicateRequest = {}, signal?: AbortSignal) =>
+    postJson<PlanDraftArtifact>(`/api/plans/${planId}/duplicate`, body, signal),
   detail: (planId: number, signal?: AbortSignal) =>
     getJson<PlanDetail>(`/api/plans/${planId}`, undefined, signal),
   uploadImage: (planId: number, image: Blob, signal?: AbortSignal) =>

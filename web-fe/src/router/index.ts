@@ -1,8 +1,25 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteRecordRaw, type RouterHistory } from 'vue-router'
 
-const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [
+import { RUN_PLAN_UI_ENABLED } from '@/features/execution/run-plan-flag'
+
+/** The run plan's editor: a top-level route without the Execution tabs (`05` §1). */
+const runPlanEditorRoute: RouteRecordRaw = {
+  path: '/execution/runs/:runId(\\d+)/plan/edit',
+  name: 'execution-run-plan-editor',
+  component: () => import('@/views/execution/RunPlanEditorView.vue'),
+  props: true,
+}
+
+/** The Run plan tab, a child of `/execution/runs/:runId`. */
+const runPlanTabRoute: RouteRecordRaw = {
+  path: 'plan',
+  name: 'execution-run-plan',
+  component: () => import('@/views/execution/ExecutionRunPlanView.vue'),
+}
+
+/** The app's routes; the run-plan routes exist only while `runPlanUi` is on. */
+export function appRoutes(runPlanUi: boolean = RUN_PLAN_UI_ENABLED): RouteRecordRaw[] {
+  return [
     { path: '/', redirect: '/home' },
     {
       path: '/home',
@@ -59,6 +76,7 @@ const router = createRouter({
       name: 'execution-new-run',
       component: () => import('@/views/execution/NewPlanRunView.vue'),
     },
+    ...(runPlanUi ? [runPlanEditorRoute] : []),
     {
       path: '/execution/runs/:runId(\\d+)',
       component: () => import('@/views/execution/ExecutionLayout.vue'),
@@ -69,15 +87,28 @@ const router = createRouter({
         { path: 'analysis/workouts/:workoutTraceId(\\d+)', name: 'execution-workout-trace', component: () => import('@/views/execution/WorkoutTraceView.vue'), props: true },
         { path: 'timeline', name: 'execution-timeline', component: () => import('@/views/execution/ExecutionTimelineView.vue') },
         { path: 'loads', name: 'execution-loads', component: () => import('@/views/execution/ExecutionLoadsView.vue') },
+        ...(runPlanUi ? [runPlanTabRoute] : []),
       ],
     },
     { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue') },
-  ],
-  scrollBehavior(to, from, savedPosition) {
-    if (savedPosition) return savedPosition
-    if (to.path !== from.path) return { top: 0 }
-    return false
-  },
-})
+  ]
+}
+
+export function createAppRouter(
+  history: RouterHistory = createWebHistory(import.meta.env.BASE_URL),
+  runPlanUi: boolean = RUN_PLAN_UI_ENABLED,
+) {
+  return createRouter({
+    history,
+    routes: appRoutes(runPlanUi),
+    scrollBehavior(to, from, savedPosition) {
+      if (savedPosition) return savedPosition
+      if (to.path !== from.path) return { top: 0 }
+      return false
+    },
+  })
+}
+
+const router = createAppRouter()
 
 export default router

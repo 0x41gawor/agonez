@@ -4,7 +4,7 @@ The **single source of truth for progress**. Every agent reads this file first a
 last step of its task. Humans pick the next task from "Next up" and paste the matching prompt from
 [AGENT_PROMPTS.md](AGENT_PROMPTS.md).
 
-Last updated: 2026-11-29 — #10 T3.4 merged (`b0c49ad`): prescription rebase/discard, dry run (invariant 8), the Apply route `POST …/run-plan/apply` (live, no client yet), id-ordered locking of the date transitions. Backend of the feature complete. Not deployed yet (no migration). Next: #11 UI hidden, starting with T4.1; fix the two pre-existing 500s (follow-ups) before #12.
+Last updated: 2026-11-29 — T4.1 in review on `impl/T4.1-frontend-api`: typed run-plan client and fixtures, `RUN_PLAN_UI_ENABLED = false`, gated routes and stub views (frontend only, app unchanged while the flag is off). Next: T4.2 ∥ T4.3 ∥ T4.4 after T4.1 merges; fix the two pre-existing 500s (follow-ups) before #12. (Before: #10 T3.4 merged `b0c49ad`, backend complete, not deployed yet.)
 
 ---
 
@@ -18,7 +18,8 @@ Last updated: 2026-11-29 — #10 T3.4 merged (`b0c49ad`): prescription rebase/di
 | 4 | ~~T3.5 ∥ T3.2~~ (#8) | — | Merged 2026-11-28: T3.2 `5b2f58e`, T3.5 `431c078` ([handoff/T3.2.md](handoff/T3.2.md), [handoff/T3.5.md](handoff/T3.5.md)); no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `473dbf5`. |
 | 5 | ~~T3.3~~ (#9) Apply | — | Merged `7615141` 2026-11-29 ([handoff/T3.3.md](handoff/T3.3.md)); no migration, no Apply route yet. Deploy: push + `redeploy.sh`; rollback = redeploy `2a5a9ef`. |
 | 6 | ~~T3.4~~ (#10) rebase, impact, route | — | Merged `b0c49ad` 2026-11-29 ([handoff/T3.4.md](handoff/T3.4.md)); no migration; the Apply route is live (no client calls it). Deploy: push + `redeploy.sh`; rollback = redeploy `bc0645b`. |
-| 7 | **#11 UI hidden** (T4.1 … T4.5, T5.2, T4.6) | Phase 4 tasks per `06` lanes (T4.2 ∥ T4.3 ∥ T4.4 after T4.1) | Starts with T4.1 (API client, types, routes, `RUN_PLAN_UI_ENABLED = false`) against contract `04`; may be developed now, merges after #10. T4.4 reads handoff/T3.4.md "For the next tasks". |
+| 7 | **#11 UI hidden** (T4.1 … T4.5, T5.2, T4.6) | Phase 4 tasks per `06` lanes | T4.1 in **review** ([handoff/T4.1.md](handoff/T4.1.md)); frontend only, no deploy impact while the flag is off. |
+| 8 | **T4.2 ∥ T4.3 ∥ T4.4** | each other (no shared files) | Start after T4.1 merges; branch from `master`. Read handoff/T4.1.md "For the next tasks" (T4.2 adds the gated tab, T4.3 calls `runPlanEditorRedirect`, both extend `tests/run-plan-flag.test.ts`); T4.4 also reads handoff/T3.4.md. Fixtures: `web-fe/tests/fixtures/run-plan.ts`. |
 
 Update this table whenever a task finishes.
 
@@ -78,7 +79,7 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | T3.3 | Apply: sessions, tracks, validation, concurrency | T3.1, T3.2 | done | `impl/T3.3-apply` (deleted) | `7615141` | 2026-11-29 |
 | T3.4 | Prescription rebase, impact, dry run | T3.3 | done | `impl/T3.4-apply-route` (deleted) | `b0c49ad` | 2026-11-29 |
 | T3.5 | Exercise-identity analytics fixes | T3.1 | done | `impl/T3.5-exercise-identity` (deleted) | `b04c765`, merged as `0d06c5d` | 2026-11-28 |
-| T4.1 | Frontend API client, types, routes, stubs, UI flag | contract `04` | ready | | | |
+| T4.1 | Frontend API client, types, routes, stubs, UI flag | contract `04` | review | `impl/T4.1-frontend-api` | see `git log impl/T4.1-frontend-api` (one commit on `d7120d9`) | 2026-11-29 |
 | T4.2 | Run Plan tab | T4.1 | todo | | | |
 | T4.3 | PlanCreator run context | T4.1 | todo | | | |
 | T4.4 | Apply dialog | T4.1 | todo | | | |
@@ -142,6 +143,8 @@ update the affected document section.
 | 2026-11-29 | T3.4 | 03 §6 | A workout prescription with the athlete's workout comment is kept and rebound when no exercise prescription remains; fallback rows of a deleted session are not counted in `fallback_cleared`; a discarded item's `name` is the prescribed name (slot name, else exercise) | The comment is athlete data; nothing regenerates a deleted session's fallback; `exercise_changed` should name the old exercise | 03 §6, 04 §1.3 (handoff/T3.4.md) |
 | 2026-11-29 | T3.4 | 02 §5, 03 §2 | Date transitions moved to `execution/lifecycle.py` and lock runs/sessions `ORDER BY id FOR UPDATE` first; `MobileExecutionRepository.reconcile` calls the shared function | Closes the Apply/reconcile deadlock window (handoff/T3.3.md); the mobile module cannot import `run_plan_repository` (import cycle) | Not needed |
 | 2026-11-29 | T3.4 | 07 T-CONC-04, T-IMM-02 | T-CONC-04 asserts `version_conflict` only; T-IMM-02 compares the revision header without `based_on_revision_id` | `stale_basis` cannot follow from an Apply (Apply writes no performance); deleting the library plan sets r1's `based_on_revision_id` to NULL by design (0001) | Not needed (handoff/T3.4.md) |
+| 2026-11-29 | T4.1 | 06 T4.1, 05 §1 | T4.1 adds the flag, the gated routes and `runPlanEditorRedirect` but renders no Run plan tab and wires no `/plans/:id` redirect; T4.2 (tab) and T4.3 (redirect) do, under the flag, and extend T-FE-FLAG-01's flag-on half | Those files are theirs (`05` §2.1, `06` T4.3); a placeholder tab needs i18n keys in 11 locales | No (handoff/T4.1.md) |
+| 2026-11-29 | T4.1 | 04 §6 | Router exports `appRoutes(flag)`/`createAppRouter(history, flag)`; `RunPlanHistoryEntry.impact` is the eight-key `RunPlanImpactSummary` (type alias, assignable to `Record<string, number>`); `RunPlanImpact` spelled out; `ApiError` gains `envelope`/`errorDetails`/`detail`/`validationIssues`, plus `isApiErrorCode`/`runPlanError`; a FastAPI list `detail` becomes a joined message | Tests need both route tables; callers need typed details of both error conventions | Not needed (handoff/T4.1.md) |
 | 2026-11-28 | T6.2 | 07 §6b RB-03, RB-06 | RB-03 applied only 0019 (0018 already on the dump, as in production). RB-06 passes only with a patched copy of `live_mobile_execution_api_scenarios.py` (`handoff/T6.2-scripts/live_mobile_t62.diff`) after saving prescriptions; the unpatched script fails identically before 0019 | The script is stale (read-ahead marks sessions missed; wrong snapshot key); real runs have few saved prescriptions | Not needed (handoff/T6.2.md) |
 
 ---
@@ -195,6 +198,11 @@ Finished tasks:
   with invariant 8, `POST …/run-plan/apply` (route live), id-ordered locking of the date
   transitions (`execution/lifecycle.py`); T-INT-RX-01…10, T-MOB-01…05, T-IMM-01/02, T-API-AP-01/02
   over HTTP, T-CONC-04 second half (2026-11-29 on `impl/T3.4-apply-route`, **not merged**).
+- [T4.1](handoff/T4.1.md) — run-plan API client (`executionApi.runPlan/runPlanRevision/applyRunPlan/
+  discardRunPlan`, `plansApi.duplicate(id, body?)`), `04` §6 types, both error conventions on
+  `ApiError`, `RUN_PLAN_UI_ENABLED = false` with gated routes and stub views, fixtures
+  `tests/fixtures/run-plan.ts`; T-FE-API-01…03, T-FE-FLAG-01 (2026-11-29 on
+  `impl/T4.1-frontend-api`, **not merged**).
 
 ## Where things are recorded
 
@@ -244,7 +252,8 @@ writes it down here or in the design, in the same commit:
 - Baseline suites (2026-11-29, after #10 = T3.4, dump `agonez_db_backup_2026-11-28.sql`): backend
   226 passed, 192 skipped (the integration tests, without the URL); `pytest -m integration` 191 passed,
   1 skipped (T1.1's rollback test: the newest dump already records 0018), no xfails, about 3.5 min.
-  Golden against a saved baseline (handoff/T2.3.md, T3.1.md, T3.5.md): 2 passed. Web 166 passed.
+  Golden against a saved baseline (handoff/T2.3.md, T3.1.md, T3.5.md): 2 passed. Web 180 passed on
+  `master` `d7120d9` (the earlier "166" was stale; re-counted by T4.1); 213 on the T4.1 branch.
   `ruff` and `mypy src` are green.
 - Pre-existing defects found by T6.2 (outside this feature, no task in this plan): run overview
   answers 500 after a mobile-added exercise (`service.py:1596`, null `exercise_trace_id`; 0 such rows

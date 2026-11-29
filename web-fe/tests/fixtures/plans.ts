@@ -55,6 +55,9 @@ export function planArtifact(lockVersion = 4): PlanDraftArtifact {
     description: 'Five-day microcycle',
     accent: null,
     image_url: null,
+    scope: 'library',
+    source_plan_id: null,
+    plan_run_id: null,
     days: [
       {
         id: 31,

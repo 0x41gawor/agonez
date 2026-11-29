@@ -2,6 +2,28 @@ import type { QueryRecord } from './types'
 import { apiUrl } from './url'
 import { activeLocale, i18n } from '@/i18n'
 
+/** The Execution API's error body (`/api/v1/exec`, `/api/v1/mobile`): `{"error": {code, message, details}}`. */
+export interface ErrorBody<D = Record<string, unknown>> {
+  code: string
+  message: string
+  details: D
+}
+
+/** One FastAPI request-validation issue. */
+export interface RequestValidationIssue {
+  loc: Array<string | number>
+  msg: string
+  type: string
+}
+
+/**
+ * A non-2xx answer. `details` is the parsed body as received (text when it was not JSON).
+ *
+ * The two backend conventions are exposed separately:
+ * - Execution API: `envelope` / `code` / `errorDetails` read `{"error": {code, message, details}}`;
+ * - Plans API: `detail` reads FastAPI's `{"detail": "..."}` (a string) or its 422 issue list.
+ * `validationIssues` gives the request-validation issues of either convention.
+ */
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -12,13 +34,57 @@ export class ApiError extends Error {
     this.name = 'ApiError'
   }
 
+  /** The Execution error envelope's body, or `null` for any other body. */
+  get envelope(): ErrorBody | null {
+    return errorEnvelope(this.details)
+  }
+
   get code(): string | null {
-    if (!this.details || typeof this.details !== 'object' || !('error' in this.details)) return null
-    const error = (this.details as { error?: unknown }).error
-    if (!error || typeof error !== 'object' || !('code' in error)) return null
-    return typeof (error as { code?: unknown }).code === 'string'
-      ? (error as { code: string }).code
-      : null
+    return this.envelope?.code ?? null
+  }
+
+  /** The envelope's `details` object (`{}` when the backend sent none), or `null` without an envelope. */
+  get errorDetails(): Record<string, unknown> | null {
+    return this.envelope?.details ?? null
+  }
+
+  /** FastAPI's `detail` (Plans API): a message, or the request-validation issues; `null` otherwise. */
+  get detail(): string | RequestValidationIssue[] | null {
+    if (!isRecord(this.details) || !('detail' in this.details)) return null
+    const detail = this.details.detail
+    if (typeof detail === 'string') return detail
+    return Array.isArray(detail) ? detail.filter(isValidationIssue) : null
+  }
+
+  get validationIssues(): RequestValidationIssue[] {
+    const detail = this.detail
+    if (Array.isArray(detail)) return detail
+    const issues = this.code === 'request_validation' ? this.errorDetails?.issues : null
+    return Array.isArray(issues) ? issues.filter(isValidationIssue) : []
+  }
+}
+
+/** Narrows `error` to an Execution API error with this `code`. */
+export function isApiErrorCode(error: unknown, code: string): error is ApiError {
+  return error instanceof ApiError && error.code === code
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function isValidationIssue(value: unknown): value is RequestValidationIssue {
+  return isRecord(value) && Array.isArray(value.loc) && typeof value.msg === 'string'
+}
+
+function errorEnvelope(body: unknown): ErrorBody | null {
+  if (!isRecord(body) || !isRecord(body.error)) return null
+  const { code, message, details } = body.error
+  if (typeof code !== 'string') return null
+  return {
+    code,
+    message: typeof message === 'string' ? message : '',
+    details: isRecord(details) ? details : {},
   }
 }
 
@@ -57,14 +123,15 @@ async function requestJson<T>(path: string, request: RequestInit): Promise<T> {
 }
 
 function apiErrorMessage(details: unknown): string | null {
-  if (!details || typeof details !== 'object') return null
-  if ('error' in details) {
-    const error = (details as { error?: unknown }).error
-    if (error && typeof error === 'object' && 'message' in error) {
-      return String((error as { message: unknown }).message)
-    }
+  if (!isRecord(details)) return null
+  if (isRecord(details.error) && 'message' in details.error) return String(details.error.message)
+  if (!('detail' in details)) return null
+  const detail = details.detail
+  if (Array.isArray(detail)) {
+    const messages = detail.filter(isValidationIssue).map((issue) => issue.msg)
+    return messages.length ? messages.join('; ') : null
   }
-  return 'detail' in details ? String((details as { detail: unknown }).detail) : null
+  return String(detail)
 }
 
 export async function getJson<T>(path: string, params?: QueryRecord, signal?: AbortSignal): Promise<T> {

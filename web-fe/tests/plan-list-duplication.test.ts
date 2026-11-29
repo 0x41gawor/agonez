@@ -22,6 +22,8 @@ const source: PlanSummary = {
   description: 'Five-day microcycle',
   accent: null,
   image_url: null,
+  scope: 'library',
+  source_plan_id: null,
   created_at: '2026-08-20T10:00:00Z',
   updated_at: '2026-08-21T10:00:00Z',
   draft_revision_id: 21,

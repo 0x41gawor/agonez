@@ -703,7 +703,7 @@ describe('PlanEditor', () => {
     expect(payload.days[0]?.workout_unit?.exercise_slots[0]?.variants[0]?.sets[0]?.id).toBe(71)
     expect(payload.days[0]?.workout_unit?.exercise_slots[0]?.variants[0]?.sets[0]?.reps).toEqual({ min: 6, max: 8, semantics: 'undefined' })
 
-    const roundTripped = toPlanDraftUpdate(toPlanEditorState({ ...payload, image_url: null }))
+    const roundTripped = toPlanDraftUpdate(toPlanEditorState({ ...payload, image_url: null, scope: 'library', source_plan_id: null, plan_run_id: null }))
     expect(roundTripped).toEqual(payload)
   })
 
