@@ -4,7 +4,7 @@ The **single source of truth for progress**. Every agent reads this file first a
 last step of its task. Humans pick the next task from "Next up" and paste the matching prompt from
 [AGENT_PROMPTS.md](AGENT_PROMPTS.md).
 
-Last updated: 2026-11-29 — T4.1 merged (`8f6fc12`, first task of #11): typed run-plan client and fixtures, `RUN_PLAN_UI_ENABLED = false`, gated routes and stub views; app unchanged while the flag is off. Web 213 passed. Next: T4.2 ∥ T4.3 ∥ T4.4; the execution 500s fix is in development.
+Last updated: 2026-11-29 — FIX-500s merged (two pre-existing Execution 500s: mobile-added exercise in the overview, PWA save with `load_kg: null`). T4.1 merged earlier (`8f6fc12`). Next: T4.2 ∥ T4.3 ∥ T4.4 (in development).
 
 ---
 
@@ -20,6 +20,7 @@ Last updated: 2026-11-29 — T4.1 merged (`8f6fc12`, first task of #11): typed r
 | 6 | ~~T3.4~~ (#10) rebase, impact, route | — | Merged `b0c49ad` 2026-11-29 ([handoff/T3.4.md](handoff/T3.4.md)); no migration; the Apply route is live (no client calls it). Deploy: push + `redeploy.sh`; rollback = redeploy `bc0645b`. |
 | 7 | **#11 UI hidden** (T4.1 … T4.5, T5.2, T4.6) | Phase 4 tasks per `06` lanes | T4.1 merged `8f6fc12` 2026-11-29 ([handoff/T4.1.md](handoff/T4.1.md)); each later #11 task merges when reviewed, flag stays `false`. |
 | 8 | **T4.2 ∥ T4.3 ∥ T4.4** | each other (no shared files) | Ready now (T4.1 merged); branch from `master`. Only shared file: `tests/run-plan-flag.test.ts` (T4.2 and T4.3 each add a flag-on block; the second to merge rebases). Read handoff/T4.1.md "For the next tasks" (T4.2 adds the gated tab, T4.3 calls `runPlanEditorRedirect`, both extend `tests/run-plan-flag.test.ts`); T4.4 also reads handoff/T3.4.md. Fixtures: `web-fe/tests/fixtures/run-plan.ts`. |
+| — | ~~FIX-500s~~ | — | Merged 2026-11-29 ([handoff/FIX-500s.md](handoff/FIX-500s.md)); `be/` only, no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `14c3832`. |
 
 Update this table whenever a task finishes.
 
@@ -28,9 +29,7 @@ Update this table whenever a task finishes.
 | Follow-up | When | Notes |
 | --- | --- | --- |
 | Drop `public.agonez_0019_reference_map` with a new migration | One release after #6 (0019 deployed) | Kept for verification and a manual reverse remap (`02` §4.2, handoff/T2.1.md). No task in `06` owns it yet; plain table, no FKs. |
-| Overview 500 when the latest workout has a mobile-added exercise (`execution/service.py:1596`, `LatestExposureExercise.exercise_trace_id` is NULL) | Soon; independent of the feature | Pre-existing, latent (0 such rows in production on 2026-11-28); found by T6.2 RB-06/07, identical before 0019 |
 | Workout-trace `top_load_series` / `delta_pct_first_to_latest` span a replaced exercise | Before the UI is enabled (T4.5 or its own task; needs a decision) | Outside `02` §3.5; handoff/T3.5.md "Known gaps" |
-| Desktop PWA save with `load_kg: null` answers 500 (`IndeterminateDatatype` at `CASE WHEN %s IS NULL`, `execution/repository.py:1296`) | Soon; independent of the feature | Pre-existing; found by T3.4 (handoff/T3.4.md "Known gaps"). Cast the parameter. |
 | Fix `live_mobile_execution_api_scenarios.py` (read-ahead marks sessions missed; `snapshot["exercises"]` → `["performance"]["exercises"]`; needs saved prescriptions) | Before the next use of the script (T6.1, §8 regression) | Patch in `handoff/T6.2-scripts/live_mobile_t62.diff` |
 | PWA prescription save for a retired exercise of a session bound to an older revision is not refused | Before #12 (UI enabled) | handoff/T3.1.md and T3.4.md "Known gaps": after a real Apply only sessions of removed workouts stay on older revisions. Decide: refuse (409/422) or accept. |
 | A workout comment on a `scheduled` session of a removed workout is deleted with the session and not reported | T4.4 (Apply dialog) or a contract change | handoff/T3.4.md "Known gaps": `04` §1.3 has no report shape for it; at least warn in the dialog, or add an impact field. |
@@ -202,7 +201,13 @@ Finished tasks:
   discardRunPlan`, `plansApi.duplicate(id, body?)`), `04` §6 types, both error conventions on
   `ApiError`, `RUN_PLAN_UI_ENABLED = false` with gated routes and stub views, fixtures
   `tests/fixtures/run-plan.ts`; T-FE-API-01…03, T-FE-FLAG-01 (2026-11-29 on
-  `impl/T4.1-frontend-api`, **not merged**).
+  merged `8f6fc12`).
+- [FIX-500s](handoff/FIX-500s.md) — the two pre-existing Execution 500s (former follow-ups):
+  run overview after a mobile-added exercise (`latest_exposure` leaves untracked exercises out,
+  as every other desktop read; contract unchanged) and the PWA prescription save with
+  `load_kg: null` (`%s::numeric`); `tests/integration/test_execution_500s.py` (2026-11-29 on
+  `fix/execution-500s`, commit `fix(be): two execution 500s (mobile-added exercise, null load)`,
+  merged 2026-11-29; no migration).
 
 ## Where things are recorded
 
@@ -249,16 +254,15 @@ writes it down here or in the design, in the same commit:
     `/home/agonez/be/src`. Lint: `/home/agonez/be/.venv/bin/ruff check .`, types:
     `/home/agonez/be/.venv/bin/mypy src`.
   - Frontend in a worktree: run `npm ci` in `<worktree>/web-fe` first (`node_modules` is not shared).
-- Baseline suites (2026-11-29, after #10 = T3.4, dump `agonez_db_backup_2026-11-28.sql`): backend
-  226 passed, 192 skipped (the integration tests, without the URL); `pytest -m integration` 191 passed,
+- Baseline suites (2026-11-29, after T4.1 + FIX-500s, dump `agonez_db_backup_2026-11-28.sql`): backend
+  226 passed, 194 skipped (the integration tests, without the URL); `pytest -m integration` 193 passed,
   1 skipped (T1.1's rollback test: the newest dump already records 0018), no xfails, about 3.5 min.
-  Golden against a saved baseline (handoff/T2.3.md, T3.1.md, T3.5.md): 2 passed. Web 180 passed on
-  `master` `d7120d9` (the earlier "166" was stale; re-counted by T4.1); 213 on the T4.1 branch.
-  `ruff` and `mypy src` are green.
-- Pre-existing defects found by T6.2 (outside this feature, no task in this plan): run overview
-  answers 500 after a mobile-added exercise (`service.py:1596`, null `exercise_trace_id`; 0 such rows
-  in production on 2026-11-28); `live_mobile_execution_api_scenarios.py` is out of date (patch in
-  `handoff/T6.2-scripts/live_mobile_t62.diff`).
+  Golden against a saved baseline (handoff/T2.3.md, T3.1.md, T3.5.md): 2 passed. Web 213 passed
+  (31 files). `ruff`, `mypy src`, `npm run lint` and `npm run typecheck` are green.
+- Pre-existing defects found by T6.2 (outside this feature, no task in this plan):
+  `live_mobile_execution_api_scenarios.py` is out of date (patch in
+  `handoff/T6.2-scripts/live_mobile_t62.diff`). The run-overview 500 after a mobile-added
+  exercise is fixed by FIX-500s (handoff/FIX-500s.md).
 - Library plan 6 (the demo plan "5x week, Push-Pull-Legs…", run 1 "Execution Demo"; revisions 6
   and RELEASED 25) has 5 DEFAULT variants without sets, so it is not executable: from T2.2 on, new
   runs cannot be started from it (run 1 keeps working). Every other library revision (plans 10, 14,

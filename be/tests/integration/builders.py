@@ -207,6 +207,7 @@ async def finalize_session(
     load_kg: float = 20.0,
     device_id: UUID = DEVICE_ID,
     substitutes: Mapping[int, int] | None = None,
+    added: Sequence[int] = (),
 ) -> FinalizedWorkout:
     """Perform every prescribed set of a session through the mobile API and finalize it.
 
@@ -214,7 +215,9 @@ async def finalize_session(
     start, ops and finalize. ``performed_on`` must be the session's scheduled date: this
     helper does not send an off-schedule acknowledgement. Sets without a resolved load are
     performed with ``load_kg``. ``substitutes`` replaces exercises from the Atlas before their
-    sets are performed: position in the prescription -> catalog exercise id.
+    sets are performed: position in the prescription -> catalog exercise id. ``added`` adds
+    unplanned exercises (catalog exercise ids) after the prescribed ones, with one performed set
+    each, as the phone's "add exercise" does.
     """
     headers = {"X-Agonez-Device-Id": str(device_id)}
     prescription = expect(
@@ -249,6 +252,7 @@ async def finalize_session(
         load_kg=load_kg,
         device_id=device_id,
         substitutes=substitutes,
+        added=added,
     )
     return FinalizedWorkout(workout_id=workout_id, prescription=prescription, result=result)
 
@@ -263,6 +267,7 @@ async def complete_workout(
     load_kg: float = 20.0,
     device_id: UUID = DEVICE_ID,
     substitutes: Mapping[int, int] | None = None,
+    added: Sequence[int] = (),
 ) -> dict[str, Any]:
     """Perform every prescribed set of a started workout and finalize it (``finalize_session``
     after its start); ``snapshot`` is the start response, ``prescription`` the one started."""
@@ -291,6 +296,34 @@ async def complete_workout(
         }
         for position, exercise_id in (substitutes or {}).items()
     ]
+    unplanned: list[dict[str, Any]] = []
+    for index, exercise_id in enumerate(added):
+        performance_id = str(uuid5(workout_id, f"added:{index}"))
+        unplanned += [
+            {
+                "type": "add_unplanned_exercise",
+                "data": {
+                    "exercise_performance_id": performance_id,
+                    "actual_exercise_id": exercise_id,
+                    "performed_ordinal": len(performance_ids) + index,
+                },
+            },
+            {
+                "type": "upsert_set",
+                "data": {
+                    "set_performance_id": str(uuid5(workout_id, f"added-set:{index}")),
+                    "exercise_performance_id": performance_id,
+                    "exercise_prescription_id": None,
+                    "prescribed_set_id": None,
+                    "ordinal": 0,
+                    "status": "performed",
+                    "load_kg": load_kg,
+                    "repetitions": 10,
+                    "rir": 2,
+                    "performed_at": at,
+                },
+            },
+        ]
     performed = [
         {
             "type": "upsert_set",
@@ -313,7 +346,7 @@ async def complete_workout(
     ]
     operations = [
         {"op_id": str(uuid4()), "seq": seq, "at": at, **operation}
-        for seq, operation in enumerate((*substitutions, *performed), start=1)
+        for seq, operation in enumerate((*substitutions, *unplanned, *performed), start=1)
     ]
     epoch = snapshot["lease"]["epoch"]
     for offset in range(0, len(operations), MAX_OPERATIONS_PER_BATCH):

@@ -1702,10 +1702,14 @@ class ExecutionService:
             ),
         )
         session = self._session(bundle, latest["workout_session_id"])
+        # Desktop reads are per exercise track. An exercise added on the phone has no track
+        # (``exercise_unit_track_id`` NULL): like every other desktop read, leave it out
+        # instead of answering a row without a trace to link to.
         exercise_performances = [
             item
             for item in bundle.exercise_performances
             if item["workout_unit_performance_id"] == latest["id"]
+            and item["exercise_unit_track_id"] is not None
         ]
         exercises = []
         for performance in exercise_performances:
