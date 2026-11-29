@@ -101,7 +101,7 @@ Components (new, under `src/components/execution/run-plan/`):
 
 | Component | Responsibility | Reuses |
 | --- | --- | --- |
-| `RunPlanDefinition.vue` | Read-only day list of a `PlanRevisionArtifact`: day label (`D{n}`, weekday), `DayIconMark`, workout name, exercise chips with role colour and compact set summary (`3 × 6–8 @RIR2`, ramp-up sets prefixed `+1 ramp`). Rest days collapsed. | `DayIconMark.vue`, `roleLabel` + role palette from `features/plans/editor.ts`, catalog names. |
+| `RunPlanDefinition.vue` | Read-only view of a `PlanRevisionArtifact` as the plan at a glance: day label (`D{n}`, weekday), `DayIconMark`, workout name, per slot a role dot, name, exercise and compact set summary (`3 × 6–8 @RIR2`, ramp-up sets prefixed `+1 ramp`). Rest days are narrow columns. Slots are coloured by the glance's classification lens (T4.2). | `PlanGlance.vue` with `readonly` (no editing or links to the editor), `toPlanEditorState`, catalog names. |
 | `RunPlanHistory.vue` | History list from `state.history`; "View" opens `RunPlanRevisionDrawer`. | `executionDate` formatter. |
 | `RunPlanRevisionDrawer.vue` | Side drawer (`exec-modal` styling) rendering `RunPlanDefinition` for a historical revision (`runPlanRevision`). | — |
 | `RunPlanApplyDialog.vue` | Dry run + confirmation + apply (§5). | `exec-modal` markup/ESC handling from `RunManagerDialog.vue`. |

@@ -5,6 +5,7 @@ import {
   onBeforeUnmount,
   onMounted,
   ref,
+  useId,
   watch,
   type ComponentPublicInstance,
   type CSSProperties,
@@ -24,12 +25,18 @@ import {
   type GlanceLens,
   type GlanceSlot,
 } from '@/features/plans/glance'
-import type { PlanEditorState } from '@/features/plans/editor'
+import { roleLabel, type PlanEditorState } from '@/features/plans/editor'
 
 const props = defineProps<{
   plan: PlanEditorState
   exercises: ExerciseCatalogItem[]
   active: boolean
+  /**
+   * Shows a definition that cannot be edited (the Run plan tab): no heading, nothing opens the
+   * editor, no move or rename, and set summaries with effort targets are on from the start.
+   * Layout, classification and tracing stay.
+   */
+  readonly?: boolean
 }>()
 const emit = defineEmits<{
   openEditor: [target: GlanceEditorTarget]
@@ -42,13 +49,15 @@ type GlanceMode = 'days' | 'matrix'
 
 const mode = ref<GlanceMode>('days')
 const lens = ref<GlanceLens>('targetCategory')
-const showReps = ref(false)
+const showReps = ref(props.readonly)
 const rowOrder = ref<'appearance' | 'alphabetical' | 'anatomical' | 'frequency'>('appearance')
 const selectedSlotNames = ref<string[]>([])
 const selectedCategoryKeys = ref<string[]>([])
 const editingSlotKey = ref<string | null>(null)
 const editingSlotName = ref('')
 const renameInput = ref<HTMLInputElement | null>(null)
+// Several read-only glances can show the same revision at once, so their ids must differ.
+const instanceId = useId()
 
 const model = computed(() => buildGlanceModel(props.plan, props.exercises))
 const legend = computed(() => buildLegend(model.value, lens.value))
@@ -86,6 +95,14 @@ const boardStyle = computed(() => ({
 const matrixStyle = computed(() => ({
   '--glance-matrix-rows': Math.max(1, model.value.groups.length),
 }) as CSSProperties)
+
+function dayHeadingId(dayKey: string): string {
+  return props.readonly ? `${instanceId}-day-${dayKey}` : `glance-day-${dayKey}`
+}
+
+function openEditor(target: GlanceEditorTarget): void {
+  if (!props.readonly) emit('openEditor', target)
+}
 
 function setRenameInput(element: Element | ComponentPublicInstance | null): void {
   renameInput.value = element instanceof HTMLInputElement ? element : null
@@ -202,6 +219,7 @@ function tooltip(slot: GlanceSlot, dayName: string): string {
   const sets = slot.reps.perSet.length ? slot.reps.perSet.join(' · ') : t('plans.glance.noSets')
   return [
     `${slot.name} · #${slot.position} · ${dayName}`,
+    ...(props.readonly ? [roleLabel(slot.role)] : []),
     `${slot.exerciseName}${fallbackCount ? ` (+${fallbackCount} ${t('plans.glance.fallbacks')})` : ''}`,
     `${body} · ${target} · ${mechanics}`,
     sets,
@@ -229,8 +247,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', clearSelection))
 </script>
 
 <template>
-  <section class="plan-glance" aria-labelledby="plan-glance-title">
-    <header class="glance-heading">
+  <section
+    class="plan-glance"
+    :class="{ readonly }"
+    :aria-labelledby="readonly ? undefined : 'plan-glance-title'"
+    :aria-label="readonly ? $t('plans.glance.title') : undefined"
+  >
+    <header v-if="!readonly" class="glance-heading">
       <div>
         <span class="eyebrow">{{ $t('plans.glance.eyebrow') }}</span>
         <h2 id="plan-glance-title">{{ $t('plans.glance.title') }}</h2>
@@ -328,21 +351,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', clearSelection))
         :key="day.key"
         class="glance-day"
         :class="day.kind"
-        :aria-labelledby="`glance-day-${day.key}`"
+        :aria-labelledby="dayHeadingId(day.key)"
       >
         <header class="glance-day-header">
-          <button type="button" class="glance-day-open" @click="emit('openEditor', day.target)">
+          <component
+            :is="readonly ? 'div' : 'button'"
+            :type="readonly ? undefined : 'button'"
+            class="glance-day-open"
+            @click="openEditor(day.target)"
+          >
             <span class="glance-day-mark">
               <DayIconMark v-if="day.icon" :icon="day.icon" :size="18" />
               <span v-else class="mono">{{ String(day.position).padStart(2, '0') }}</span>
             </span>
             <span>
               <small class="mono">{{ dayLabel(day.index, day.weekday) }}</small>
-              <strong :id="`glance-day-${day.key}`">{{ day.name }}</strong>
+              <strong :id="dayHeadingId(day.key)">{{ day.name }}</strong>
               <span>{{ day.workoutName || $t('plans.glance.restDay') }}</span>
             </span>
-            <span aria-hidden="true">↗</span>
-          </button>
+            <span v-if="!readonly" aria-hidden="true">↗</span>
+          </component>
           <div v-if="day.kind !== 'rest'" class="glance-day-totals mono">
             <span>{{ day.slots.length }} {{ $t('plans.glance.slotsShort') }}</span>
             <span>{{ day.workingSets }} {{ $t('plans.glance.setsShort') }}</span>
@@ -383,19 +411,31 @@ onBeforeUnmount(() => window.removeEventListener('keydown', clearSelection))
               <button type="submit" :title="$t('plans.glance.applyRename')" :aria-label="$t('plans.glance.applyRename')">✓</button>
               <button type="button" :title="$t('plans.glance.cancelRename')" :aria-label="$t('plans.glance.cancelRename')" @click="cancelRename">×</button>
             </form>
-            <button
+            <component
+              :is="readonly ? 'div' : 'button'"
               v-else
-              type="button"
+              :type="readonly ? undefined : 'button'"
               class="glance-slot-open"
               :title="tooltip(slot, day.name)"
-              @click="emit('openEditor', slot.target)"
+              @click="openEditor(slot.target)"
             >
               <span class="glance-slot-order mono">{{ String(slot.position).padStart(2, '0') }}</span>
               <span class="glance-slot-copy">
-                <strong>{{ slot.name }}</strong>
+                <strong>
+                  <i
+                    v-if="readonly"
+                    class="glance-role-dot"
+                    role="img"
+                    :data-role="slot.role"
+                    :aria-label="roleLabel(slot.role)"
+                  />{{ slot.name }}
+                </strong>
                 <small>{{ slot.exerciseName }}</small>
                 <span v-if="showReps" class="glance-rep-line mono" :class="{ empty: !slot.reps.perSet.length }">
-                  <template v-if="slot.reps.perSet.length">
+                  <template v-if="readonly && slot.reps.perSet.length">
+                    <em v-if="slot.prescription.rampSets">{{ $t('execution.runPlan.rampSets', { count: slot.prescription.rampSets }) }} · </em>{{ slot.prescription.working || $t('plans.glance.noWorkingSets') }}
+                  </template>
+                  <template v-else-if="slot.reps.perSet.length">
                     <em v-if="slot.reps.warmup">{{ slot.reps.warmup }} · </em>{{ slot.reps.main || $t('plans.glance.noWorkingSets') }}
                   </template>
                   <template v-else>{{ $t('plans.glance.noSets') }}</template>
@@ -406,9 +446,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', clearSelection))
                 {{ slot.reps.workingSets || '—' }}
                 <small v-if="slot.reps.warmupSets">+{{ slot.reps.warmupSets }}w</small>
               </span>
-            </button>
+            </component>
             <div v-if="editingSlotKey !== slot.key" class="glance-slot-actions">
               <button
+                v-if="!readonly"
                 type="button"
                 :disabled="slot.position === 1"
                 :title="$t('plans.glance.moveSlotUp')"
@@ -416,6 +457,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', clearSelection))
                 @click="emit('moveSlot', slot.target, -1)"
               >↑</button>
               <button
+                v-if="!readonly"
                 type="button"
                 :disabled="slot.position === day.slots.length"
                 :title="$t('plans.glance.moveSlotDown')"
@@ -423,6 +465,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', clearSelection))
                 @click="emit('moveSlot', slot.target, 1)"
               >↓</button>
               <button
+                v-if="!readonly"
                 type="button"
                 :title="$t('plans.glance.renameSlot', { name: slot.name })"
                 :aria-label="$t('plans.glance.renameSlot', { name: slot.name })"
@@ -448,10 +491,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', clearSelection))
           <tr>
             <th scope="col">{{ $t('plans.glance.slotName') }}</th>
             <th v-for="day in model.days" :key="day.key" scope="col">
-              <button type="button" @click="emit('openEditor', day.target)">
+              <component
+                :is="readonly ? 'div' : 'button'"
+                :type="readonly ? undefined : 'button'"
+                class="glance-matrix-day"
+                @click="openEditor(day.target)"
+              >
                 <span class="mono">{{ dayLabel(day.index, day.weekday) }}</span>
                 <strong>{{ day.name }}</strong>
-              </button>
+              </component>
             </th>
             <th scope="col">{{ $t('plans.glance.total') }}</th>
           </tr>
@@ -473,19 +521,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', clearSelection))
             </th>
             <td v-for="day in model.days" :key="day.key">
               <div class="matrix-occurrences">
-                <button
+                <component
+                  :is="readonly ? 'div' : 'button'"
                   v-for="occurrence in group.occurrences.filter((item) => item.day.key === day.key)"
                   :key="occurrence.slot.key"
-                  type="button"
+                  :type="readonly ? undefined : 'button'"
                   class="matrix-occurrence"
                   :class="slotState(occurrence.slot)"
                   :style="classificationStyle(occurrence.slot)"
                   :title="tooltip(occurrence.slot, day.name)"
-                  @click="emit('openEditor', occurrence.slot.target)"
+                  @click="openEditor(occurrence.slot.target)"
                 >
                   <span>{{ occurrence.slot.reps.workingSets || '—' }}</span>
                   <small v-if="occurrence.slot.reps.warmupSets">+{{ occurrence.slot.reps.warmupSets }}w</small>
-                </button>
+                </component>
               </div>
             </td>
             <td class="matrix-total mono">

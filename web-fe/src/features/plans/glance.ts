@@ -1,4 +1,4 @@
-import type { DayIcon, SetRole } from '@/api/plan-types'
+import type { DayIcon, ExerciseSlotRole, SetRole } from '@/api/plan-types'
 import type { ExerciseCatalogItem } from '@/api/types'
 import type { EditorSet, PlanEditorState } from '@/features/plans/editor'
 
@@ -32,16 +32,23 @@ export interface GlanceRepSummary {
   perSet: string[]
 }
 
+/** The default variant's sets in one line, for the read-only glance (`3 × 6–8 @RIR2`). */
+export interface GlancePrescription {
+  rampSets: number
+  working: string
+}
+
 export interface GlanceSlot {
   key: string
   id: number | null
   position: number
   name: string
-  role: string
+  role: ExerciseSlotRole
   variantCount: number
   exerciseName: string
   classes: Record<GlanceLens, string | null>
   reps: GlanceRepSummary
+  prescription: GlancePrescription
   target: GlanceEditorTarget
 }
 
@@ -248,6 +255,27 @@ export function formatRepRanges(sets: readonly EditorSet[] | null | undefined): 
   }
 }
 
+/**
+ * Working sets with their effort target, consecutive equal sets counted together
+ * (`1 × 5–7 @RIR1 / 2 × 6–8 @RIR2`). Ramp-up sets are only counted.
+ */
+export function summarizePrescription(sets: readonly EditorSet[] | null | undefined): GlancePrescription {
+  const ordered = [...(sets ?? [])].sort((left, right) => left.ordinal - right.ordinal)
+  const runs: Array<{ label: string; count: number }> = []
+  for (const set of ordered) {
+    if (WARMUP_ROLES.has(set.role)) continue
+    const effort = set.rir?.startsWith('RIR') ? ` @${set.rir}` : ''
+    const label = `${rangeLabel(set)}${effort}`
+    const previous = runs.at(-1)
+    if (previous?.label === label) previous.count += 1
+    else runs.push({ label, count: 1 })
+  }
+  return {
+    rampSets: ordered.filter((set) => WARMUP_ROLES.has(set.role)).length,
+    working: runs.map((run) => `${run.count} × ${run.label}`).join(' / '),
+  }
+}
+
 export function gapsLabel(dayIndices: readonly number[], cycleLength: number): string {
   const unique = [...new Set(dayIndices)].sort((left, right) => left - right)
   if (unique.length < 2) return 'once'
@@ -290,6 +318,7 @@ export function buildGlanceModel(
             mechanicsTier: exercise?.mechanics_tier ?? null,
           },
           reps: formatRepRanges(defaultVariant?.sets),
+          prescription: summarizePrescription(defaultVariant?.sets),
           target: {
             ...dayTarget,
             slotKey: slot.clientKey,

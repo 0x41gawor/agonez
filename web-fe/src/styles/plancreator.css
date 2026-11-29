@@ -3107,3 +3107,24 @@
 @media (prefers-reduced-motion: reduce) {
   .glance-slot { transition: none; }
 }
+
+/* Read-only glance (Run plan tab): fits its content and offers nothing to edit. */
+.plan-glance.readonly .glance-board,
+.plan-glance.readonly .glance-matrix-wrap { height: auto; min-height: 0; }
+.plan-glance.readonly .glance-rest-state { min-height: 140px; }
+.plan-glance.readonly .glance-day-open,
+.plan-glance.readonly .glance-slot-open,
+.plan-glance.readonly .matrix-occurrence { cursor: default; }
+.plan-glance.readonly .glance-day-open:hover,
+.plan-glance.readonly .glance-slot-open:hover { background: transparent; }
+.plan-glance.readonly .glance-slot { grid-template-columns: 3px minmax(0, 1fr) 22px; }
+.plan-glance.readonly .glance-slot-actions { grid-template-columns: 1fr; }
+.plan-glance.readonly .glance-slot-actions > button { border: 0; }
+.plan-glance.readonly .glance-rep-line { display: block; overflow: visible; font-size: 8.5px; }
+.plan-glance.readonly .glance-matrix-day { display: grid; gap: 2px; text-align: left; }
+.plan-glance.readonly .glance-matrix-day span { color: var(--text3); font-size: clamp(8px, .36vw, 9px); }
+.glance-role-dot { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--roleAccessory); }
+.glance-role-dot[data-role='PRIMARY_PROGRESSIVE'] { background: var(--rolePrimary); }
+.glance-role-dot[data-role='SECONDARY_PROGRESSIVE'] { background: var(--roleSecondary); }
+.glance-role-dot[data-role='VOLUME_ACCUMULATION'] { background: var(--roleVolume); }
+

@@ -159,13 +159,35 @@ describe('RUN_PLAN_UI_ENABLED (T-FE-FLAG-01)', () => {
       expect(onRouter.resolve('/execution/runs/14/plan/other').name).toBe('not-found')
     })
 
-    it('navigates to the Run plan tab stub inside the Execution layout', async () => {
+    it('navigates to the Run plan tab inside the Execution layout', async () => {
       stubExecutionReads()
+      // The tab's own reads never settle here; run-plan-view.test.ts covers what it shows.
+      vi.spyOn(executionApi, 'runPlan').mockReturnValue(new Promise(() => undefined))
       await onRouter.push('/execution/runs/14/plan')
       const wrapper = mount(Root, { global: { plugins: [onRouter], stubs: { RunManagerDialog: true } } })
       await flushPromises()
       expect(wrapper.find('.execution-tabs').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="run-plan-tab-stub"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="run-plan-tab"]').exists()).toBe(true)
+    })
+
+    it('adds Run plan as the fifth Execution tab, current on its route', async () => {
+      stubExecutionReads()
+      await onRouter.push('/execution/runs/14/plan')
+      const wrapper = mount(ExecutionLayout, {
+        props: { runId: '14', runPlanUi: true },
+        global: { plugins: [onRouter], stubs: { RouterView: true } },
+      })
+      await flushPromises()
+      const tabs = wrapper.findAll('.execution-tabs a')
+      expect(tabs.map((tab) => tab.attributes('href'))).toEqual([
+        '/execution/runs/14',
+        '/execution/runs/14/analysis',
+        '/execution/runs/14/timeline',
+        '/execution/runs/14/loads',
+        '/execution/runs/14/plan',
+      ])
+      expect(tabs.filter((tab) => tab.attributes('aria-current') === 'page').map((tab) => tab.text()))
+        .toEqual(['Run plan'])
     })
 
     it('sends run plans, and only run plans, to the run-plan editor', () => {

@@ -9,6 +9,8 @@ export interface ExecutionContext {
   loading: Ref<boolean>
   error: Ref<string | null>
   reload: () => Promise<void>
+  /** Re-reads the run without the loading state, so the open tab stays mounted. */
+  refresh?: () => Promise<void>
 }
 
 export const executionContextKey: InjectionKey<ExecutionContext> = Symbol('execution-context')
