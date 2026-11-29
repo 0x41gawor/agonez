@@ -1,7 +1,8 @@
-// T-FE-EX-01…06: what the existing Execution screens show about a run's own plan (`05` §2.2, §8).
+// T-FE-EX-01…06 and the prescription editor's plan note: what the existing Execution screens show about a run's own plan (`05` §2.2, §8).
 // Every change is behind RUN_PLAN_UI_ENABLED; each block also checks the screen with the flag off.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import { ref } from 'vue'
 import { createMemoryHistory } from 'vue-router'
 
@@ -25,10 +26,12 @@ import { plansApi } from '@/api/plans'
 import ExerciseTraceTable from '@/components/execution/ExerciseTraceTable.vue'
 import LoadPerSetStrip from '@/components/execution/LoadPerSetStrip.vue'
 import LoadsChart from '@/components/execution/LoadsChart.vue'
+import PrescriptionEditor from '@/components/execution/PrescriptionEditor.vue'
 import RunManagerDialog from '@/components/execution/RunManagerDialog.vue'
 import { executionContextKey, type ExecutionContext } from '@/features/execution/context'
 import { exerciseSegments } from '@/features/execution/segments'
 import { createAppRouter } from '@/router'
+import { useExecutionDraftsStore } from '@/stores/executionDrafts'
 import ExecutionLayout from '@/views/execution/ExecutionLayout.vue'
 import ExecutionLoadsView from '@/views/execution/ExecutionLoadsView.vue'
 import ExecutionOverviewView from '@/views/execution/ExecutionOverviewView.vue'
@@ -537,5 +540,43 @@ describe('un-cancelling a session of a removed workout (T-FE-EX-06)', () => {
   it('shows the server message with the flag off', async () => {
     flag.on = false
     expect(await restore(removed())).toBe(serverMessage)
+  })
+})
+
+describe('where the prescribed sets come from (prescription editor)', () => {
+  const source = 'Set count, rep range and RIR come from plan revision r3.'
+
+  function planNote(durationDays: number) {
+    const next: NonNullable<ExerciseTraceResponse['next']> = {
+      state: 'editable', blocked_reason: null,
+      target: { session_id: 7, workout_trace_id: 2, scheduled_date: '2026-11-24', microcycle: { ordinal: 5, starts_on: '2026-11-23', ends_on: '2026-11-29', classification: 'normal', plan_revision_no: 3 }, session_status: 'scheduled' },
+      basis: null, plan_sets: [{ ordinal: 0, role: 'working', rep_min: 5, rep_max: 7, target_rir: 1 }], plan_comment: null,
+      defaults: { from_previous_prescription: [null], from_previous_performance: [null], from_seed_run: null },
+      prescription: null, suggestion: null,
+    }
+    const trace = {
+      trace: { exercise_trace_id: 41, display_name: 'Bench Press', workout_trace: { workout_trace_id: 2, workout_name: 'Push A' }, current_plan: { plan_revision_no: 3, load_step_kg: null } },
+      exposures: [], next,
+    } as unknown as ExerciseTraceResponse
+    const wrapper = mount(PrescriptionEditor, {
+      props: { trace, draft: useExecutionDraftsStore().initialize(41, next), saving: false, errorCode: null },
+      global: { provide: { [executionContextKey as symbol]: context(runOverview({ microcycle_duration_days: durationDays })) } },
+    })
+    return wrapper.get('.editor-plan-owned').text()
+  }
+
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('points to the run plan for future microcycles', () => {
+    expect(planNote(8)).toBe(`${source} To change them for future microcycles, edit the run plan and apply the changes.`)
+  })
+
+  it('says weeks for a seven-day run', () => {
+    expect(planNote(7)).toBe(`${source} To change them for future weeks, edit the run plan and apply the changes.`)
+  })
+
+  it.each([7, 8])('shows only the first sentence with the flag off (%i days)', (durationDays) => {
+    flag.on = false
+    expect(planNote(durationDays)).toBe(source)
   })
 })

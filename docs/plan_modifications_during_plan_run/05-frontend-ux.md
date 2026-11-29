@@ -263,6 +263,7 @@ Save as a new plan in My Plans
 | Overview / Timeline | Microcycle revision tick already exists (`revision_changed_here`, `r{plan_revision_no}`); label the `plan_revision_changed` event "Run plan modified" and link it to the Run Plan tab. When un-cancelling a session returns 409 `session_workout_removed`, show `execution.runPlan.cannotUncancel` inline. |
 | `LoadsChart.vue` / `LoadPerSetStrip.vue` | Break the line where `point.exercise_id` changes; tooltip shows the exercise name; legend shows the latest exercise. |
 | `ExerciseTraceTable.vue`, `WorkoutTraceView.vue`, `AnalysisQueue.vue` | Chip "Removed from plan" when `retired`; retired exercises sorted after active ones; retired workouts absent from the queue. |
+| `PrescriptionEditor.vue` | The note under the sets shows `execution.editor.planSource` ("Set count, rep range and RIR come from plan revision r{revision}.") always, followed by `planOwned` / `planOwnedWeek` ("To change them for future microcycles/weeks, edit the run plan and apply the changes.") only when the flag is on (T4.6). |
 
 ---
 
@@ -279,7 +280,8 @@ the tab dot and the run bar. Editor state stays in `usePlanDraft` (unchanged).
 All new strings go to the 11 locales (`en, pl, fr, es, de, it, nl, sv, pt-BR, uk, tr`) in
 `src/i18n/locales/<locale>/execution.ts` (`execution.runPlan.*`, `execution.tabs.runPlan`,
 `execution.newRun.copyNotice`, `execution.run.runPlanFrom`, `execution.run.sourceDeleted`) and
-`plans.ts` (`plans.runContext.*`). English source keys:
+`plans.ts` (`plans.runContext.*`). Plural messages have three forms (`one | few | many`) in `pl` and
+`uk`, selected by `pluralRules` in `src/i18n/index.ts` (T4.6). English source keys:
 
 ```ts
 // execution.ts

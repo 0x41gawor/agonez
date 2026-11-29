@@ -1,5 +1,5 @@
 import { nextTick } from 'vue'
-import { createI18n } from 'vue-i18n'
+import { createI18n, type PluralizationRule } from 'vue-i18n'
 
 export const SUPPORTED_LOCALES = [
   'en',
@@ -56,11 +56,26 @@ function mergeLocaleFallback(
   return merged
 }
 
+/**
+ * Polish and Ukrainian plural messages have three forms, `one | few | many`. A message with another
+ * number of forms (the English fallback) keeps vue-i18n's default rule.
+ */
+function threeFormPluralRule(locale: 'pl' | 'uk'): PluralizationRule {
+  const categories = new Intl.PluralRules(locale)
+  return (choice, choicesLength, defaultRule) => {
+    if (choicesLength !== 3) return defaultRule!(choice, choicesLength)
+    const category = categories.select(choice)
+    if (category === 'one') return 0
+    return category === 'few' ? 1 : 2
+  }
+}
+
 export const i18n = createI18n({
   legacy: false,
   locale: DEFAULT_LOCALE,
   fallbackLocale: DEFAULT_LOCALE,
   messages: {},
+  pluralRules: { pl: threeFormPluralRule('pl'), uk: threeFormPluralRule('uk') },
   missingWarn: import.meta.env.DEV,
   fallbackWarn: import.meta.env.DEV,
 })
