@@ -4,7 +4,7 @@ The **single source of truth for progress**. Every agent reads this file first a
 last step of its task. Humans pick the next task from "Next up" and paste the matching prompt from
 [AGENT_PROMPTS.md](AGENT_PROMPTS.md).
 
-Last updated: 2026-11-29 — T3.4 (#10) in review on `impl/T3.4-apply-route`: prescription rebase/discard, the Apply route (`POST …/run-plan/apply`), id-ordered locking of the date transitions. No migration. Full `pytest -m integration` 191 passed, 1 skipped (T1.1 rollback test) in 217 s; golden against the pre-T3.4 baseline passes. Next after the review: #11 UI hidden (T4.x).
+Last updated: 2026-11-29 — #10 T3.4 merged (`b0c49ad`): prescription rebase/discard, dry run (invariant 8), the Apply route `POST …/run-plan/apply` (live, no client yet), id-ordered locking of the date transitions. Backend of the feature complete. Not deployed yet (no migration). Next: #11 UI hidden, starting with T4.1; fix the two pre-existing 500s (follow-ups) before #12.
 
 ---
 
@@ -17,7 +17,7 @@ Last updated: 2026-11-29 — T3.4 (#10) in review on `impl/T3.4-apply-route`: pr
 | 3 | ~~T3.1~~ (#7) | — | Merged `2ac8650` 2026-11-28 ([handoff/T3.1.md](handoff/T3.1.md)); no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `b024385`. |
 | 4 | ~~T3.5 ∥ T3.2~~ (#8) | — | Merged 2026-11-28: T3.2 `5b2f58e`, T3.5 `431c078` ([handoff/T3.2.md](handoff/T3.2.md), [handoff/T3.5.md](handoff/T3.5.md)); no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `473dbf5`. |
 | 5 | ~~T3.3~~ (#9) Apply | — | Merged `7615141` 2026-11-29 ([handoff/T3.3.md](handoff/T3.3.md)); no migration, no Apply route yet. Deploy: push + `redeploy.sh`; rollback = redeploy `2a5a9ef`. |
-| 6 | **T3.4** (#10) rebase, impact, route | — | **In review** on `impl/T3.4-apply-route` ([handoff/T3.4.md](handoff/T3.4.md)); no migration. The route goes live with this merge (no client calls it while the UI is hidden). Mandatory review. Deploy: push + `redeploy.sh`; rollback = redeploy `bc0645b`. |
+| 6 | ~~T3.4~~ (#10) rebase, impact, route | — | Merged `b0c49ad` 2026-11-29 ([handoff/T3.4.md](handoff/T3.4.md)); no migration; the Apply route is live (no client calls it). Deploy: push + `redeploy.sh`; rollback = redeploy `bc0645b`. |
 | 7 | **#11 UI hidden** (T4.1 … T4.5, T5.2, T4.6) | Phase 4 tasks per `06` lanes (T4.2 ∥ T4.3 ∥ T4.4 after T4.1) | Starts with T4.1 (API client, types, routes, `RUN_PLAN_UI_ENABLED = false`) against contract `04`; may be developed now, merges after #10. T4.4 reads handoff/T3.4.md "For the next tasks". |
 
 Update this table whenever a task finishes.
@@ -31,6 +31,8 @@ Update this table whenever a task finishes.
 | Workout-trace `top_load_series` / `delta_pct_first_to_latest` span a replaced exercise | Before the UI is enabled (T4.5 or its own task; needs a decision) | Outside `02` §3.5; handoff/T3.5.md "Known gaps" |
 | Desktop PWA save with `load_kg: null` answers 500 (`IndeterminateDatatype` at `CASE WHEN %s IS NULL`, `execution/repository.py:1296`) | Soon; independent of the feature | Pre-existing; found by T3.4 (handoff/T3.4.md "Known gaps"). Cast the parameter. |
 | Fix `live_mobile_execution_api_scenarios.py` (read-ahead marks sessions missed; `snapshot["exercises"]` → `["performance"]["exercises"]`; needs saved prescriptions) | Before the next use of the script (T6.1, §8 regression) | Patch in `handoff/T6.2-scripts/live_mobile_t62.diff` |
+| PWA prescription save for a retired exercise of a session bound to an older revision is not refused | Before #12 (UI enabled) | handoff/T3.1.md and T3.4.md "Known gaps": after a real Apply only sessions of removed workouts stay on older revisions. Decide: refuse (409/422) or accept. |
+| A workout comment on a `scheduled` session of a removed workout is deleted with the session and not reported | T4.4 (Apply dialog) or a contract change | handoff/T3.4.md "Known gaps": `04` §1.3 has no report shape for it; at least warn in the dialog, or add an impact field. |
 
 ---
 
@@ -51,7 +53,7 @@ deploys with `./redeploy.sh` from `/home/agonez`; agents never deploy.
 | 7 | T3.1 | review (mandatory) + T2.3 re-run | B | ✓ `2ac8650` 2026-11-28 |
 | 8 | T3.5, T3.2 | review | C | ✓ `431c078` 2026-11-28 |
 | 9 | T3.3 | review (mandatory) | C | ✓ `7615141` 2026-11-29 |
-| 10 | T3.4 | review (mandatory) | C | |
+| 10 | T3.4 | review (mandatory) | C | ✓ `b0c49ad` 2026-11-29 |
 | — | T5.1 (any time after #5) | review | C | |
 | 11 | T4.1 … T4.5, T5.2, T4.6 (UI hidden: `RUN_PLAN_UI_ENABLED = false`) | review | D | |
 | 12 | Enable the UI (`RUN_PLAN_UI_ENABLED = true`) | **T6.1** + **RD-01** | D | |
@@ -74,9 +76,9 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | T3.1 | Identity and binding refactor (+ run header fields) | T2.1 + T2.3 merged | done | `impl/T3.1-identity-binding` (deleted) | `32a4528`, merged `2ac8650` | 2026-11-28 |
 | T3.2 | Run-plan state, revision read, discard | T3.1 merged | done | `impl/T3.2-run-plan-state` (deleted) | `56dcabd`, merged `5b2f58e` | 2026-11-28 |
 | T3.3 | Apply: sessions, tracks, validation, concurrency | T3.1, T3.2 | done | `impl/T3.3-apply` (deleted) | `7615141` | 2026-11-29 |
-| T3.4 | Prescription rebase, impact, dry run | T3.3 | review | `impl/T3.4-apply-route` | the commit adding handoff/T3.4.md | 2026-11-29 |
+| T3.4 | Prescription rebase, impact, dry run | T3.3 | done | `impl/T3.4-apply-route` (deleted) | `b0c49ad` | 2026-11-29 |
 | T3.5 | Exercise-identity analytics fixes | T3.1 | done | `impl/T3.5-exercise-identity` (deleted) | `b04c765`, merged as `0d06c5d` | 2026-11-28 |
-| T4.1 | Frontend API client, types, routes, stubs, UI flag | contract `04` | todo | | | |
+| T4.1 | Frontend API client, types, routes, stubs, UI flag | contract `04` | ready | | | |
 | T4.2 | Run Plan tab | T4.1 | todo | | | |
 | T4.3 | PlanCreator run context | T4.1 | todo | | | |
 | T4.4 | Apply dialog | T4.1 | todo | | | |
@@ -239,14 +241,11 @@ writes it down here or in the design, in the same commit:
     `/home/agonez/be/src`. Lint: `/home/agonez/be/.venv/bin/ruff check .`, types:
     `/home/agonez/be/.venv/bin/mypy src`.
   - Frontend in a worktree: run `npm ci` in `<worktree>/web-fe` first (`node_modules` is not shared).
-- Baseline suites (2026-11-29, after #9 = T3.3, dump `agonez_db_backup_2026-11-28.sql`): backend
-  223 passed, 169 skipped (the integration tests, without the URL); `pytest -m integration` 168 passed,
+- Baseline suites (2026-11-29, after #10 = T3.4, dump `agonez_db_backup_2026-11-28.sql`): backend
+  226 passed, 192 skipped (the integration tests, without the URL); `pytest -m integration` 191 passed,
   1 skipped (T1.1's rollback test: the newest dump already records 0018), no xfails, about 3.5 min.
   Golden against a saved baseline (handoff/T2.3.md, T3.1.md, T3.5.md): 2 passed. Web 166 passed.
   `ruff` and `mypy src` are green.
-- Branch `impl/T3.4-apply-route` (2026-11-29, on `bc0645b`): backend 226 passed, 192 skipped;
-  `pytest -m integration` 191 passed, 1 skipped (T1.1 rollback test) in 217 s (golden against the pre-T3.4 baseline included);
-  `ruff`, `mypy src` green.
 - Pre-existing defects found by T6.2 (outside this feature, no task in this plan): run overview
   answers 500 after a mobile-added exercise (`service.py:1596`, null `exercise_trace_id`; 0 such rows
   in production on 2026-11-28); `live_mobile_execution_api_scenarios.py` is out of date (patch in
