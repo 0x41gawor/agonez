@@ -988,7 +988,16 @@ class ExecutionService:
         track: Row,
         target: Row | None,
     ) -> dict[str, Any]:
+        structure, _ = self._track_structure(bundle, track)
         last = self._latest_performance(bundle, track["id"])
+        # The loads of a replaced exercise are not shown under the current one's name (D9).
+        if (
+            last is not None
+            and structure is not None
+            and bundle.prescription_of(last)["prescribed_exercise_id"]
+            != structure["variant"]["exercise_id"]
+        ):
+            last = None
         performed_sets = self._performed_sets(bundle, last["id"]) if last else []
         target_saved = bool(
             target
@@ -2191,7 +2200,6 @@ class ExecutionService:
             if (not workout_track_ids or item["workout_unit_track_id"] in workout_track_ids)
             and (not exercise_track_ids or item["id"] in exercise_track_ids)
         ]
-        prescriptions = {item["id"]: item for item in bundle.exercise_prescriptions}
         series_output: list[dict[str, Any]] = []
         for track in tracks:
             performances = [
@@ -2226,7 +2234,7 @@ class ExecutionService:
                         )
                 # The point belongs to the prescribed exercise: a substitution (value
                 # None) does not start another segment.
-                prescription = prescriptions[performance["prescribed_exercise_unit_id"]]
+                prescription = bundle.prescription_of(performance)
                 raw_points.append(
                     {
                         "exercise_id": prescription["prescribed_exercise_id"],

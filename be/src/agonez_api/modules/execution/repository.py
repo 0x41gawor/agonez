@@ -118,6 +118,19 @@ class RunBundle:
         )
         return None if variant is None else (workout_unit, slot, variant)
 
+    def prescription_of(self, exercise_performance: Row) -> Row:
+        """The prescription the exercise performance was done against.
+
+        A performance belongs to its ``prescribed_exercise_id`` (D9), also after a
+        substitution. The one rule of the load series' segments and of the analysis
+        queue's last summary.
+        """
+        return next(
+            item
+            for item in self.exercise_prescriptions
+            if item["id"] == exercise_performance["prescribed_exercise_unit_id"]
+        )
+
     def is_retired(self, exercise_track: Row) -> bool:
         """Whether the run's current revision no longer holds the exercise track.
 

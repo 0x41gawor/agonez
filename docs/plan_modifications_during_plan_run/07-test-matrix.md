@@ -91,6 +91,7 @@ Common assertion helper: `snapshot_tables()` (T0.1) hashes ordered rows of the n
 | T-INT-AN-05 | Attendance | Past `attendance` numbers identical before/after Apply. |
 | T-INT-AN-06 | Substituted points | Load-series values for Atlas substitutions still `null` (no regression). |
 | T-INT-AN-07 | Timeline date shared by a retained cancellation and another session | `days[].session` is the non-cancelled session. |
+| T-INT-AN-08 | Analysis queue after a replacement | The row has the new name and `last_summary: null`, other rows keep theirs; after the new exercise is performed, its own summary (a substitution of it included). |
 | T-INT-PR-01 | **Save Run Plan to My Plans** (applied revision) | New plan `scope='library'`, listed in `/api/plans`, fingerprint equals the revision (ignoring progression ids), progression ids fresh, image copied, `source_plan_id` = run plan. |
 | T-INT-PR-02 | Promote working copy | Same with the draft as source. |
 | T-INT-PR-03 | **Create another run from the promoted plan** | Succeeds; the new run's run plan is independent of both the promoted plan and the original run (modify + apply each; no cross effects). |
@@ -255,7 +256,7 @@ Before enabling the UI (step #12 in `06`):
 | 2 | Run-to-run isolation | T-INT-RUN-06, T-MIG-05, E2E-05 |
 | 3 | Structural modifications | T-INT-AP-04…10, T-INT-ID-01…03 |
 | 4 | Adding/removing sets | T-INT-AP-02, T-INT-AP-03, T-INT-RX-04 |
-| 5 | Exercise replacement | T-INT-AP-04, T-INT-RX-03, T-INT-AN-01/02, T-UNIT-DEF-01 |
+| 5 | Exercise replacement | T-INT-AP-04, T-INT-RX-03, T-INT-AN-01/02/08, T-UNIT-DEF-01 |
 | 6 | Completed workout preservation | T-INT-RX-10, T-INT-AP-01, E2E-02 |
 | 7 | In-progress session protection | T-CONC-03, T-INT-AP-01 (in-progress fixture), matrix row tests in T-INT-AP-11 |
 | 8 | Existing future prescriptions | T-INT-RX-01…08 |

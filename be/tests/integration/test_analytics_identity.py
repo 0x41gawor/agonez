@@ -1,9 +1,10 @@
 """Exercise identity in defaults and analytics (T3.5; ``02`` §3.5, ``03`` §10).
 
-T-INT-AN-01…07 of ``07``. Load defaults and load-series deltas never cross core exercise
-identity (D9); transitions, plan sets and the timeline follow each session's bound revision.
-``apply_working_copy`` of ``test_identity`` runs the real Apply (T3.3), which also moves
-later microcycles to the new revision and writes the change event.
+T-INT-AN-01…08 of ``07``. Load defaults, load-series deltas and the analysis queue's last
+summary never cross core exercise identity (D9); transitions, plan sets and the timeline
+follow each session's bound revision. ``apply_working_copy`` of ``test_identity`` runs the
+real Apply (T3.3), which also moves later microcycles to the new revision and writes the
+change event.
 """
 
 from datetime import timedelta
@@ -143,6 +144,28 @@ def summary(series: dict[str, Any]) -> tuple[Any, ...]:
         series["first_value"],
         series["latest_value"],
         series["delta_pct"],
+    )
+
+
+async def queue_rows(client: httpx.AsyncClient, run_id: int) -> dict[int, dict[str, Any]]:
+    """The analysis queue's exercise rows by exercise track."""
+    body = expect(await client.get(f"{RUNS}/{run_id}/analysis/queue"))
+    return {
+        item["exercise_trace_id"]: item
+        for queued in body["workouts"]
+        for item in queued["exercises"]
+    }
+
+
+def last_of(row: dict[str, Any]) -> tuple[Any, ...] | None:
+    last = row["last_summary"]
+    if last is None:
+        return None
+    return (
+        last["microcycle_ordinal"],
+        last["execution_mode"],
+        last["top_load_kg"],
+        len(last["reps"]),
     )
 
 
@@ -513,3 +536,57 @@ async def test_int_an_07_a_retained_cancellation_does_not_hide_the_other_session
         if day["date"] == first[cancelled]["scheduled_date"].isoformat()
     )
     assert (shared["session_id"], shared["status"]) == (first[kept]["id"], "scheduled")
+
+
+async def test_int_an_08_the_queue_shows_no_summary_of_a_replaced_exercise(
+    client: httpx.AsyncClient,
+    db: AsyncConnection,
+    run_plan_service: RunPlanService,
+    clock: FrozenClock,
+    run: CreatedRun,
+    slugs: list[str],
+) -> None:
+    a, _, _, e = await exercise_ids(db, slugs)
+    names = {
+        row["id"]: row["name"]
+        for row in await all_rows(
+            db, "SELECT id, name FROM core.exercises WHERE id IN (%s, %s)", a, e
+        )
+    }
+    replaced, kept, _ = (await exercise_tracks(db, run.run_id))[:3]
+    push = await sessions(db, run.run_id, "Push")
+    first, second, third = (item["microcycle_ordinal"] for item in push[:3])
+    await save_loads(client, run.run_id, replaced, 40.0)
+    await save_loads(client, run.run_id, kept, 30.0)
+    await perform(client, clock, push[0])
+    before = await queue_rows(client, run.run_id)
+    assert before[replaced]["name"] == names[a]
+    assert last_of(before[replaced]) == (first, "as_prescribed", 40.0, 3)
+    assert last_of(before[kept]) == (first, "as_prescribed", 30.0, 2)
+
+    # The working copy alone changes nothing: the row still names the old exercise.
+    await edit_working_copy(client, run, replace_exercise("Push", 0, slugs[3]))
+    assert await queue_rows(client, run.run_id) == before
+    await apply_working_copy(run_plan_service, run)
+
+    after = await queue_rows(client, run.run_id)
+    assert after[replaced]["name"] == names[e]
+    assert after[replaced]["last_summary"] is None
+    assert after[kept]["last_summary"] == before[kept]["last_summary"]
+
+    # The new exercise's own summary appears with its first exposure.
+    await save_loads(client, run.run_id, replaced, 20.0)
+    await perform(client, clock, push[1])
+    following = await queue_rows(client, run.run_id)
+    assert following[replaced]["name"] == names[e]
+    assert last_of(following[replaced]) == (second, "as_prescribed", 20.0, 3)
+
+    # A substitution stays with its prescribed exercise, even if the substitute is the old one.
+    await perform(client, clock, push[2], substitutes={0: a})
+    substituted = (await queue_rows(client, run.run_id))[replaced]
+    assert substituted["name"] == names[e]
+    assert substituted["last_summary"] is not None
+    assert (
+        substituted["last_summary"]["microcycle_ordinal"],
+        substituted["last_summary"]["execution_mode"],
+    ) == (third, "substituted")
