@@ -15,7 +15,7 @@ import router, { appRoutes, createAppRouter } from '@/router'
 import ExecutionLayout from '@/views/execution/ExecutionLayout.vue'
 import PlanCreatorView from '@/views/PlanCreatorView.vue'
 import { exercise, muscle } from './fixtures/plans'
-import { runPlanDraftArtifact } from './fixtures/run-plan'
+import { runPlanDraftArtifact, runPlanState } from './fixtures/run-plan'
 
 vi.mock('@/api/plans', () => ({
   plansApi: { draft: vi.fn(), saveDraft: vi.fn(), analyzeDraft: vi.fn(), exportDraft: vi.fn(), progressionModels: vi.fn() },
@@ -159,14 +159,6 @@ describe('RUN_PLAN_UI_ENABLED (T-FE-FLAG-01)', () => {
       expect(onRouter.resolve('/execution/runs/14/plan/other').name).toBe('not-found')
     })
 
-    it('navigates to the editor stub without the Execution layout', async () => {
-      await onRouter.push('/execution/runs/14/plan/edit')
-      const wrapper = mount(Root, { global: { plugins: [onRouter] } })
-      await flushPromises()
-      expect(wrapper.find('[data-testid="run-plan-editor-stub"]').attributes('data-run-id')).toBe('14')
-      expect(wrapper.find('.execution-tabs').exists()).toBe(false)
-    })
-
     it('navigates to the Run plan tab stub inside the Execution layout', async () => {
       stubExecutionReads()
       await onRouter.push('/execution/runs/14/plan')
@@ -181,6 +173,35 @@ describe('RUN_PLAN_UI_ENABLED (T-FE-FLAG-01)', () => {
         .toEqual({ name: 'execution-run-plan-editor', params: { runId: '14' } })
       expect(runPlanEditorRedirect({ scope: 'library', plan_run_id: null }, true)).toBeNull()
       expect(runPlanEditorRedirect({ scope: 'run', plan_run_id: null }, true)).toBeNull()
+    })
+  })
+
+  describe('on: the run-plan editor (T4.3)', () => {
+    beforeEach(() => {
+      stubExecutionReads()
+      vi.spyOn(executionApi, 'runPlan').mockResolvedValue(runPlanState())
+      vi.mocked(plansApi.draft).mockResolvedValue(runPlanDraftArtifact())
+      vi.mocked(plansApi.progressionModels).mockResolvedValue({ items: [], total: 0 })
+      vi.mocked(atlasApi.exerciseCatalog).mockResolvedValue({ items: [exercise], total: 1 })
+      vi.mocked(atlasApi.muscles).mockResolvedValue({
+        items: [muscle], total: 1, page: 1, per_page: 100, facets: { body_part: {}, complex: {} },
+      })
+    })
+
+    it.each([
+      ['/execution/runs/14/plan/edit'],
+      ['/plans/41'],
+    ])('opens %s in PlanCreator in run context, without the Execution layout', async (path) => {
+      const onRouter = createAppRouter(createMemoryHistory(), true)
+      await onRouter.push(path)
+      const wrapper = mount(Root, { global: { plugins: [onRouter], stubs: { BodyViewer: true } } })
+      await flushPromises()
+      await flushPromises()
+      expect(onRouter.currentRoute.value.fullPath).toBe('/execution/runs/14/plan/edit')
+      expect(wrapper.findComponent(PlanCreatorView).props('runContext')?.runId).toBe(14)
+      expect(wrapper.find('[data-testid="run-plan-context"]').exists()).toBe(true)
+      expect(wrapper.find('.execution-tabs').exists()).toBe(false)
+      wrapper.unmount()
     })
   })
 })

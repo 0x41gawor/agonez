@@ -26,9 +26,12 @@ const props = withDefaults(defineProps<{
   progressionModels?: ProgressionModelCatalogItem[]
   issues: PlanValidationIssue[]
   planView?: 'editor' | 'glance'
+  /** A running plan keeps its microcycle length: no adding, duplicating or removing days. */
+  lockDayStructure?: boolean
 }>(), {
   progressionModels: () => [],
   planView: 'editor',
+  lockDayStructure: false,
 })
 const emit = defineEmits<{
   'update:planView': [view: 'editor' | 'glance']
@@ -97,6 +100,7 @@ defineExpose({ focusEditorTarget })
         <div>
           <span class="eyebrow">{{ $t('plans.editor.definition') }}</span>
           <h2>{{ $t('plans.editor.identity') }}</h2>
+          <p v-if="lockDayStructure" class="identity-immediate">{{ $t('plans.runContext.identityImmediate') }}</p>
         </div>
         <span class="mono revision-chip">{{ $t('plans.editor.revision', { revision: model.revision_no, version: model.lock_version }) }}</span>
       </div>
@@ -147,8 +151,12 @@ defineExpose({ focusEditorTarget })
           <span class="eyebrow">{{ $t('plans.editor.orderedMicrocycle') }}</span>
           <h2>{{ model.days.length ? $t('plans.editor.trainingDays', { count: model.days.length }) : $t('plans.editor.startStructure') }}</h2>
           <p>{{ $t('plans.editor.daysHelp') }}</p>
+          <p v-if="lockDayStructure" class="day-count-locked">{{ $t('plans.runContext.dayCountLocked', { count: model.days.length }) }}</p>
+          <div v-for="issue in issues.filter((item) => item.path === 'days')" :key="issue.message" class="field-error">
+            {{ issue.message }}
+          </div>
         </div>
-        <button class="button primary" type="button" @click="addDay">{{ $t('plans.editor.addDay') }}</button>
+        <button v-if="!lockDayStructure" class="button primary" type="button" @click="addDay">{{ $t('plans.editor.addDay') }}</button>
       </header>
 
       <div v-if="model.days.length" class="day-list">
@@ -165,6 +173,7 @@ defineExpose({ focusEditorTarget })
           :path="`days.${day.clientKey}`"
           :issues="issues"
           :open-target="openTarget"
+          :structure-locked="lockDayStructure"
           @duplicate="duplicateDay(model.days, index)"
           @move="moveOrdered(model.days, index, $event)"
           @remove="removeOrdered(model.days, index)"
@@ -174,7 +183,7 @@ defineExpose({ focusEditorTarget })
         <span class="empty-plan-mark mono">01</span>
         <h2>{{ $t('plans.editor.emptyDaysTitle') }}</h2>
         <p>{{ $t('plans.editor.emptyDaysMessage') }}</p>
-        <button class="button primary" type="button" @click="addDay">{{ $t('plans.editor.addTrainingDay') }}</button>
+        <button v-if="!lockDayStructure" class="button primary" type="button" @click="addDay">{{ $t('plans.editor.addTrainingDay') }}</button>
       </div>
     </section>
     <PlanGlance

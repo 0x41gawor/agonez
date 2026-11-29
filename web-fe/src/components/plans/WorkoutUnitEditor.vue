@@ -52,6 +52,10 @@ defineExpose({ addSlot })
       </button>
     </header>
 
+    <p v-if="issues.some((issue) => issue.path === path)" class="field-error">
+      {{ issues.find((issue) => issue.path === path)?.message }}
+    </p>
+
     <div class="form-grid two-columns">
       <label class="field">
         <span class="field-label">{{ $t('plans.workout.name') }}</span>

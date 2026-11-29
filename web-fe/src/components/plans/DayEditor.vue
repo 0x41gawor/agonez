@@ -27,10 +27,13 @@ const props = withDefaults(defineProps<{
   path: string
   issues: PlanValidationIssue[]
   openTarget?: GlanceEditorTarget | null
+  /** Days can be reordered and switched to rest, but not duplicated or removed. */
+  structureLocked?: boolean
 }>(), {
   progressionModels: () => [],
   exerciseUnits: () => [],
   openTarget: null,
+  structureLocked: false,
 })
 defineEmits<{
   move: [direction: -1 | 1]
@@ -91,10 +94,10 @@ function handleShortcut(event: KeyboardEvent): void {
         <span aria-hidden="true">{{ expanded ? '−' : '+' }}</span>
       </button>
       <div class="ordered-actions">
-        <button type="button" :title="$t('plans.day.duplicate')" :aria-label="$t('plans.day.duplicate')" @click="$emit('duplicate')">⧉</button>
+        <button v-if="!structureLocked" type="button" :title="$t('plans.day.duplicate')" :aria-label="$t('plans.day.duplicate')" @click="$emit('duplicate')">⧉</button>
         <button type="button" :disabled="index === 0" :title="$t('plans.day.moveUp')" @click="$emit('move', -1)">↑</button>
         <button type="button" :disabled="index === count - 1" :title="$t('plans.day.moveDown')" @click="$emit('move', 1)">↓</button>
-        <button class="danger-action" type="button" :title="$t('plans.day.remove')" @click="$emit('remove')">×</button>
+        <button v-if="!structureLocked" class="danger-action" type="button" :title="$t('plans.day.remove')" @click="$emit('remove')">×</button>
       </div>
     </header>
 

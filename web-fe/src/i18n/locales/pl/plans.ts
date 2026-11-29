@@ -1,5 +1,23 @@
 export default {
   plans: {
+    runContext: {
+      eyebrow: 'Run plan · {run}',
+      back: 'Run plan',
+      loadError: 'The run plan could not be loaded',
+      saveDraft: 'Save draft',
+      apply: 'Apply to run…',
+      notApplied: 'Saved · not applied',
+      revisions: 'r{current} applied · draft r{draft}',
+      ownership: "You are editing this run's own plan. Changes to days, workouts, exercises and sets reach the run only when you apply them; the name, description, colour and cover update as soon as you save. {source} in My Plans is not affected.",
+      ownershipNoSource: "You are editing this run's own plan. Changes to days, workouts, exercises and sets reach the run only when you apply them; the name, description, colour and cover update as soon as you save. The plan it was copied from has been deleted.",
+      endedOwnership: 'This run has ended. Changes here are only useful for Save as new plan.',
+      identityImmediate: 'Updates immediately — no Apply needed.',
+      dayCountLocked: 'A running plan keeps its {count}-day microcycle. You can reorder days, turn rest days into training days and back, and edit everything inside a day.',
+      applied: 'Applied as revision r{revision}.',
+      appliedSessions: 'Applied as revision r{revision}. {count} upcoming session now follows it. | Applied as revision r{revision}. {count} upcoming sessions now follow it.',
+      viewRunPlan: 'View run plan',
+      refreshFailed: "The run's plan state could not be refreshed: {message}",
+    },
     accents: { amber: 'Bursztyn', clay: 'Glina', rust: 'Rdza', olive: 'Oliwka', sage: 'Szałwia', teal: 'Morski', ocean: 'Ocean', indigo: 'Indygo', violet: 'Fiolet', plum: 'Śliwka', rose: 'Róż', slate: 'Łupek' },
     title: 'Moje plany',
     creator: 'Kreator planu',

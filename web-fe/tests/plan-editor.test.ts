@@ -95,6 +95,19 @@ describe('PlanEditor', () => {
     expect(editor.days[0]?.ordinal).toBe(0)
   })
 
+  it('keeps every day control in the library, where the day structure is not locked', () => {
+    const editor = toPlanEditorState(planArtifact())
+    const wrapper = mount(PlanEditor, {
+      props: { modelValue: editor, exercises: [exercise], muscles: [muscle], issues: [] },
+    })
+
+    expect(wrapper.findAll('button').map((button) => button.text())).toContain('+ Add training day')
+    expect(wrapper.findAll('.day-header .ordered-actions button').map((button) => button.text()))
+      .toEqual(['⧉', '↑', '↓', '×'])
+    expect(wrapper.find('.day-count-locked').exists()).toBe(false)
+    expect(wrapper.find('.identity-immediate').exists()).toBe(false)
+  })
+
   it('deep-copies a day with fresh nested identities and an independent name', async () => {
     const editor = toPlanEditorState(planArtifact())
     const source = editor.days[0]!

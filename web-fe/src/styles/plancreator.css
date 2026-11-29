@@ -53,6 +53,7 @@
 
 .plans-index-header p,
 .days-heading p,
+.identity-immediate,
 .fallback-heading p,
 .rest-day-state p,
 .workout-empty p,
@@ -297,6 +298,10 @@
 
 .save-state.conflict .status-dot {
   background: var(--rec);
+}
+
+.save-state.unapplied .status-dot {
+  background: var(--accent);
 }
 
 .save-button {
@@ -2318,6 +2323,16 @@
 
   .save-button {
     min-width: 96px;
+  }
+
+  /* The run editor has one button more than the library editor. */
+  .run-context .plan-creator-toolbar.page-wrap,
+  .run-context .save-cluster {
+    flex-wrap: wrap;
+  }
+
+  .run-context .save-cluster {
+    gap: 8px;
   }
 
   .plan-tabs {
