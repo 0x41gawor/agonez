@@ -1,6 +1,7 @@
-// T-FE-FLAG-01: with RUN_PLAN_UI_ENABLED = false the app behaves exactly as before the run-plan
-// feature (no run-plan routes, no Run plan tab, no `/plans/:id` redirect); with `true` the routes
-// are registered and reachable. T4.2 (tab) and T4.3 (redirect) extend the `true` half.
+// T-FE-FLAG-01: the flag ships on since #12. With RUN_PLAN_UI_ENABLED = false (the kill switch,
+// passed explicitly here) the app behaves exactly as before the run-plan feature (no run-plan
+// routes, no Run plan tab, no `/plans/:id` redirect); with `true` the routes are registered and
+// reachable. T4.2 (tab) and T4.3 (redirect) extend the `true` half.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent } from 'vue'
@@ -62,25 +63,28 @@ describe('RUN_PLAN_UI_ENABLED (T-FE-FLAG-01)', () => {
   beforeEach(() => { vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined) })
   afterEach(() => vi.restoreAllMocks())
 
-  it('ships switched off', () => {
-    expect(RUN_PLAN_UI_ENABLED).toBe(false)
+  it('ships switched on (#12): the app router has the run-plan routes', () => {
+    expect(RUN_PLAN_UI_ENABLED).toBe(true)
+    for (const name of runPlanRouteNames) expect(routeNames().has(name)).toBe(true)
+    expect(appRoutes().map((route) => route.path)).toEqual(appRoutes(true).map((route) => route.path))
   })
 
   describe('off: the app as before', () => {
     it('registers no run-plan route and keeps every Execution route', () => {
-      const names = routeNames()
+      const names = routeNames(createAppRouter(createMemoryHistory(), false).getRoutes())
       for (const name of runPlanRouteNames) expect(names.has(name)).toBe(false)
       for (const name of executionRouteNames) expect(names.has(name)).toBe(true)
-      expect(routeNames(createAppRouter(createMemoryHistory(), false).getRoutes())).toEqual(names)
-      expect(appRoutes(false).map((route) => route.path)).toEqual(appRoutes().map((route) => route.path))
+      const withoutRunPlan = [...routeNames()].filter((name) => !runPlanRouteNames.includes(name as string))
+      expect(new Set(withoutRunPlan)).toEqual(names)
     })
 
     it('resolves the run-plan URLs to Not found and leaves the other run URLs alone', () => {
-      expect(router.resolve('/execution/runs/14/plan').name).toBe('not-found')
-      expect(router.resolve('/execution/runs/14/plan/edit').name).toBe('not-found')
-      expect(router.resolve('/execution/runs/14').name).toBe('execution-overview')
-      expect(router.resolve('/execution/runs/14/loads').name).toBe('execution-loads')
-      expect(router.resolve('/plans/41').name).toBe('plan-editor')
+      const offRouter = createAppRouter(createMemoryHistory(), false)
+      expect(offRouter.resolve('/execution/runs/14/plan').name).toBe('not-found')
+      expect(offRouter.resolve('/execution/runs/14/plan/edit').name).toBe('not-found')
+      expect(offRouter.resolve('/execution/runs/14').name).toBe('execution-overview')
+      expect(offRouter.resolve('/execution/runs/14/loads').name).toBe('execution-loads')
+      expect(offRouter.resolve('/plans/41').name).toBe('plan-editor')
     })
 
     it('renders the four Execution tabs and no Run plan tab', async () => {
@@ -88,7 +92,7 @@ describe('RUN_PLAN_UI_ENABLED (T-FE-FLAG-01)', () => {
       const offRouter = createAppRouter(createMemoryHistory(), false)
       await offRouter.push('/execution/runs/14')
       const wrapper = mount(ExecutionLayout, {
-        props: { runId: '14' },
+        props: { runId: '14', runPlanUi: false },
         global: { plugins: [offRouter], stubs: { RouterView: true } },
       })
       await flushPromises()
@@ -120,8 +124,8 @@ describe('RUN_PLAN_UI_ENABLED (T-FE-FLAG-01)', () => {
     })
 
     it('sends no plan to the run-plan editor', () => {
-      expect(runPlanEditorRedirect({ scope: 'run', plan_run_id: 14 })).toBeNull()
       expect(runPlanEditorRedirect({ scope: 'run', plan_run_id: 14 }, false)).toBeNull()
+      expect(runPlanEditorRedirect({ scope: 'library', plan_run_id: null }, false)).toBeNull()
     })
   })
 
@@ -192,6 +196,8 @@ describe('RUN_PLAN_UI_ENABLED (T-FE-FLAG-01)', () => {
 
     it('sends run plans, and only run plans, to the run-plan editor', () => {
       expect(runPlanEditorRedirect({ scope: 'run', plan_run_id: 14 }, true))
+        .toEqual({ name: 'execution-run-plan-editor', params: { runId: '14' } })
+      expect(runPlanEditorRedirect({ scope: 'run', plan_run_id: 14 }))
         .toEqual({ name: 'execution-run-plan-editor', params: { runId: '14' } })
       expect(runPlanEditorRedirect({ scope: 'library', plan_run_id: null }, true)).toBeNull()
       expect(runPlanEditorRedirect({ scope: 'run', plan_run_id: null }, true)).toBeNull()

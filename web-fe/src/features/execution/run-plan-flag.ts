@@ -7,9 +7,10 @@ import type { PlanDraftArtifact } from '@/api/plan-types'
  *
  * While `false` the app behaves exactly as before the feature: the run-plan routes are not
  * registered, the Execution layout renders no Run plan tab and `/plans/:id` does not redirect run
- * plans. It is flipped to `true` in a one-line commit once T6.1 and RD-01 pass (`06` step #12).
+ * plans. Switched on in `06` step #12 (2026-11-29); setting it back to `false` and redeploying the
+ * frontend is the kill switch (the backend needs no change).
  */
-export const RUN_PLAN_UI_ENABLED = false
+export const RUN_PLAN_UI_ENABLED = true
 
 /**
  * Where `/plans/:planId` sends a run plan's draft artifact, or `null` to stay in the library
