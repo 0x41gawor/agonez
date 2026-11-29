@@ -4,7 +4,7 @@ The **single source of truth for progress**. Every agent reads this file first a
 last step of its task. Humans pick the next task from "Next up" and paste the matching prompt from
 [AGENT_PROMPTS.md](AGENT_PROMPTS.md).
 
-Last updated: 2026-11-29 — T4.1 in review on `impl/T4.1-frontend-api`: typed run-plan client and fixtures, `RUN_PLAN_UI_ENABLED = false`, gated routes and stub views (frontend only, app unchanged while the flag is off). Next: T4.2 ∥ T4.3 ∥ T4.4 after T4.1 merges; fix the two pre-existing 500s (follow-ups) before #12. (Before: #10 T3.4 merged `b0c49ad`, backend complete, not deployed yet.)
+Last updated: 2026-11-29 — T4.1 merged (`8f6fc12`, first task of #11): typed run-plan client and fixtures, `RUN_PLAN_UI_ENABLED = false`, gated routes and stub views; app unchanged while the flag is off. Web 213 passed. Next: T4.2 ∥ T4.3 ∥ T4.4; the execution 500s fix is in development.
 
 ---
 
@@ -18,8 +18,8 @@ Last updated: 2026-11-29 — T4.1 in review on `impl/T4.1-frontend-api`: typed r
 | 4 | ~~T3.5 ∥ T3.2~~ (#8) | — | Merged 2026-11-28: T3.2 `5b2f58e`, T3.5 `431c078` ([handoff/T3.2.md](handoff/T3.2.md), [handoff/T3.5.md](handoff/T3.5.md)); no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `473dbf5`. |
 | 5 | ~~T3.3~~ (#9) Apply | — | Merged `7615141` 2026-11-29 ([handoff/T3.3.md](handoff/T3.3.md)); no migration, no Apply route yet. Deploy: push + `redeploy.sh`; rollback = redeploy `2a5a9ef`. |
 | 6 | ~~T3.4~~ (#10) rebase, impact, route | — | Merged `b0c49ad` 2026-11-29 ([handoff/T3.4.md](handoff/T3.4.md)); no migration; the Apply route is live (no client calls it). Deploy: push + `redeploy.sh`; rollback = redeploy `bc0645b`. |
-| 7 | **#11 UI hidden** (T4.1 … T4.5, T5.2, T4.6) | Phase 4 tasks per `06` lanes | T4.1 in **review** ([handoff/T4.1.md](handoff/T4.1.md)); frontend only, no deploy impact while the flag is off. |
-| 8 | **T4.2 ∥ T4.3 ∥ T4.4** | each other (no shared files) | Start after T4.1 merges; branch from `master`. Read handoff/T4.1.md "For the next tasks" (T4.2 adds the gated tab, T4.3 calls `runPlanEditorRedirect`, both extend `tests/run-plan-flag.test.ts`); T4.4 also reads handoff/T3.4.md. Fixtures: `web-fe/tests/fixtures/run-plan.ts`. |
+| 7 | **#11 UI hidden** (T4.1 … T4.5, T5.2, T4.6) | Phase 4 tasks per `06` lanes | T4.1 merged `8f6fc12` 2026-11-29 ([handoff/T4.1.md](handoff/T4.1.md)); each later #11 task merges when reviewed, flag stays `false`. |
+| 8 | **T4.2 ∥ T4.3 ∥ T4.4** | each other (no shared files) | Ready now (T4.1 merged); branch from `master`. Only shared file: `tests/run-plan-flag.test.ts` (T4.2 and T4.3 each add a flag-on block; the second to merge rebases). Read handoff/T4.1.md "For the next tasks" (T4.2 adds the gated tab, T4.3 calls `runPlanEditorRedirect`, both extend `tests/run-plan-flag.test.ts`); T4.4 also reads handoff/T3.4.md. Fixtures: `web-fe/tests/fixtures/run-plan.ts`. |
 
 Update this table whenever a task finishes.
 
@@ -79,10 +79,10 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | T3.3 | Apply: sessions, tracks, validation, concurrency | T3.1, T3.2 | done | `impl/T3.3-apply` (deleted) | `7615141` | 2026-11-29 |
 | T3.4 | Prescription rebase, impact, dry run | T3.3 | done | `impl/T3.4-apply-route` (deleted) | `b0c49ad` | 2026-11-29 |
 | T3.5 | Exercise-identity analytics fixes | T3.1 | done | `impl/T3.5-exercise-identity` (deleted) | `b04c765`, merged as `0d06c5d` | 2026-11-28 |
-| T4.1 | Frontend API client, types, routes, stubs, UI flag | contract `04` | review | `impl/T4.1-frontend-api` | see `git log impl/T4.1-frontend-api` (one commit on `d7120d9`) | 2026-11-29 |
-| T4.2 | Run Plan tab | T4.1 | todo | | | |
-| T4.3 | PlanCreator run context | T4.1 | todo | | | |
-| T4.4 | Apply dialog | T4.1 | todo | | | |
+| T4.1 | Frontend API client, types, routes, stubs, UI flag | contract `04` | done | `impl/T4.1-frontend-api` (deleted) | `8f6fc12` | 2026-11-29 |
+| T4.2 | Run Plan tab | T4.1 | ready | | | |
+| T4.3 | PlanCreator run context | T4.1 | ready | | | |
+| T4.4 | Apply dialog | T4.1 | ready | | | |
 | T4.5 | Peripheral Execution updates | T4.2, T3.5 | todo | | | |
 | T4.6 | Translations | T4.2–T4.5, T5.2 | todo | | | |
 | T5.1 | Promotion backend (duplicate with body) | T1.2, T2.2 merged | done | `impl/T5.1-promotion-duplicate` (deleted) | `feb3cfb`, merged `8400aac` | 2026-11-28 |
