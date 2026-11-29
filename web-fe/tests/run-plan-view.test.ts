@@ -8,14 +8,18 @@ import { createMemoryHistory, RouterView } from 'vue-router'
 import { atlasApi } from '@/api/atlas'
 import { ApiError } from '@/api/client'
 import { executionApi } from '@/api/execution'
-import type { PlanRunOverview, RunPlanState } from '@/api/execution-types'
+import type { PlanRunOverview, RunPlanApplyResult, RunPlanState } from '@/api/execution-types'
 import type { PlanRevisionArtifact } from '@/api/plan-types'
 import PlanGlance from '@/components/plans/glance/PlanGlance.vue'
 import { createAppRouter } from '@/router'
 import { exercise, muscle } from './fixtures/plans'
 import {
+  alreadyAppliedResult,
+  appliedRunPlanState,
+  applyResult,
   convertedRunPlanState,
   discardedRunPlanState,
+  dryRunApplyResult,
   endedRunPlanState,
   freshRunPlanState,
   planRevisionArtifact,
@@ -137,8 +141,8 @@ describe('Run plan tab', () => {
     expect(find(wrapper, 'run-plan-review').text()).toBe('Review & apply…')
     expect(find(wrapper, 'run-plan-discard').text()).toBe('Discard')
     expect(find(wrapper, 'run-plan-discard').attributes('disabled')).toBeUndefined()
-    // Their dialogs are not built yet (T4.4, T5.2).
-    expect(find(wrapper, 'run-plan-review').attributes('disabled')).toBeDefined()
+    expect(find(wrapper, 'run-plan-review').attributes('disabled')).toBeUndefined()
+    // The promotion dialog is not built yet (T5.2).
     expect(find(wrapper, 'run-plan-promote').attributes('disabled')).toBeDefined()
   })
 
@@ -356,6 +360,137 @@ describe('Run plan tab', () => {
       await clickDiscard(wrapper)
       expect(wrapper.find('.plan-inline-error').text()).toContain('The latest run plan could not be loaded.')
       expect(wrapper.find('.run-plan-head').exists()).toBe(true)
+    })
+  })
+
+  describe('Review & apply (T4.4 dialog)', () => {
+    async function click(wrapper: VueWrapper, id: string): Promise<void> {
+      await find(wrapper, id).trigger('click')
+      await flushPromises()
+    }
+
+    /** The tab with the dialog open on the dry run, whatever `after` answers next. */
+    async function openDialog(...after: Array<RunPlanApplyResult | Error>) {
+      const apply = vi.spyOn(executionApi, 'applyRunPlan').mockResolvedValueOnce(dryRunApplyResult())
+      for (const answer of after) {
+        if (answer instanceof Error) apply.mockRejectedValueOnce(answer)
+        else apply.mockResolvedValueOnce(answer)
+      }
+      const wrapper = await openTab()
+      await click(wrapper, 'run-plan-review')
+      return { wrapper, apply }
+    }
+
+    const dialog = (wrapper: VueWrapper) => wrapper.find('[role="dialog"]')
+
+    it('dry runs with the shown versions, and cancelling changes nothing', async () => {
+      const { wrapper, apply } = await openDialog()
+
+      expect(apply).toHaveBeenCalledWith(
+        14, { draft_lock_version: 7, expected_applied_revision_id: 88, dry_run: true }, expect.any(AbortSignal),
+      )
+      expect(dialog(wrapper).find('h2').text()).toBe('Apply changes to this run?')
+      await click(wrapper, 'apply-cancel')
+
+      expect(dialog(wrapper).exists()).toBe(false)
+      expect(apply).toHaveBeenCalledTimes(1)
+      expect(reads.state).toHaveBeenCalledTimes(1)
+    })
+
+    it('applies, reloads the tab and the run bar without remounting, and reports success', async () => {
+      const { wrapper } = await openDialog(applyResult())
+      const tab = find(wrapper, 'run-plan-tab').element
+      server.state = appliedRunPlanState()
+
+      await click(wrapper, 'apply-confirm')
+
+      expect(dialog(wrapper).exists()).toBe(false)
+      expect(find(wrapper, 'run-plan-tab').element).toBe(tab)
+      expect(reads.revision).toHaveBeenLastCalledWith(14, 95)
+      expect(reads.overview).toHaveBeenCalledTimes(2)
+      expect(find(wrapper, 'run-plan-unapplied').exists()).toBe(false)
+      expect(wrapper.find('.tab-dot').exists()).toBe(false)
+      const success = wrapper.find('.plan-inline-success')
+      expect(success.find('span').text()).toBe('Applied as revision r4. 21 upcoming sessions now follow it.')
+      await success.find('button').trigger('click')
+      expect(wrapper.find('.plan-inline-success').exists()).toBe(false)
+    })
+
+    it('reports a replay without a session count', async () => {
+      const { wrapper } = await openDialog(alreadyAppliedResult())
+      server.state = appliedRunPlanState()
+      await click(wrapper, 'apply-confirm')
+
+      expect(wrapper.find('.plan-inline-success span').text()).toBe('Applied as revision r4.')
+    })
+
+    it('stays open through a reload, even one that leaves nothing unapplied', async () => {
+      const { wrapper, apply } = await openDialog(runPlanApiError('run_plan_revision_conflict'))
+      await click(wrapper, 'apply-confirm')
+      const opened = dialog(wrapper).element
+      const tab = find(wrapper, 'run-plan-tab').element
+      server.state = appliedRunPlanState()
+      apply.mockRejectedValueOnce(runPlanApiError('run_plan_unchanged'))
+
+      await click(wrapper, 'apply-reload')
+
+      expect(dialog(wrapper).element).toBe(opened)
+      expect(find(wrapper, 'run-plan-tab').element).toBe(tab)
+      expect(find(wrapper, 'run-plan-unapplied').exists()).toBe(false)
+      expect(apply).toHaveBeenLastCalledWith(
+        14, { draft_lock_version: 8, expected_applied_revision_id: 95, dry_run: true }, expect.any(AbortSignal),
+      )
+      expect(dialog(wrapper).text()).toContain('Nothing to apply.')
+      expect(reads.overview).toHaveBeenCalledTimes(2)
+    })
+
+    it('keeps the dialog and the shown plan when that reload fails', async () => {
+      const { wrapper } = await openDialog(runPlanApiError('run_plan_revision_conflict'))
+      await click(wrapper, 'apply-confirm')
+      reads.state.mockRejectedValueOnce(new ApiError('Server unavailable', 500, null))
+
+      await click(wrapper, 'apply-reload')
+
+      expect(dialog(wrapper).text()).toContain('The changes could not be checked. Server unavailable')
+      expect(find(wrapper, 'apply-reload').exists()).toBe(true)
+      expect(wrapper.find('.run-plan-head').exists()).toBe(true)
+    })
+
+    it('shows a draft conflict and reloads', async () => {
+      const { wrapper } = await openDialog(runPlanApiError('draft_version_conflict'))
+      await click(wrapper, 'apply-confirm')
+
+      expect(dialog(wrapper).exists()).toBe(false)
+      expect(wrapper.find('.plan-inline-error').text()).toContain('The working copy changed in another window')
+      expect(reads.state).toHaveBeenCalledTimes(2)
+    })
+
+    it.each([
+      ['run_plan_unchanged', freshRunPlanState],
+      ['run_plan_not_modifiable', endedRunPlanState],
+    ] as const)('reloads once the %s message is closed', async (code, after) => {
+      const { wrapper } = await openDialog(runPlanApiError(code))
+      await click(wrapper, 'apply-confirm')
+      expect(reads.state).toHaveBeenCalledTimes(1)
+      server.state = after()
+
+      await click(wrapper, 'apply-close')
+
+      expect(dialog(wrapper).exists()).toBe(false)
+      expect(reads.state).toHaveBeenCalledTimes(2)
+      expect(find(wrapper, 'run-plan-unapplied').exists()).toBe(false)
+    })
+
+    it('opens the editor for "Show in editor"', async () => {
+      const { wrapper } = await openDialog(runPlanApiError('run_plan_not_executable'))
+      await click(wrapper, 'apply-confirm')
+      const router = wrapper.vm.$router
+      const push = vi.spyOn(router, 'push').mockResolvedValue(undefined)
+
+      await click(wrapper, 'apply-show-issues')
+
+      expect(push).toHaveBeenCalledWith({ name: 'execution-run-plan-editor', params: { runId: 14 } })
+      expect(dialog(wrapper).exists()).toBe(false)
     })
   })
 

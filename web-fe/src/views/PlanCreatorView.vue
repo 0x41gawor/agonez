@@ -19,8 +19,10 @@ import { DEFAULT_PLAN_EXPORT_REQUEST } from '@/features/plans/export'
 import { evaluatePlanGuidance, type PlanGuidanceTarget } from '@/features/plans/guidance'
 import type { GlanceEditorTarget } from '@/features/plans/glance'
 import {
+  appliedSummary,
   issueEditorTarget,
   mapServerIssues,
+  type AppliedSummary,
   type RunPlanApplyDialogBindings,
   type RunPlanEditorContext,
 } from '@/features/plans/run-plan'
@@ -73,7 +75,7 @@ const runState = computed(() => props.runContext?.state.value ?? null)
 const runStateError = ref<string | null>(null)
 const applyOpen = ref(false)
 const preparingApply = ref(false)
-const applied = ref<{ revision: number; sessions: number | null } | null>(null)
+const applied = ref<AppliedSummary | null>(null)
 const notApplied = computed(() =>
   !editor.dirty.value
   && !runStateError.value
@@ -173,11 +175,7 @@ async function startApply(): Promise<void> {
 }
 
 async function finishApply(result: RunPlanApplyResult): Promise<void> {
-  applied.value = {
-    revision: result.applied_revision?.revision_no ?? result.state.current_revision.revision_no,
-    // A replay has no impact, and "0 sessions" says nothing: both name the revision only.
-    sessions: result.impact?.sessions.rebound || null,
-  }
+  applied.value = appliedSummary(result)
   discardDerivedResults()
   // Apply renumbered the working copy and bumped its lock version.
   await editor.reloadLatest()
@@ -388,8 +386,8 @@ watch(() => locale.current, () => {
       <div v-if="runContext && applied" class="plan-inline-success" role="status">
         <span>
           {{ applied.sessions === null
-            ? $t('plans.runContext.applied', { revision: applied.revision })
-            : $t('plans.runContext.appliedSessions', { revision: applied.revision, count: applied.sessions }, applied.sessions) }}
+            ? $t('execution.runPlan.apply.successPlain', { revision: applied.revision })
+            : $t('execution.runPlan.apply.success', { revision: applied.revision, count: applied.sessions }, applied.sessions) }}
         </span>
         <RouterLink :to="{ name: 'execution-run-plan', params: { runId: runContext.runId } }">
           {{ $t('plans.runContext.viewRunPlan') }}

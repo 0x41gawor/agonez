@@ -4,7 +4,7 @@ The **single source of truth for progress**. Every agent reads this file first a
 last step of its task. Humans pick the next task from "Next up" and paste the matching prompt from
 [AGENT_PROMPTS.md](AGENT_PROMPTS.md).
 
-Last updated: 2026-11-29 — T4.3 (`5e25f78`) and T4.2 merged into `master` (flag still `false`); web 288 passed, 1 skipped (T4.3's dialog guard, un-skipped by T4.4's wiring round). Next: T4.4 fix round (rebase, merge the `runPlan` locale objects, plug the Apply dialog into T4.2's button and T4.3's slot).
+Last updated: 2026-11-29 — T4.4 fix round: rebased on `master` `79d31ed` (T4.3, T4.2 merged), Apply dialog plugged into the Run plan tab and the run-plan editor; on the branch web 334 passed, none skipped; awaiting review and merge (flag still `false`).
 
 ---
 
@@ -19,7 +19,7 @@ Last updated: 2026-11-29 — T4.3 (`5e25f78`) and T4.2 merged into `master` (fla
 | 5 | ~~T3.3~~ (#9) Apply | — | Merged `7615141` 2026-11-29 ([handoff/T3.3.md](handoff/T3.3.md)); no migration, no Apply route yet. Deploy: push + `redeploy.sh`; rollback = redeploy `2a5a9ef`. |
 | 6 | ~~T3.4~~ (#10) rebase, impact, route | — | Merged `b0c49ad` 2026-11-29 ([handoff/T3.4.md](handoff/T3.4.md)); no migration; the Apply route is live (no client calls it). Deploy: push + `redeploy.sh`; rollback = redeploy `bc0645b`. |
 | 7 | **#11 UI hidden** (T4.1 … T4.5, T5.2, T4.6) | Phase 4 tasks per `06` lanes | T4.1 merged `8f6fc12` 2026-11-29 ([handoff/T4.1.md](handoff/T4.1.md)); each later #11 task merges when reviewed, flag stays `false`. |
-| 8 | **T4.2 ∥ T4.3 ∥ T4.4** | — | T4.3 and T4.2 merged 2026-11-29 ([handoff/T4.2.md](handoff/T4.2.md), [handoff/T4.3.md](handoff/T4.3.md)). T4.4 in its fix round: rebase on `master`, merge the duplicate `runPlan` objects in the 11 `locales/*/execution.ts`, plug `RunPlanApplyDialog` into T4.2's "Review & apply…" and T4.3's `apply-dialog` slot, un-skip the guard test. |
+| 8 | **T4.2 ∥ T4.3 ∥ T4.4** | — | T4.3 and T4.2 merged 2026-11-29 ([handoff/T4.2.md](handoff/T4.2.md), [handoff/T4.3.md](handoff/T4.3.md)). T4.4 ([handoff/T4.4.md](handoff/T4.4.md)) rebased on them and wired into both; in review. Next after its merge: T4.5, T5.2. |
 | — | ~~FIX-500s~~ | — | Merged 2026-11-29 ([handoff/FIX-500s.md](handoff/FIX-500s.md)); `be/` only, no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `14c3832`. |
 
 Update this table whenever a task finishes.
@@ -28,13 +28,11 @@ Update this table whenever a task finishes.
 
 | Follow-up | When | Notes |
 | --- | --- | --- |
-| Wire `RunPlanApplyDialog` into the Run plan tab ("Review & apply…" is disabled) | When the later of T4.2 / T4.4 merges; before #12 | No task in `06` owns it; steps in handoff/T4.2.md "For the next tasks". T5.2 does the same for "Save as new plan…". |
 | Drop `public.agonez_0019_reference_map` with a new migration | One release after #6 (0019 deployed) | Kept for verification and a manual reverse remap (`02` §4.2, handoff/T2.1.md). No task in `06` owns it yet; plain table, no FKs. |
 | Workout-trace `top_load_series` / `delta_pct_first_to_latest` span a replaced exercise | Before the UI is enabled (T4.5 or its own task; needs a decision) | Outside `02` §3.5; handoff/T3.5.md "Known gaps" |
 | Fix `live_mobile_execution_api_scenarios.py` (read-ahead marks sessions missed; `snapshot["exercises"]` → `["performance"]["exercises"]`; needs saved prescriptions) | Before the next use of the script (T6.1, §8 regression) | Patch in `handoff/T6.2-scripts/live_mobile_t62.diff` |
 | PWA prescription save for a retired exercise of a session bound to an older revision is not refused | Before #12 (UI enabled) | handoff/T3.1.md and T3.4.md "Known gaps": after a real Apply only sessions of removed workouts stay on older revisions. Decide: refuse (409/422) or accept. |
 | A workout comment on a `scheduled` session of a removed workout is deleted with the session and not reported | Warned in the dialog by T4.4 (in review); listing the comments needs a contract change | handoff/T3.4.md "Known gaps": `04` §1.3 has no report shape for it. T4.4 chose the warning, no impact field: whenever a removed workout has `sessions_removed > 0` the dialog names it and says comments saved on those sessions are deleted and not listed, whether or not one exists (handoff/T4.4.md). |
-| Plug `RunPlanApplyDialog` into `RunPlanEditorView` (slot `apply-dialog`) | When the second of T4.3 / T4.4 merges | handoff/T4.3.md "For the next tasks": two lines; a test fails until it is done. Also keep only one pair of success-message keys. |
 
 ---
 
@@ -83,7 +81,7 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | T4.1 | Frontend API client, types, routes, stubs, UI flag | contract `04` | done | `impl/T4.1-frontend-api` (deleted) | `8f6fc12` | 2026-11-29 |
 | T4.2 | Run Plan tab | T4.1 | done | `impl/T4.2-run-plan-tab` (deleted) | `0eb6de7`, cherry-picked onto `master` | 2026-11-29 |
 | T4.3 | PlanCreator run context | T4.1 | done | `impl/T4.3-plan-creator-run-context` (deleted) | `5e25f78` | 2026-11-29 |
-| T4.4 | Apply dialog | T4.1 | review | `impl/T4.4-apply-dialog` | `feat(web): apply dialog` | 2026-11-29 |
+| T4.4 | Apply dialog | T4.1 | review | `impl/T4.4-apply-dialog` | `522d435` + `feat(web): plug in the apply dialog` | 2026-11-29 |
 | T4.5 | Peripheral Execution updates | T4.2, T3.5 | todo | | | |
 | T4.6 | Translations | T4.2–T4.5, T5.2 | todo | | | |
 | T5.1 | Promotion backend (duplicate with body) | T1.2, T2.2 merged | done | `impl/T5.1-promotion-duplicate` (deleted) | `feb3cfb`, merged `8400aac` | 2026-11-28 |
@@ -152,7 +150,7 @@ update the affected document section.
 | 2026-11-29 | T4.2 | 05 §3 | `RunPlanDefinition` renders `PlanGlance` with a new `readonly` prop instead of its own day list (task note): classification colours, role as dot and tooltip, narrow rest-day columns | One plan-at-a-glance view; no second renderer | 05 §3 (handoff/T4.2.md) |
 | 2026-11-29 | T4.2 | 05 §3, §9, §10 | "Review & apply…" and "Save as new plan…" are rendered disabled; the run bar is re-read with a new `ExecutionContext.refresh()` instead of `load()`; extra `execution.runPlan.*` keys and a plural `historyImpact`, English text in all 11 locales | The dialogs are T4.4 / T5.2; `load()` unmounts the tab and drops its message; parity test needs every locale | No (handoff/T4.2.md) |
 | 2026-11-28 | T6.2 | 07 §6b RB-03, RB-06 | RB-03 applied only 0019 (0018 already on the dump, as in production). RB-06 passes only with a patched copy of `live_mobile_execution_api_scenarios.py` (`handoff/T6.2-scripts/live_mobile_t62.diff`) after saving prescriptions; the unpatched script fails identically before 0019 | The script is stale (read-ahead marks sessions missed; wrong snapshot key); real runs have few saved prescriptions | Not needed (handoff/T6.2.md) |
-| 2026-11-29 | T4.4 | 05 §5, §10, 06 T4.4 | Dialog built but not wired (T4.2/T4.3 mount it; interface in the handoff); `execution.runPlan.apply.*` keys split and extended (plural counts, `…Week` variants, error and loading copy), English text in all 11 locales; extra warning about workout comments; `close` follows every outcome; a dry run answering `already_applied` counts as success | `05` leaves the interface open; `tests/i18n.test.ts` needs every locale file to hold the keys; the impact cannot report a deleted comment | No (handoff/T4.4.md) |
+| 2026-11-29 | T4.4 | 05 §4.2, §5, §10, 06 T4.4 | `execution.runPlan.apply.*` keys split and extended (plural counts, `…Week` variants, error and loading copy), English text in all 11 locales; extra warning about workout comments; `close` follows every outcome; a dry run answering `already_applied` counts as success. Wired in the fix round (also replaces T4.2's disabled "Review & apply…" and T4.3's unfilled slot): both screens use `apply.success`/`successPlain` (T4.3's `plans.runContext.applied`/`appliedSessions` removed); on the tab "Show in editor" opens the editor without highlighting | `05` leaves the interface open; the impact cannot report a deleted comment; one pair of success keys; the editor takes no issues from another screen | No (handoff/T4.4.md) |
 
 ---
 
@@ -219,13 +217,13 @@ Finished tasks:
 - [T4.3](handoff/T4.3.md) — PlanCreator run context: run-plan editor, ownership banner, locked day
   structure, Save draft / Apply to run, server-issue highlighting, `/plans/:id` redirect;
   T-FE-ED-01…09 (2026-11-29, merged `5e25f78`; Apply dialog
-  not plugged in yet).
+  plugged in by T4.4).
 - [T4.2](handoff/T4.2.md) — Run plan tab and dot (hidden by the flag), `ExecutionRunPlanView`,
   definition (read-only `PlanGlance`), history, revision drawer, discard, ended runs; T-FE-RP-01…07
   (2026-11-29, merged).
 - [T4.4](handoff/T4.4.md) — `RunPlanApplyDialog.vue` (dry run, impact, confirm, every `05` §5
-  error branch), not wired yet; T-FE-AP-01…08 (2026-11-29 on `impl/T4.4-apply-dialog`, **not
-  merged**).
+  error branch), opened by the Run plan tab's "Review & apply…" and the editor's "Apply to run…";
+  T-FE-AP-01…08 (2026-11-29 on `impl/T4.4-apply-dialog`, **not merged**).
 
 ## Where things are recorded
 

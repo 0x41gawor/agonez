@@ -24,6 +24,7 @@ import { analysisResult } from './fixtures/analysis'
 import { exercise, muscle, planArtifact } from './fixtures/plans'
 import {
   alreadyAppliedResult,
+  appliedRunPlanState,
   applyResult,
   dryRunApplyResult,
   endedRunPlanState,
@@ -254,15 +255,76 @@ describe('run-plan editor route (T-FE-ED-02)', () => {
     expect(wrapper.get('.plan-title-cluster .eyebrow').text()).toBe('Run plan · Spring block')
   })
 
-  const dialogFile = import.meta.glob('../src/components/execution/run-plan/RunPlanApplyDialog.vue')
-
-  // Fails once T4.4's component and this editor meet and nobody has plugged it into the slot.
-  it.skipIf(Object.keys(dialogFile).length === 0)('opens the Apply dialog from the editor', async () => {
+  it('opens the Apply dialog from the editor', async () => {
     vi.spyOn(executionApi, 'applyRunPlan').mockResolvedValue(dryRunApplyResult())
     const { wrapper } = await mountEditorRoute()
 
     await apply(wrapper)
     expect(wrapper.findComponent({ name: 'RunPlanApplyDialog' }).exists()).toBe(true)
+  })
+})
+
+describe('the Apply dialog in the editor (T4.4)', () => {
+  const click = async (wrapper: VueWrapper, id: string) => {
+    await wrapper.get(`[data-testid="apply-${id}"]`).trigger('click')
+    await flushPromises()
+  }
+
+  it('applies the saved working copy, reloads it and reports success', async () => {
+    const applyRunPlan = vi.spyOn(executionApi, 'applyRunPlan')
+      .mockResolvedValueOnce(dryRunApplyResult())
+      .mockResolvedValueOnce(applyResult())
+    const { wrapper } = await mountEditorRoute()
+    await rename(wrapper, 'Edited')
+
+    await apply(wrapper)
+    // The draft was saved first: the dialog works on the lock version that save returned.
+    const versions = { draft_lock_version: 8, expected_applied_revision_id: 88 }
+    expect(applyRunPlan).toHaveBeenLastCalledWith(14, { ...versions, dry_run: true }, expect.any(AbortSignal))
+
+    await click(wrapper, 'confirm')
+
+    expect(applyRunPlan).toHaveBeenLastCalledWith(14, { ...versions, dry_run: false })
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    expect(plansApi.draft).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('.plan-inline-success span').text())
+      .toBe('Applied as revision r4. 21 upcoming sessions now follow it.')
+  })
+
+  it('stays open while it reloads after another Apply, then reports the stale working copy', async () => {
+    const applyRunPlan = vi.spyOn(executionApi, 'applyRunPlan')
+      .mockRejectedValueOnce(runPlanApiError('run_plan_revision_conflict'))
+      .mockRejectedValueOnce(runPlanApiError('draft_version_conflict'))
+    const { wrapper } = await mountEditorRoute()
+    await apply(wrapper)
+    const opened = wrapper.get('[role="dialog"]').element
+
+    let answer!: (state: RunPlanState) => void
+    vi.mocked(executionApi.runPlan).mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+    await click(wrapper, 'reload')
+    expect(wrapper.get('[role="dialog"]').element).toBe(opened)
+
+    answer(appliedRunPlanState())
+    await flushPromises()
+
+    // The new revision is reviewed with the editor's own lock version, which the Apply outdated.
+    expect(applyRunPlan).toHaveBeenLastCalledWith(
+      14, { draft_lock_version: 7, expected_applied_revision_id: 95, dry_run: true }, expect.any(AbortSignal),
+    )
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    expect(wrapper.find('.conflict-banner').exists()).toBe(true)
+  })
+
+  it('shows the server issues in the editor', async () => {
+    vi.spyOn(executionApi, 'applyRunPlan').mockRejectedValue(runPlanApiError('run_plan_not_executable'))
+    const { wrapper } = await mountEditorRoute()
+    await apply(wrapper)
+
+    await click(wrapper, 'show-issues')
+
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    // The fixture draft has no such slot, so the issue lands on the days (`mapServerIssues`).
+    expect(wrapper.get('.plan-creator-content').text()).toContain('Day 2, slot 1 has no exercise.')
   })
 })
 

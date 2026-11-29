@@ -7,6 +7,7 @@ import { executionApi } from '@/api/execution'
 import type { RunPlanState } from '@/api/execution-types'
 import ErrorState from '@/components/common/ErrorState.vue'
 import ExecutionSkeleton from '@/components/execution/ExecutionSkeleton.vue'
+import RunPlanApplyDialog from '@/components/execution/run-plan/RunPlanApplyDialog.vue'
 import type { RunPlanEditorContext } from '@/features/plans/run-plan'
 import PlanCreatorView from '@/views/PlanCreatorView.vue'
 
@@ -63,7 +64,9 @@ watch(() => props.runId, () => void load())
     :key="context.runId"
     :plan-id="String(context.state.value.run_plan.plan_id)"
     :run-context="context"
-  />
+  >
+    <template #apply-dialog="dialog"><RunPlanApplyDialog v-bind="dialog" /></template>
+  </PlanCreatorView>
   <ErrorState
     v-else-if="error !== null"
     class="page-wrap"

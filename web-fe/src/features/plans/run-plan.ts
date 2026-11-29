@@ -1,5 +1,6 @@
 // PlanCreator in run context (`05` §4): what the run-plan editor hands to PlanCreatorView, the
 // interface of the Apply dialog it opens, and the mapping of Apply's server issues onto the editor.
+// The Run plan tab shares the Apply success summary.
 import type { Ref } from 'vue'
 
 import type {
@@ -43,6 +44,20 @@ export interface RunPlanApplyDialogBindings {
   onShowIssues: (issues: RunPlanIssue[]) => void
   /** Unmounts the dialog. */
   onClose: () => void
+}
+
+/** What the success message of an Apply names (`05` §4.2). */
+export interface AppliedSummary {
+  revision: number
+  /** `null` when there is no count worth naming: a replay (no impact), or no rebound session. */
+  sessions: number | null
+}
+
+export function appliedSummary(result: RunPlanApplyResult): AppliedSummary {
+  return {
+    revision: result.applied_revision?.revision_no ?? result.state.current_revision.revision_no,
+    sessions: result.impact?.sessions.rebound || null,
+  }
 }
 
 const DAY_PATH = /^days\.(\d+)\.workout_unit(?:\.exercise_slots\.(\d+))?$/

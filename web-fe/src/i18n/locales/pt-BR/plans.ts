@@ -13,8 +13,6 @@ export default {
       endedOwnership: 'This run has ended. Changes here are only useful for Save as new plan.',
       identityImmediate: 'Updates immediately — no Apply needed.',
       dayCountLocked: 'A running plan keeps its {count}-day microcycle. You can reorder days, turn rest days into training days and back, and edit everything inside a day.',
-      applied: 'Applied as revision r{revision}.',
-      appliedSessions: 'Applied as revision r{revision}. {count} upcoming session now follows it. | Applied as revision r{revision}. {count} upcoming sessions now follow it.',
       viewRunPlan: 'View run plan',
       refreshFailed: "The run's plan state could not be refreshed: {message}",
     },

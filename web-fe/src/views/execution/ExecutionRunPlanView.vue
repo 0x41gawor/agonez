@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 
 import { executionApi, runPlanError } from '@/api/execution'
-import type { RunPlanHistoryEntry, RunPlanState } from '@/api/execution-types'
+import type { RunPlanApplyResult, RunPlanHistoryEntry, RunPlanState } from '@/api/execution-types'
 import type { PlanRevisionArtifact } from '@/api/plan-types'
 import ErrorState from '@/components/common/ErrorState.vue'
 import ExecutionSkeleton from '@/components/execution/ExecutionSkeleton.vue'
+import RunPlanApplyDialog from '@/components/execution/run-plan/RunPlanApplyDialog.vue'
 import RunPlanDefinition from '@/components/execution/run-plan/RunPlanDefinition.vue'
 import RunPlanHistory from '@/components/execution/run-plan/RunPlanHistory.vue'
 import RunPlanRevisionDrawer from '@/components/execution/run-plan/RunPlanRevisionDrawer.vue'
 import { executionContextKey } from '@/features/execution/context'
+import { appliedSummary, type AppliedSummary } from '@/features/plans/run-plan'
 import { useAtlasCatalogStore } from '@/stores/atlasCatalog'
 import { useLocaleStore } from '@/stores/locale'
 import { formatDateTime } from '@/utils/format'
@@ -18,6 +21,7 @@ import { formatDateTime } from '@/utils/format'
 const context = inject(executionContextKey)!
 const catalog = useAtlasCatalogStore()
 const locale = useLocaleStore()
+const router = useRouter()
 const { t } = useI18n()
 const state = ref<RunPlanState | null>(null)
 const definition = ref<PlanRevisionArtifact | null>(null)
@@ -25,6 +29,8 @@ const loading = ref(true)
 const loadError = ref<string | null>(null)
 const actionError = ref<string | null>(null)
 const discarding = ref(false)
+const applyOpen = ref(false)
+const applied = ref<AppliedSummary | null>(null)
 const viewing = ref<RunPlanHistoryEntry | null>(null)
 let latestRequest = 0
 
@@ -65,6 +71,35 @@ async function reload(): Promise<void> {
   ])
 }
 
+function reviewAndApply(): void {
+  actionError.value = null
+  applied.value = null
+  applyOpen.value = true
+}
+
+/**
+ * The Apply dialog's "Reload and review": reads what `reload` reads, but rejects when the plan
+ * cannot be read. Nothing here shows the loading state, so the dialog stays mounted.
+ */
+async function refreshForApply(): Promise<void> {
+  await Promise.all([fetchRunPlan(), context.refresh?.()])
+}
+
+async function finishApply(result: RunPlanApplyResult): Promise<void> {
+  applied.value = appliedSummary(result)
+  await reload()
+}
+
+function showDraftConflict(message: string): void {
+  actionError.value = message
+  void reload()
+}
+
+/** The issues are fixed in the editor, where "Apply to run…" highlights them. */
+function openEditor(): void {
+  void router.push({ name: 'execution-run-plan-editor', params: { runId: context.runId.value } })
+}
+
 /** The message for a refusal that means the shown state is out of date, or `null`. */
 function staleDiscardMessage(caught: unknown): string | null {
   if (runPlanError(caught, 'draft_version_conflict')) return t('execution.runPlan.discardConflict')
@@ -79,6 +114,7 @@ async function discard(): Promise<void> {
   if (!window.confirm(t('execution.runPlan.discardConfirm', { revision: current.current_revision.revision_no }))) return
   discarding.value = true
   actionError.value = null
+  applied.value = null
   try {
     await executionApi.discardRunPlan(context.runId.value, { draft_lock_version: current.draft.lock_version })
     await reload()
@@ -135,6 +171,15 @@ watch(() => locale.current, () => void catalog.load(true))
         </div>
       </header>
 
+      <div v-if="applied" class="plan-inline-success" role="status">
+        <span>
+          {{ applied.sessions === null
+            ? $t('execution.runPlan.apply.successPlain', { revision: applied.revision })
+            : $t('execution.runPlan.apply.success', { revision: applied.revision, count: applied.sessions }, applied.sessions) }}
+        </span>
+        <button type="button" @click="applied = null">{{ $t('common.dismiss') }}</button>
+      </div>
+
       <div v-if="actionError" class="plan-inline-error" role="alert">
         <span>{{ actionError }}</span>
         <button type="button" @click="actionError = null">{{ $t('common.dismiss') }}</button>
@@ -143,8 +188,7 @@ watch(() => locale.current, () => void catalog.load(true))
       <div v-if="showUnapplied" class="run-plan-unapplied" data-testid="run-plan-unapplied" role="status">
         <span><i aria-hidden="true">●</i> {{ $t('execution.runPlan.unapplied') }}</span>
         <div class="run-plan-actions">
-          <!-- Opens RunPlanApplyDialog (T4.4, `05` §5) once both are on master; see handoff/T4.2.md. -->
-          <button class="button primary" type="button" data-testid="run-plan-review" disabled>{{ $t('execution.runPlan.review') }}</button>
+          <button class="button primary" type="button" data-testid="run-plan-review" :disabled="discarding" @click="reviewAndApply">{{ $t('execution.runPlan.review') }}</button>
           <button class="button" type="button" data-testid="run-plan-discard" :disabled="discarding" @click="discard">
             {{ discarding ? $t('execution.runPlan.discarding') : $t('execution.runPlan.discard') }}
           </button>
@@ -167,6 +211,19 @@ watch(() => locale.current, () => void catalog.load(true))
         :entry="viewing"
         :exercises="catalog.exercises"
         @close="viewing = null"
+      />
+
+      <!-- Outside the unapplied banner: a refresh that clears it must not unmount the dialog. -->
+      <RunPlanApplyDialog
+        v-if="applyOpen"
+        :state="state"
+        :refresh="refreshForApply"
+        @applied="finishApply"
+        @draft-conflict="showDraftConflict"
+        @not-modifiable="reload"
+        @unchanged="reload"
+        @show-issues="openEditor"
+        @close="applyOpen = false"
       />
     </template>
   </section>

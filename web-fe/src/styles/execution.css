@@ -485,7 +485,8 @@
 
 /* Run plan tab */
 .run-plan-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-.run-plan-page .plan-inline-error { margin: 0; }
+.run-plan-page .plan-inline-error, .run-plan-page .plan-inline-success { margin: 0; }
+.run-plan-page .plan-inline-success button { border: 0; background: transparent; color: var(--text2); }
 .run-plan-ended { margin: 0; padding: 12px 16px; border-color: var(--border2); color: var(--text2); font-size: 12.5px; }
 .run-plan-head { padding: 16px; border-top: 3px solid var(--planAccent, var(--accent)); }
 .run-plan-head-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
