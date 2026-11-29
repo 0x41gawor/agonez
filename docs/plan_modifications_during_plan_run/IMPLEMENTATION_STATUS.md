@@ -33,6 +33,7 @@ Update this table whenever a task finishes.
 | Fix `live_mobile_execution_api_scenarios.py` (read-ahead marks sessions missed; `snapshot["exercises"]` → `["performance"]["exercises"]`; needs saved prescriptions) | Before the next use of the script (T6.1, §8 regression) | Patch in `handoff/T6.2-scripts/live_mobile_t62.diff` |
 | PWA prescription save for a retired exercise of a session bound to an older revision is not refused | Before #12 (UI enabled) | handoff/T3.1.md and T3.4.md "Known gaps": after a real Apply only sessions of removed workouts stay on older revisions. Decide: refuse (409/422) or accept. |
 | A workout comment on a `scheduled` session of a removed workout is deleted with the session and not reported | T4.4 (Apply dialog) or a contract change | handoff/T3.4.md "Known gaps": `04` §1.3 has no report shape for it; at least warn in the dialog, or add an impact field. |
+| Plug `RunPlanApplyDialog` into `RunPlanEditorView` (slot `apply-dialog`) | When the second of T4.3 / T4.4 merges | handoff/T4.3.md "For the next tasks": two lines; a test fails until it is done. Also keep only one pair of success-message keys. |
 
 ---
 
@@ -80,7 +81,7 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | T3.5 | Exercise-identity analytics fixes | T3.1 | done | `impl/T3.5-exercise-identity` (deleted) | `b04c765`, merged as `0d06c5d` | 2026-11-28 |
 | T4.1 | Frontend API client, types, routes, stubs, UI flag | contract `04` | done | `impl/T4.1-frontend-api` (deleted) | `8f6fc12` | 2026-11-29 |
 | T4.2 | Run Plan tab | T4.1 | ready | | | |
-| T4.3 | PlanCreator run context | T4.1 | ready | | | |
+| T4.3 | PlanCreator run context | T4.1 | review | `impl/T4.3-plan-creator-run-context` | `5e25f78` | 2026-11-29 |
 | T4.4 | Apply dialog | T4.1 | ready | | | |
 | T4.5 | Peripheral Execution updates | T4.2, T3.5 | todo | | | |
 | T4.6 | Translations | T4.2–T4.5, T5.2 | todo | | | |
@@ -144,6 +145,9 @@ update the affected document section.
 | 2026-11-29 | T3.4 | 07 T-CONC-04, T-IMM-02 | T-CONC-04 asserts `version_conflict` only; T-IMM-02 compares the revision header without `based_on_revision_id` | `stale_basis` cannot follow from an Apply (Apply writes no performance); deleting the library plan sets r1's `based_on_revision_id` to NULL by design (0001) | Not needed (handoff/T3.4.md) |
 | 2026-11-29 | T4.1 | 06 T4.1, 05 §1 | T4.1 adds the flag, the gated routes and `runPlanEditorRedirect` but renders no Run plan tab and wires no `/plans/:id` redirect; T4.2 (tab) and T4.3 (redirect) do, under the flag, and extend T-FE-FLAG-01's flag-on half | Those files are theirs (`05` §2.1, `06` T4.3); a placeholder tab needs i18n keys in 11 locales | No (handoff/T4.1.md) |
 | 2026-11-29 | T4.1 | 04 §6 | Router exports `appRoutes(flag)`/`createAppRouter(history, flag)`; `RunPlanHistoryEntry.impact` is the eight-key `RunPlanImpactSummary` (type alias, assignable to `Record<string, number>`); `RunPlanImpact` spelled out; `ApiError` gains `envelope`/`errorDetails`/`detail`/`validationIssues`, plus `isApiErrorCode`/`runPlanError`; a FastAPI list `detail` becomes a joined message | Tests need both route tables; callers need typed details of both error conventions | Not needed (handoff/T4.1.md) |
+| 2026-11-29 | T4.3 | 05 §4.2, 06 T4.3 | `PlanCreatorView` opens the Apply dialog through an `apply-dialog` slot (bindings = T4.4's props and events); the component is plugged in by whoever merges second. The state is re-fetched before it opens; added a refresh-failure message; "Save draft" is primary only when Apply is hidden | The dialog is T4.4's file and not on `master` yet; the dialog needs a current state | Not needed (handoff/T4.3.md) |
+| 2026-11-29 | T4.3 | 05 §1, §4.1 | The redirect passes `router.hasRoute('execution-run-plan-editor')` to `runPlanEditorRedirect`; the editor wrapper also reads the run list | Route registered exactly when the flag is on, testable without a module mock; `RunPlanState` has no run name | Not needed |
+| 2026-11-29 | T4.3 | 05 §4.4, §10 | Slot issues map to `…slots.<key>.variants` (missing sets: the default variant), workout issues to `….workout`, others to `days`; `WorkoutUnitEditor` also changed; success keys under `plans.runContext`, `saveFirst` left to T5.2 | No field shows a bare slot path; keeps `execution.ts` to T4.2/T4.4 | Not needed (handoff/T4.3.md) |
 | 2026-11-28 | T6.2 | 07 §6b RB-03, RB-06 | RB-03 applied only 0019 (0018 already on the dump, as in production). RB-06 passes only with a patched copy of `live_mobile_execution_api_scenarios.py` (`handoff/T6.2-scripts/live_mobile_t62.diff`) after saving prescriptions; the unpatched script fails identically before 0019 | The script is stale (read-ahead marks sessions missed; wrong snapshot key); real runs have few saved prescriptions | Not needed (handoff/T6.2.md) |
 
 ---
@@ -208,6 +212,10 @@ Finished tasks:
   `load_kg: null` (`%s::numeric`); `tests/integration/test_execution_500s.py` (2026-11-29 on
   `fix/execution-500s`, commit `fix(be): two execution 500s (mobile-added exercise, null load)`,
   merged 2026-11-29; no migration).
+- [T4.3](handoff/T4.3.md) — PlanCreator run context: run-plan editor, ownership banner, locked day
+  structure, Save draft / Apply to run, server-issue highlighting, `/plans/:id` redirect;
+  T-FE-ED-01…09 (2026-11-29 on `impl/T4.3-plan-creator-run-context`, **not merged**; Apply dialog
+  not plugged in yet).
 
 ## Where things are recorded
 
