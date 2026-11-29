@@ -1,9 +1,8 @@
 """Apply: sessions, tracks, validation (T3.3; ``03`` §2-§5, §7, §8, §12; ``04`` §1.3).
 
-T-INT-AP-01…17 of ``07``. Apply has no route until T3.4, so the tests call
-``RunPlanService.apply``; every other step (editing the working copy, mobile, the run reads)
-goes through the HTTP API. Runs here have no saved analysis prescriptions: rebasing them is
-T3.4, and Apply refuses them until then (``test_a_saved_analysis_prescription_waits_for_t3_4``).
+T-INT-AP-01…17 of ``07``. The tests call ``RunPlanService.apply`` (the route is covered by
+``test_apply_route.py``); every other step (editing the working copy, mobile, the run reads)
+goes through the HTTP API. Saved analysis prescriptions are ``test_apply_prescriptions.py``.
 
 The week plan: Push A (Mon), Pull A (Tue), rest, Legs (Thu), rest, Push B (Sat), rest; runs start
 on the frozen Monday 2027-01-04, so microcycle ``k`` starts on 2027-01-04 + 7 (k - 1).
@@ -1635,35 +1634,3 @@ async def test_a_prepared_fallback_is_cleared_and_prepared_again_from_the_new_re
         s["Push A", 1]["id"],
     )
     assert bound["source_plan_revision_id"] == result.applied_revision.plan_revision_id
-
-
-async def test_a_saved_analysis_prescription_waits_for_t3_4(
-    client: httpx.AsyncClient,
-    db: AsyncConnection,
-    clock: FrozenClock,
-    run_plan_service: RunPlanService,
-    week: dict[str, Any],
-    slugs: list[str],
-) -> None:
-    """Rebasing or discarding it (``03`` §6) is T3.4; until then Apply refuses, changing nothing."""
-    run = await create_run(client, db, week["revision_id"], clock, 2)
-    track = await exercise_track(db, run, "Push A", slugs[0])
-    following = expect(await client.get(f"{RUNS}/{run.run_id}/exercise-traces/{track}/next"))
-    expect(
-        await client.put(
-            f"{RUNS}/{run.run_id}/sessions/{following['target']['session_id']}/exercise-prescriptions/{track}",
-            json={
-                "based_on_exercise_performance_id": None,
-                "sets": [
-                    {"ordinal": item["ordinal"], "load_kg": 40.0} for item in following["plan_sets"]
-                ],
-            },
-        )
-    )
-    await edit_working_copy(client, run, change_reps("Push A", 0, 8, 12))
-    before = (await plan_snapshot(db, run.plan_id), await run_snapshot(db, run.run_id))
-
-    with pytest.raises(NotImplementedError, match="T3.4"):
-        await apply(run_plan_service, run)
-
-    assert (await plan_snapshot(db, run.plan_id), await run_snapshot(db, run.run_id)) == before

@@ -1,16 +1,18 @@
-"""Apply under concurrency and failure (T3.3; ``02`` §5, ``03`` §11; T-CONC, T-FAIL of ``07``).
+"""Apply under concurrency and failure (T3.3, T3.4; ``02`` §5, ``03`` §11; T-CONC, T-FAIL).
 
 Each test holds one lock in a second transaction to put two requests in a known order: the
 request it blocks waits (seen in ``pg_stat_activity``), the other one is started next and
 queues behind it, then the lock is released. Apply's lock order is advisory -> run -> run
 plan -> draft -> the run's sessions in id order; mobile start takes the advisory lock and then
-its session, a draft save the run plan row, a PWA save its session row.
+its session, a draft save the run plan row, a PWA save its session row. The date-owned
+transitions of every run read (``lifecycle.reconcile_run_dates``) lock sessions in id order too.
 """
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import date
 from typing import Any, TypeVar
 from uuid import uuid4
 
@@ -20,12 +22,15 @@ import pytest
 from builders import expect, snapshot_tables, table_names
 from conftest import FrozenClock
 from psycopg import AsyncConnection, errors
+from test_apply_prescriptions import save_analysis
 from test_apply_sessions import (
     DEVICE_HEADERS,
     apply,
     change_reps,
+    exercise_track,
     prepare,
     refused,
+    replace_exercise,
     session_snapshot,
     sessions_of,
     set_count,
@@ -502,6 +507,115 @@ async def test_t_conc_04_a_pwa_save_waits_and_meets_the_new_plan(
         )
         == []
     )
+
+
+@pytest.mark.parametrize("outcome", ["rebased", "discarded"])
+async def test_t_conc_04_a_pwa_save_of_a_saved_prescription_meets_its_new_version(
+    client: httpx.AsyncClient,
+    db: AsyncConnection,
+    pool: DatabasePool,
+    run_plan_service: RunPlanService,
+    week: dict[str, Any],
+    slugs: list[str],
+    clock: FrozenClock,
+    outcome: str,
+) -> None:
+    """The second half of T-CONC-04 (T3.4): the editor holds the version saved before the
+    Apply. Rebased or discarded, the row changed, so the save is ``version_conflict``.
+    (``stale_basis`` cannot follow from an Apply: the basis is the track's latest finalized
+    performance, which Apply never writes.)"""
+    run = await create_run(client, db, week["revision_id"], clock, 2)
+    at = await target(db, run)
+    bench = await exercise_track(db, run, "Push A", slugs[0])
+    saved = await save_analysis(client, run, bench, [40.0, 42.5, 45.0])
+    change = (
+        change_reps("Push A", 0, 8, 12)
+        if outcome == "rebased"
+        else replace_exercise("Push A", 0, slugs[6])
+    )
+    await edit_working_copy(client, run, change)
+    payload = await payload_for(run_plan_service, run)
+    url = f"{RUNS}/{run.run_id}/sessions/{saved['session_id']}/exercise-prescriptions/{bench}"
+    edit = {
+        "based_on_exercise_performance_id": None,
+        "expected_version": saved["version"],
+        "sets": [{"ordinal": ordinal, "load_kg": 50.0} for ordinal in range(3)],
+    }
+    assert saved["session_id"] < at.last_session
+
+    async with holding_lock(pool, "sessions", at):  # Apply holds the Push A session already
+        applying = task(run_plan_service.apply(run.run_id, payload))
+        await until_waiting(db, [applying])
+        saving = task(client.put(url, json=edit))
+        await until_waiting(db, [applying, saving])
+
+    result = await asyncio.wait_for(applying, 10)
+    error = expect(await asyncio.wait_for(saving, 10), 409)["error"]
+    assert error["code"] == "version_conflict"
+    assert result.impact is not None
+    if outcome == "rebased":
+        assert result.impact.prescriptions.analysis_rebased == 1
+        current = error["details"]["current"]
+        assert current is not None and current["version"] != saved["version"]
+        # Reloading gives the rebased row, whose new version is accepted.
+        expect(await client.put(url, json={**edit, "expected_version": current["version"]}))
+    else:
+        assert [item.reason for item in result.impact.prescriptions.analysis_discarded] == [
+            "exercise_changed"
+        ]
+        assert error["details"] == {"current": None}
+        expect(await client.put(url, json={**edit, "expected_version": None}))
+
+
+# --- Lock order of the date-owned transitions (handoff/T3.3.md "Known gaps") ----------------
+
+
+@pytest.mark.parametrize("reader", ["desktop", "mobile"])
+async def test_reconcile_locks_sessions_in_id_order(
+    client: httpx.AsyncClient,
+    db: AsyncConnection,
+    pool: DatabasePool,
+    week: dict[str, Any],
+    clock: FrozenClock,
+    reader: str,
+) -> None:
+    """A reconcile marking sessions missed locks them in id order, as Apply does, so the two
+    cannot deadlock. The held row (the higher id) comes first in every other order a scan
+    could use: it gets the earlier date, and the lower id is moved physically behind it."""
+    run = await create_run(client, db, week["revision_id"], clock, 2)
+    s = await sessions_of(db, run.run_id)
+    lower, higher = s["Push A", 1]["id"], s["Pull A", 1]["id"]
+    assert lower < higher
+    await db.execute(
+        """
+        UPDATE exec.workout_sessions
+        SET scheduled_date = CASE WHEN id = %s THEN %s::date ELSE %s::date END
+        WHERE id IN (%s, %s)
+        """,
+        (higher, date(2027, 1, 4), date(2027, 1, 5), lower, higher),
+    )
+    await db.execute(
+        "UPDATE exec.workout_sessions SET updated_at = updated_at WHERE id = %s", (lower,)
+    )
+    clock.today = date(2027, 1, 6)  # Monday's and Tuesday's sessions become missed
+    url = (
+        f"{RUNS}/{run.run_id}/overview"
+        if reader == "desktop"
+        else f"/api/v1/mobile/context?plan_run_id={run.run_id}&date=2027-01-06"
+    )
+
+    async with holding(pool, *session_lock(higher)):
+        reading = task(client.get(url, headers=DEVICE_HEADERS))
+        await until_waiting(db, [reading])
+        with pytest.raises(errors.LockNotAvailable):
+            await db.execute(
+                "SELECT id FROM exec.workout_sessions WHERE id = %s FOR UPDATE NOWAIT",
+                (lower,),
+            )
+
+    expect(await asyncio.wait_for(reading, 10))
+    after = await sessions_of(db, run.run_id)
+    assert (after["Push A", 1]["status"], after["Pull A", 1]["status"]) == ("missed", "missed")
 
 
 # --- T-CONC-05 and a deleted run ------------------------------------------------------------

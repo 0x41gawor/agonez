@@ -47,6 +47,7 @@ def test_openapi_exposes_the_frontend_contract(tmp_path: Path) -> None:
             "get"
         },
         "/api/v1/exec/plan-runs/{plan_run_id}/run-plan/discard": {"post"},
+        "/api/v1/exec/plan-runs/{plan_run_id}/run-plan/apply": {"post"},
         "/api/v1/exec/plan-runs/{plan_run_id}/analysis/queue": {"get"},
         "/api/v1/exec/plan-runs/{plan_run_id}/exercise-traces/{exercise_trace_id}": {
             "get"
@@ -137,6 +138,7 @@ def test_openapi_exposes_the_frontend_contract(tmp_path: Path) -> None:
         (run_plan, "get", "RunPlanState"),
         (f"{run_plan}/revisions/{{plan_revision_id}}", "get", "PlanRevisionArtifact"),
         (f"{run_plan}/discard", "post", "RunPlanState"),
+        (f"{run_plan}/apply", "post", "RunPlanApplyResult"),
     ):
         responses = paths[path][method]["responses"]
         success = responses["200"]["content"]["application/json"]["schema"]
@@ -148,6 +150,32 @@ def test_openapi_exposes_the_frontend_contract(tmp_path: Path) -> None:
     assert discard_body["required"] is True
     assert schemas["RunPlanDiscard"]["required"] == ["draft_lock_version"]
     assert schemas["RunPlanDiscard"]["additionalProperties"] is False
+    # Apply (T3.4): no effective date, so an extra field is a 422 (T-API-AP-02).
+    apply_body = paths[f"{run_plan}/apply"]["post"]["requestBody"]
+    assert apply_body["required"] is True
+    assert set(schemas["RunPlanApply"]["properties"]) == {
+        "draft_lock_version",
+        "expected_applied_revision_id",
+        "note",
+        "dry_run",
+    }
+    assert set(schemas["RunPlanApply"]["required"]) == {
+        "draft_lock_version",
+        "expected_applied_revision_id",
+    }
+    assert schemas["RunPlanApply"]["additionalProperties"] is False
+    assert set(schemas["RunPlanApplyResult"]["required"]) == {
+        "dry_run",
+        "already_applied",
+        "previous_revision",
+        "applied_revision",
+        "effective_on",
+        "impact",
+        "state",
+    }
+    assert set(
+        schemas["RunPlanDiscardedPrescription"]["properties"]["reason"]["enum"]
+    ) == {"slot_removed", "exercise_changed", "set_structure_changed", "workout_removed"}
     for name, fields in {
         "RunPlanState": {
             "plan_run_id",

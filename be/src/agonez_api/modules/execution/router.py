@@ -4,7 +4,12 @@ from typing import Annotated, Any, Literal, cast
 from fastapi import APIRouter, Body, Depends, Path, Query, Request, Response, status
 
 from agonez_api.modules.execution.run_plan import RunPlanService
-from agonez_api.modules.execution.run_plan_schemas import RunPlanDiscard, RunPlanState
+from agonez_api.modules.execution.run_plan_schemas import (
+    RunPlanApply,
+    RunPlanApplyResult,
+    RunPlanDiscard,
+    RunPlanState,
+)
 from agonez_api.modules.execution.schemas import (
     AnalysisQueue,
     CalendarResponse,
@@ -180,6 +185,24 @@ async def discard_run_plan_changes(
 ) -> RunPlanState:
     """Reset the working copy to the current applied revision."""
     return await service.discard(plan_run_id, payload)
+
+
+@router.post(
+    "/plan-runs/{plan_run_id}/run-plan/apply",
+    response_model=RunPlanApplyResult,
+    responses=ERROR_RESPONSES,
+)
+async def apply_run_plan_changes(
+    plan_run_id: Identifier,
+    payload: Annotated[RunPlanApply, Body()],
+    service: Annotated[RunPlanService, Depends(get_run_plan_service)],
+) -> RunPlanApplyResult:
+    """Apply the working copy to the run from today on; ``dry_run`` reports the impact only.
+
+    Executed and settled sessions never change. Pending sessions follow the new revision;
+    saved analysis prescriptions are rebased or discarded and reported (``04`` §1.3).
+    """
+    return await service.apply(plan_run_id, payload)
 
 
 @router.get(

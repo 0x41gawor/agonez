@@ -260,6 +260,22 @@ def rebase_prescription(s, unit):
                      name/description/warmup/stretch snapshots, updated_at = clock_timestamp()
 ```
 
+As implemented (T3.4, `RunPlanRepository._rebase_prescription`, decision in
+`run_plan_apply.rebase_reason`):
+
+- The checks run in the order shown; a changed set structure is discarded and reported, loads are
+  not carried over by role (Q4 default).
+- A workout prescription that carries the athlete's workout comment is **kept** (rebound to the new
+  unit with fresh snapshots) even when no exercise prescription remains; without a comment it is
+  deleted as above.
+- A `scheduled` session of a removed workout is deleted (§5.2); each of its analysis rows is
+  reported with reason `workout_removed`. Its plan-fallback rows are not counted in
+  `fallback_cleared` (nothing regenerates them).
+- `name` of a discarded item is what was prescribed: the slot name, else the exercise name;
+  `loads_kg` are the saved loads in set order (`null` for a set without one).
+- `load_step_kg_snapshot` is refreshed with the effective step (the variant's, else the exercise's
+  resistance-source default), as fallback preparation writes it.
+
 `roles(sets)` is the ordered list of set roles; equal lists imply equal count. The bumped
 `updated_at` values change mobile `prescription_version` (`mobile_execution/repository.py:2953`) and
 desktop `expected_version`, so stale clients get the existing conflict responses.

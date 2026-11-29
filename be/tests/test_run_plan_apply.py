@@ -1,6 +1,7 @@
-"""Pure decisions of a run-plan Apply (T3.3; ``03`` §1, §2, §5) and its request model."""
+"""Pure decisions of a run-plan Apply (T3.3, T3.4; ``03`` §1, §2, §5, §6) and its request model."""
 
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -11,12 +12,15 @@ from agonez_api.modules.execution.run_plan_apply import (
     Redate,
     SessionClass,
     classify_sessions,
+    discarded_prescription,
     event_microcycle,
+    rebase_reason,
     rebound_date,
 )
 from agonez_api.modules.execution.run_plan_schemas import (
     RunPlanApply,
     RunPlanApplyImpact,
+    RunPlanDiscardedPrescription,
     RunPlanImpactSummary,
 )
 
@@ -215,3 +219,68 @@ def test_t_api_ap_02_an_apply_has_no_effective_date() -> None:
     ):
         with pytest.raises(ValidationError):
             RunPlanApply.model_validate({**body, **invalid})
+
+
+# --- T-UNIT-PRX-01: rebase or discard a saved analysis prescription (03 §6) ----------------
+
+
+def test_unit_prx_01_rebase_reason_for_each_case() -> None:
+    slot = {"exercise_id": 7}
+    working = ["working", "working", "working"]
+
+    def reason(slot_row: dict[str, int] | None, exercise: int, saved: list[str]) -> str | None:
+        return rebase_reason(
+            slot=slot_row,
+            slot_set_roles=working if slot_row else [],
+            prescribed_exercise_id=exercise,
+            prescribed_set_roles=saved,
+        )
+
+    assert reason(slot, 7, working) is None
+    assert reason(None, 7, working) == "slot_removed"
+    assert reason(slot, 8, working) == "exercise_changed"
+    assert reason(slot, 7, working[:2]) == "set_structure_changed"
+    assert reason(slot, 7, [*working, "working"]) == "set_structure_changed"
+    assert reason(slot, 7, ["rampup", "working", "working"]) == "set_structure_changed"
+    assert reason(slot, 7, ["working", "working", "rampup"]) == "set_structure_changed"
+    # The checks run in that order: a replaced exercise with other sets is exercise_changed.
+    assert reason(slot, 8, working[:1]) == "exercise_changed"
+
+
+def test_unit_prx_01_equal_roles_with_other_rep_ranges_are_compatible() -> None:
+    """Only the roles count; reps, RIR, model and load step are refreshed by the rebase."""
+    assert (
+        rebase_reason(
+            slot={"exercise_id": 3, "rep_min": 8, "rep_max": 12},
+            slot_set_roles=("rampup", "working_topset", "working_backoff"),
+            prescribed_exercise_id=3,
+            prescribed_set_roles=["rampup", "working_topset", "working_backoff"],
+        )
+        is None
+    )
+
+
+def test_a_discarded_prescription_reports_its_loads_in_set_order() -> None:
+    row = discarded_prescription(
+        session_id=5,
+        scheduled_date=date(2027, 1, 9),
+        prescription={
+            "exercise_track_id": 12,
+            "name": "Pec deck",
+            "sets": [
+                {"prescribed_load_kg": Decimal("40.000")},
+                {"prescribed_load_kg": None},
+                {"prescribed_load_kg": Decimal("37.500")},
+            ],
+        },
+        reason="exercise_changed",
+    )
+    assert row == {
+        "session_id": 5,
+        "scheduled_date": date(2027, 1, 9),
+        "exercise_trace_id": 12,
+        "name": "Pec deck",
+        "reason": "exercise_changed",
+        "loads_kg": [40.0, None, 37.5],
+    }
+    assert RunPlanDiscardedPrescription.model_validate(row).loads_kg == [40.0, None, 37.5]

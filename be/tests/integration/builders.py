@@ -240,6 +240,34 @@ async def finalize_session(
         ),
         201,
     )
+    result = await complete_workout(
+        client,
+        workout_id,
+        snapshot,
+        prescription,
+        started_at,
+        load_kg=load_kg,
+        device_id=device_id,
+        substitutes=substitutes,
+    )
+    return FinalizedWorkout(workout_id=workout_id, prescription=prescription, result=result)
+
+
+async def complete_workout(
+    client: httpx.AsyncClient,
+    workout_id: UUID,
+    snapshot: Mapping[str, Any],
+    prescription: Mapping[str, Any],
+    started_at: datetime,
+    *,
+    load_kg: float = 20.0,
+    device_id: UUID = DEVICE_ID,
+    substitutes: Mapping[int, int] | None = None,
+) -> dict[str, Any]:
+    """Perform every prescribed set of a started workout and finalize it (``finalize_session``
+    after its start); ``snapshot`` is the start response, ``prescription`` the one started."""
+    headers = {"X-Agonez-Device-Id": str(device_id)}
+    at = started_at.isoformat()
     performance_ids = {
         item["exercise_prescription_id"]: item["exercise_performance_id"]
         for item in snapshot["performance"]["exercises"]
@@ -312,7 +340,7 @@ async def finalize_session(
             },
         )
     )
-    return FinalizedWorkout(workout_id=workout_id, prescription=prescription, result=result)
+    return dict(result)
 
 
 async def table_names(connection: AsyncConnection, *schemas: str) -> list[str]:

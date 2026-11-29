@@ -11,6 +11,7 @@ from psycopg.types.json import Jsonb
 
 from agonez_api.core.database import DatabasePool
 from agonez_api.modules.execution.errors import conflict, invalid, not_found
+from agonez_api.modules.execution.lifecycle import reconcile_run_dates
 from agonez_api.modules.execution.progression import (
     PerformedSet,
     PlannedSet,
@@ -193,36 +194,10 @@ class MobileExecutionRepository:
         self._pool = pool
 
     async def reconcile(self, plan_run_id: int | None, as_of: date) -> None:
+        """Date-owned transitions, locking rows in id order like Apply (``lifecycle.py``)."""
         async with self._pool.connection() as connection:
             async with connection.transaction():
-                await self._execute(
-                    connection,
-                    """
-                    UPDATE exec.plan_runs
-                    SET status = 'active', updated_at = clock_timestamp()
-                    WHERE (%s::integer IS NULL OR id = %s)
-                      AND status = 'scheduled' AND starts_on <= %s
-                    """,
-                    (plan_run_id, plan_run_id, as_of),
-                )
-                await self._execute(
-                    connection,
-                    """
-                    UPDATE exec.workout_sessions AS session
-                    SET status = 'missed', updated_at = clock_timestamp()
-                    WHERE (%s::integer IS NULL OR session.plan_run_id = %s)
-                      AND session.status = 'scheduled'
-                      AND session.scheduled_date < %s
-                      AND NOT EXISTS (
-                          SELECT 1
-                          FROM exec.workout_unit_prescriptions AS prescription
-                          JOIN exec.workout_unit_performances AS performance
-                            ON performance.workout_unit_prescription_id = prescription.id
-                          WHERE prescription.workout_session_id = session.id
-                      )
-                    """,
-                    (plan_run_id, plan_run_id, as_of),
-                )
+                await reconcile_run_dates(connection, plan_run_id, as_of)
 
     async def list_plan_runs(self, *, as_of: date) -> list[Row]:
         async with self._pool.connection() as connection:

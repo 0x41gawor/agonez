@@ -28,13 +28,17 @@ from agonez_api.modules.execution.errors import (
     invalid,
     not_found,
 )
+from agonez_api.modules.execution.lifecycle import reconcile_run_dates
 from agonez_api.modules.execution.run_plan_apply import (
+    WORKOUT_REMOVED,
     ApplyImpact,
     Redate,
     SessionClass,
     classify_sessions,
     current_microcycle,
+    discarded_prescription,
     event_microcycle,
+    rebase_reason,
     rebound_date,
 )
 from agonez_api.modules.execution.run_plan_schemas import RunPlanApply, RunPlanDiscard
@@ -127,8 +131,9 @@ class AppliedTree:
     """The new applied revision, as reconciliation needs it (every slot has one DEFAULT)."""
 
     units: list[Row]  # id, day_id, day_ordinal, lineage_key, name, description
-    slots_by_unit: dict[int, list[Row]]  # by ordinal: id, lineage_key, name, exercise_* ...
+    slots_by_unit: dict[int, list[Row]]  # by ordinal: id, lineage_key, name, variant_id, ...
     exercises_by_slot: dict[int, list[int]]  # every variant's exercise, for setup notes
+    set_roles_by_variant: dict[int, list[str]]  # DEFAULT variants: set roles by ordinal
 
     def unit_by_lineage(self) -> dict[UUID, Row]:
         return {cast(UUID, unit["lineage_key"]): unit for unit in self.units}
@@ -687,43 +692,6 @@ def _revision_ref(revision: Row, *, released: bool) -> Row:
     return {**ref, "released_at": revision["released_at"]} if released else ref
 
 
-async def reconcile_run_dates(connection: Any, plan_run_id: int | None, as_of: date) -> None:
-    """Date-owned lifecycle transitions, in the caller's transaction (all runs for ``None``).
-
-    A scheduled run whose start date has come becomes active; a scheduled session whose date
-    has passed without a performance becomes missed. ``ExecutionRepository.reconcile`` runs
-    it before every Execution read; Apply runs it under its locks (``03`` §2 step 0).
-    """
-    await _execute(
-        connection,
-        """
-        UPDATE exec.plan_runs
-        SET status = 'active', updated_at = clock_timestamp()
-        WHERE (%s::integer IS NULL OR id = %s)
-          AND status = 'scheduled' AND starts_on <= %s
-        """,
-        (plan_run_id, plan_run_id, as_of),
-    )
-    await _execute(
-        connection,
-        """
-        UPDATE exec.workout_sessions AS session
-        SET status = 'missed', updated_at = clock_timestamp()
-        WHERE (%s::integer IS NULL OR session.plan_run_id = %s)
-          AND session.status = 'scheduled'
-          AND session.scheduled_date < %s
-          AND NOT EXISTS (
-              SELECT 1
-              FROM exec.workout_unit_prescriptions AS prescription
-              JOIN exec.workout_unit_performances AS performance
-                ON performance.workout_unit_prescription_id = prescription.id
-              WHERE prescription.workout_session_id = session.id
-          )
-        """,
-        (plan_run_id, plan_run_id, as_of),
-    )
-
-
 async def _reconcile_execution(
     connection: Any,
     *,
@@ -751,6 +719,7 @@ async def _reconcile_execution(
         connection,
         plan_run_id=plan_run_id,
         previous_revision_id=previous_revision_id,
+        revision_id=revision_id,
         tree=tree,
         today=today,
         impact=impact,
@@ -821,7 +790,8 @@ async def _load_applied_tree(connection: Any, revision_id: int) -> AppliedTree:
         connection,
         """
         SELECT slot.id, slot.workout_unit_id, slot.lineage_key, slot.ordinal, slot.name,
-               variant.exercise_id, exercise.name AS exercise_name, variant.progression_id
+               variant.id AS variant_id, variant.exercise_id,
+               exercise.name AS exercise_name, variant.progression_id
         FROM plans.exercise_slots AS slot
         JOIN plans.workout_unit_prescriptions AS unit ON unit.id = slot.workout_unit_id
         JOIN plans.day_prescriptions AS day ON day.id = unit.day_id
@@ -847,6 +817,26 @@ async def _load_applied_tree(connection: Any, revision_id: int) -> AppliedTree:
         """,
         (revision_id,),
     )
+    sets = await _fetch_all(
+        connection,
+        """
+        SELECT item.exercise_variant_id, item.role::text AS role
+        FROM plans.set_infra_prescriptions AS item
+        JOIN plans.exercise_variants AS variant
+          ON variant.id = item.exercise_variant_id AND variant.variant_type = 'DEFAULT'
+        JOIN plans.exercise_slots AS slot ON slot.id = variant.slot_id
+        JOIN plans.workout_unit_prescriptions AS unit ON unit.id = slot.workout_unit_id
+        JOIN plans.day_prescriptions AS day ON day.id = unit.day_id
+        WHERE day.revision_id = %s
+        ORDER BY item.exercise_variant_id, item.ordinal
+        """,
+        (revision_id,),
+    )
+    set_roles_by_variant: dict[int, list[str]] = {}
+    for item in sets:
+        set_roles_by_variant.setdefault(cast(int, item["exercise_variant_id"]), []).append(
+            cast(str, item["role"])
+        )
     slots_by_unit: dict[int, list[Row]] = {}
     for slot in slots:
         slots_by_unit.setdefault(cast(int, slot["workout_unit_id"]), []).append(slot)
@@ -855,7 +845,7 @@ async def _load_applied_tree(connection: Any, revision_id: int) -> AppliedTree:
         exercises_by_slot.setdefault(cast(int, row["slot_id"]), []).append(
             cast(int, row["exercise_id"])
         )
-    return AppliedTree(units, slots_by_unit, exercises_by_slot)
+    return AppliedTree(units, slots_by_unit, exercises_by_slot, set_roles_by_variant)
 
 
 async def _lineage_outline(connection: Any, revision_id: int) -> dict[UUID, set[UUID]]:
@@ -1030,11 +1020,13 @@ async def _reconcile_sessions(
     *,
     plan_run_id: int,
     previous_revision_id: int,
+    revision_id: int,
     tree: AppliedTree,
     today: date,
     impact: ApplyImpact,
 ) -> tuple[set[tuple[int, int]], Counter[date]]:
-    """Rebind, delete or retain the pending sessions (``03`` §5.1, §5.2).
+    """Rebind, delete or retain the pending sessions (``03`` §5.1, §5.2) and rebase the
+    prescriptions of the rebound ones (``03`` §6).
 
     Returns the (microcycle, workout track) occurrences that remain and how many
     non-cancelled sessions each date holds, for creating the missing sessions.
@@ -1051,17 +1043,7 @@ async def _reconcile_sessions(
                bound.revision_no AS bound_revision_no,
                source_unit.name AS bound_workout_name,
                prescription.id AS workout_prescription_id,
-               prescription.prescription_comment AS workout_prescription_comment,
-               (
-                   SELECT count(*) FROM exec.exercise_unit_prescriptions AS exercise
-                   WHERE exercise.workout_unit_prescription_id = prescription.id
-                     AND exercise.generation_source = 'plan_fallback'
-               ) AS fallback_exercises,
-               (
-                   SELECT count(*) FROM exec.exercise_unit_prescriptions AS exercise
-                   WHERE exercise.workout_unit_prescription_id = prescription.id
-                     AND exercise.generation_source <> 'plan_fallback'
-               ) AS analysis_exercises
+               prescription.prescription_comment AS workout_prescription_comment
         FROM exec.workout_sessions AS session
         JOIN exec.microcycles AS mc ON mc.id = session.microcycle_id
         JOIN exec.workout_unit_tracks AS track ON track.id = session.workout_unit_track_id
@@ -1077,6 +1059,7 @@ async def _reconcile_sessions(
         (plan_run_id,),
     )
     classes = classify_sessions(sessions, today=today, current_revision_id=previous_revision_id)
+    prescriptions = await _saved_exercise_prescriptions(connection, plan_run_id)
     executed_dates: dict[int, set[date]] = {}
     occupied: Counter[date] = Counter()
     occurrences: set[tuple[int, int]] = set()
@@ -1109,8 +1092,18 @@ async def _reconcile_sessions(
         if unit is None:
             if row["status"] == "scheduled":
                 # A projection, not history: delete it (prescriptions cascade). Never turn it
-                # into a cancellation, which would count against adherence later.
-                _refuse_saved_prescription(row)
+                # into a cancellation, which would count against adherence later. Loads the
+                # athlete saved for it are reported; prepared fallback rows just go.
+                for prescription in prescriptions.get(row["workout_prescription_id"], []):
+                    if prescription["generation_source"] != "plan_fallback":
+                        impact.analysis_discarded.append(
+                            discarded_prescription(
+                                session_id=session_id,
+                                scheduled_date=cast(date, row["scheduled_date"]),
+                                prescription=prescription,
+                                reason=WORKOUT_REMOVED,
+                            )
+                        )
                 await _execute(
                     connection, "DELETE FROM exec.workout_sessions WHERE id = %s", (session_id,)
                 )
@@ -1151,34 +1144,241 @@ async def _reconcile_sessions(
             occupied[scheduled_date] += 1
         elif redate is Redate.SKIPPED:
             impact.redate_skipped += 1
-        await _rebase_prescription(connection, row, impact)
+        if row["workout_prescription_id"] is not None:
+            await _rebase_prescription(
+                connection,
+                session_id=session_id,
+                scheduled_date=scheduled_date,
+                workout_prescription_id=cast(int, row["workout_prescription_id"]),
+                keep_workout=bool(row["workout_prescription_comment"]),
+                exercises=prescriptions.get(row["workout_prescription_id"], []),
+                unit=unit,
+                tree=tree,
+                revision_id=revision_id,
+                impact=impact,
+            )
     return occurrences, occupied
 
 
-def _refuse_saved_prescription(row: Row) -> None:
-    """Prescriptions entered by the athlete are rebased or reported by T3.4 (``03`` §6)."""
-    if row["analysis_exercises"] or row["workout_prescription_comment"]:
-        raise NotImplementedError(
-            f"Session {row['session_id']} has a saved analysis prescription; rebasing and "
-            "reporting it is not implemented yet (03 §6, T3.4)"
-        )
+async def _saved_exercise_prescriptions(connection: Any, plan_run_id: int) -> dict[int, list[Row]]:
+    """The exercise prescriptions of the run's unexecuted sessions, by workout prescription.
 
-
-async def _rebase_prescription(connection: Any, row: Row, impact: ApplyImpact) -> None:
-    """``03`` §6 for a rebound session, plan-fallback rows only (the rest is T3.4).
-
-    A plan-fallback prescription is a copy of the old plan: delete it, so that the next
-    "prepare" regenerates it from the new revision. Its workout prescription goes with it.
+    Each row: ``id``, ``exercise_track_id``, ``lineage_key`` (of its track),
+    ``generation_source``, ``prescribed_exercise_id``, ``name`` (what was prescribed: the
+    slot name or the exercise name) and ``sets`` (``id``, ``role``, ``prescribed_load_kg``
+    in ordinal order).
     """
-    if row["workout_prescription_id"] is None:
+    exercises = await _fetch_all(
+        connection,
+        """
+        SELECT exercise.id, exercise.workout_unit_prescription_id,
+               exercise.exercise_unit_track_id AS exercise_track_id,
+               track.plan_lineage_key AS lineage_key,
+               exercise.generation_source::text AS generation_source,
+               exercise.prescribed_exercise_id,
+               COALESCE(exercise.slot_name_snapshot, catalog.name) AS name
+        FROM exec.exercise_unit_prescriptions AS exercise
+        JOIN exec.workout_unit_prescriptions AS workout
+          ON workout.id = exercise.workout_unit_prescription_id
+        JOIN exec.workout_sessions AS session ON session.id = workout.workout_session_id
+        JOIN exec.exercise_unit_tracks AS track ON track.id = exercise.exercise_unit_track_id
+        JOIN core.exercises AS catalog ON catalog.id = exercise.prescribed_exercise_id
+        WHERE session.plan_run_id = %s
+          AND session.status NOT IN ('in_progress', 'completed')
+        ORDER BY exercise.workout_unit_prescription_id, exercise.ordinal, exercise.id
+        """,
+        (plan_run_id,),
+    )
+    sets = await _fetch_all(
+        connection,
+        """
+        SELECT item.id, item.exercise_unit_prescription_id, item.ordinal,
+               item.set_role_snapshot::text AS role, item.prescribed_load_kg
+        FROM exec.set_prescriptions AS item
+        JOIN exec.exercise_unit_prescriptions AS exercise
+          ON exercise.id = item.exercise_unit_prescription_id
+        JOIN exec.workout_unit_prescriptions AS workout
+          ON workout.id = exercise.workout_unit_prescription_id
+        JOIN exec.workout_sessions AS session ON session.id = workout.workout_session_id
+        WHERE session.plan_run_id = %s
+          AND session.status NOT IN ('in_progress', 'completed')
+        ORDER BY item.exercise_unit_prescription_id, item.ordinal, item.id
+        """,
+        (plan_run_id,),
+    )
+    sets_by_exercise: dict[int, list[Row]] = {}
+    for item in sets:
+        sets_by_exercise.setdefault(cast(int, item["exercise_unit_prescription_id"]), []).append(
+            item
+        )
+    by_workout: dict[int, list[Row]] = {}
+    for exercise in exercises:
+        by_workout.setdefault(cast(int, exercise["workout_unit_prescription_id"]), []).append(
+            {**exercise, "sets": sets_by_exercise.get(cast(int, exercise["id"]), [])}
+        )
+    return by_workout
+
+
+# Phase one of the ordinal move (``03`` §6): UNIQUE (workout prescription, ordinal) of
+# exec.exercise_unit_prescriptions is not deferrable, so kept rows first move out of the way.
+ORDINAL_PARKING_OFFSET = 1_000_000
+
+
+async def _rebase_prescription(
+    connection: Any,
+    *,
+    session_id: int,
+    scheduled_date: date,
+    workout_prescription_id: int,
+    keep_workout: bool,
+    exercises: Sequence[Row],
+    unit: Row,
+    tree: AppliedTree,
+    revision_id: int,
+    impact: ApplyImpact,
+) -> None:
+    """``03`` §6 for one rebound session: clear, discard or rebase each exercise prescription.
+
+    - Plan-fallback rows are a copy of the old plan: deleted, so that the next "prepare"
+      regenerates them from the new revision (``fallback_cleared``).
+    - Analysis rows (saved by the athlete) whose slot was removed, whose exercise was
+      replaced or whose set roles changed are deleted and reported with their loads
+      (``analysis_discarded``, ``rebase_reason``).
+    - The other analysis rows keep their loads and comments; they move to the new slot,
+      variant and sets (ordinal in two phases), their plan snapshots and their sets' rep
+      ranges and RIR are refreshed, and ``updated_at`` moves on, so clients holding the
+      old version (desktop ``expected_version``, mobile ``prescription_version``) conflict.
+
+    The workout prescription is deleted when nothing is left in it, unless it carries a
+    workout comment the athlete wrote; otherwise it is rebound to the new revision's unit
+    with fresh snapshots.
+    """
+    slots = {
+        cast(UUID, slot["lineage_key"]): slot
+        for slot in tree.slots_by_unit.get(cast(int, unit["id"]), [])
+    }
+    dropped: list[int] = []
+    kept: list[tuple[Row, Row]] = []
+    for exercise in exercises:
+        if exercise["generation_source"] == "plan_fallback":
+            dropped.append(cast(int, exercise["id"]))
+            impact.fallback_cleared += 1
+            continue
+        slot = slots.get(cast(UUID, exercise["lineage_key"]))
+        reason = rebase_reason(
+            slot=slot,
+            slot_set_roles=(
+                tree.set_roles_by_variant.get(cast(int, slot["variant_id"]), [])
+                if slot is not None
+                else []
+            ),
+            prescribed_exercise_id=cast(int, exercise["prescribed_exercise_id"]),
+            prescribed_set_roles=[cast(str, item["role"]) for item in exercise["sets"]],
+        )
+        if reason is not None:
+            dropped.append(cast(int, exercise["id"]))
+            impact.analysis_discarded.append(
+                discarded_prescription(
+                    session_id=session_id,
+                    scheduled_date=scheduled_date,
+                    prescription=exercise,
+                    reason=reason,
+                )
+            )
+            continue
+        assert slot is not None  # rebase_reason answers slot_removed without one
+        kept.append((exercise, slot))
+    if dropped:
+        await _execute(
+            connection,
+            "DELETE FROM exec.exercise_unit_prescriptions WHERE id = ANY(%s)",
+            (dropped,),
+        )
+    if kept:
+        await _execute(
+            connection,
+            """
+            UPDATE exec.exercise_unit_prescriptions SET ordinal = ordinal + %s
+            WHERE id = ANY(%s)
+            """,
+            (ORDINAL_PARKING_OFFSET, [cast(int, exercise["id"]) for exercise, _ in kept]),
+        )
+    for exercise, slot in kept:
+        await _execute(
+            connection,
+            """
+            UPDATE exec.exercise_unit_prescriptions AS exercise
+            SET ordinal = slot.ordinal,
+                source_plan_exercise_slot_id = slot.id,
+                source_plan_exercise_variant_id = variant.id,
+                source_progression_id = variant.progression_id,
+                slot_name_snapshot = slot.name,
+                plan_description_snapshot = slot.description,
+                plan_goal_snapshot = slot.goal,
+                slot_role_snapshot = slot.role,
+                progression_model_slug_snapshot = variant.progression_model_slug,
+                load_step_kg_snapshot = COALESCE(
+                    variant.load_step_kg, defaults.default_load_step_kg
+                ),
+                updated_at = clock_timestamp()
+            FROM plans.exercise_slots AS slot
+            JOIN plans.exercise_variants AS variant
+              ON variant.slot_id = slot.id AND variant.variant_type = 'DEFAULT'
+            JOIN core.exercises AS catalog ON catalog.id = variant.exercise_id
+            LEFT JOIN core.resistance_source_load_defaults AS defaults
+              ON defaults.resistance_source = catalog.resistance_source
+            WHERE exercise.id = %s AND slot.id = %s
+            """,
+            (exercise["id"], slot["id"]),
+        )
+        # Same roles in the same order (rebase_reason): pair the sets by position.
+        plan_sets = await _fetch_all(
+            connection,
+            """
+            SELECT id FROM plans.set_infra_prescriptions
+            WHERE exercise_variant_id = %s
+            ORDER BY ordinal
+            """,
+            (slot["variant_id"],),
+        )
+        for saved, planned in zip(exercise["sets"], plan_sets, strict=True):
+            await _execute(
+                connection,
+                """
+                UPDATE exec.set_prescriptions AS saved
+                SET source_plan_set_infra_id = planned.id,
+                    rep_min = planned.rep_min,
+                    rep_max = planned.rep_max,
+                    target_rir = planned.rir
+                FROM plans.set_infra_prescriptions AS planned
+                WHERE saved.id = %s AND planned.id = %s
+                """,
+                (saved["id"], planned["id"]),
+            )
+        impact.analysis_rebased += 1
+    if not kept and not keep_workout:
+        await _execute(
+            connection,
+            "DELETE FROM exec.workout_unit_prescriptions WHERE id = %s",
+            (workout_prescription_id,),
+        )
         return
-    _refuse_saved_prescription(row)
     await _execute(
         connection,
-        "DELETE FROM exec.workout_unit_prescriptions WHERE id = %s",
-        (row["workout_prescription_id"],),
+        """
+        UPDATE exec.workout_unit_prescriptions AS workout
+        SET source_plan_revision_id = %s,
+            source_plan_workout_unit_id = unit.id,
+            name_snapshot = unit.name,
+            description_snapshot = unit.description,
+            warmup_notes_snapshot = unit.warmup_notes,
+            stretch_notes_snapshot = unit.stretch_notes,
+            updated_at = clock_timestamp()
+        FROM plans.workout_unit_prescriptions AS unit
+        WHERE workout.id = %s AND unit.id = %s
+        """,
+        (revision_id, workout_prescription_id, unit["id"]),
     )
-    impact.fallback_cleared += cast(int, row["fallback_exercises"])
 
 
 async def _ensure_sessions(

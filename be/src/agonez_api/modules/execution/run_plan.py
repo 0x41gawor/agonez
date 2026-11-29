@@ -1,8 +1,8 @@
 """Run-plan lifecycle operations of one plan run (``02`` §3.2; ``04`` §1).
 
 Reading the state and a revision, discarding the working copy's changes and applying them
-to the run. Editing the working copy itself goes through the Plans API. The Apply route is
-registered with T3.4 (prescription rebase); until then only tests call ``apply``.
+to the run (``POST …/run-plan/apply``, T3.4). Editing the working copy itself goes through
+the Plans API.
 """
 
 from collections.abc import Callable

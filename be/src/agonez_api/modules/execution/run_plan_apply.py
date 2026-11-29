@@ -106,6 +106,55 @@ def rebound_date(
     return new_date, Redate.REDATED
 
 
+# ``04`` §1.3 ``analysis_discarded[].reason``.
+SLOT_REMOVED = "slot_removed"
+EXERCISE_CHANGED = "exercise_changed"
+SET_STRUCTURE_CHANGED = "set_structure_changed"
+WORKOUT_REMOVED = "workout_removed"
+
+
+def rebase_reason(
+    *,
+    slot: Row | None,
+    slot_set_roles: Sequence[str],
+    prescribed_exercise_id: int,
+    prescribed_set_roles: Sequence[str],
+) -> str | None:
+    """Why a saved analysis prescription cannot follow its slot into the new revision
+    (``03`` §6, T-UNIT-PRX-01), or ``None`` when it can be rebased with its loads.
+
+    ``slot`` is the new revision's slot with the prescription track's lineage in the
+    session's workout (``None``: the exercise was removed); its ``exercise_id`` is the DEFAULT
+    variant's. Set roles are compared in ordinal order, so equal lists mean equal counts; rep
+    ranges, RIR, progression model and load step may differ (they are refreshed). Q4 default:
+    a changed set structure is discarded and reported, loads are not carried over by role.
+    """
+    if slot is None:
+        return SLOT_REMOVED
+    if slot["exercise_id"] != prescribed_exercise_id:
+        return EXERCISE_CHANGED
+    if list(slot_set_roles) != list(prescribed_set_roles):
+        return SET_STRUCTURE_CHANGED
+    return None
+
+
+def discarded_prescription(
+    *, session_id: int, scheduled_date: date, prescription: Row, reason: str
+) -> Row:
+    """One ``analysis_discarded`` item; ``loads_kg`` are the saved loads in set order."""
+    return {
+        "session_id": session_id,
+        "scheduled_date": scheduled_date,
+        "exercise_trace_id": prescription["exercise_track_id"],
+        "name": prescription["name"],
+        "reason": reason,
+        "loads_kg": [
+            None if item["prescribed_load_kg"] is None else float(item["prescribed_load_kg"])
+            for item in prescription["sets"]
+        ],
+    }
+
+
 def current_microcycle(microcycles: Sequence[Row], today: date) -> Row | None:
     return next(
         (item for item in microcycles if item["starts_on"] <= today <= item["ends_on"]),

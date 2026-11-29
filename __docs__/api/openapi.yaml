@@ -1229,6 +1229,57 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/exec/plan-runs/{plan_run_id}/run-plan/apply:
+    post:
+      tags:
+      - Execution
+      summary: Apply Run Plan Changes
+      description: 'Apply the working copy to the run from today on; ``dry_run`` reports the impact only.
+
+
+        Executed and settled sessions never change. Pending sessions follow the new revision;
+
+        saved analysis prescriptions are rebased or discarded and reported (``04`` §1.3).'
+      operationId: apply_run_plan_changes_api_v1_exec_plan_runs__plan_run_id__run_plan_apply_post
+      parameters:
+      - name: plan_run_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          title: Plan Run Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunPlanApply'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunPlanApplyResult'
+        '404':
+          description: Execution resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Execution state conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Execution request validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/exec/plan-runs/{plan_run_id}/analysis/queue:
     get:
       tags:
@@ -5850,6 +5901,12 @@ components:
       title: LoadDivergence
     LoadPoint:
       properties:
+        exercise_id:
+          type: integer
+          title: Exercise Id
+        exercise_name:
+          type: string
+          title: Exercise Name
         microcycle_ordinal:
           type: integer
           title: Microcycle Ordinal
@@ -5891,6 +5948,8 @@ components:
       additionalProperties: false
       type: object
       required:
+      - exercise_id
+      - exercise_name
       - microcycle_ordinal
       - date
       - performed_at
@@ -9282,6 +9341,112 @@ components:
       - microcycle_duration_days
       - version
       title: RunHeader
+    RunPlanAppliedRevision:
+      properties:
+        plan_revision_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Plan Revision Id
+        revision_no:
+          type: integer
+          title: Revision No
+        released_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Released At
+      additionalProperties: false
+      type: object
+      required:
+      - plan_revision_id
+      - revision_no
+      - released_at
+      title: RunPlanAppliedRevision
+    RunPlanApply:
+      properties:
+        draft_lock_version:
+          type: integer
+          minimum: 1.0
+          title: Draft Lock Version
+        expected_applied_revision_id:
+          type: integer
+          minimum: 1.0
+          title: Expected Applied Revision Id
+        note:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Note
+        dry_run:
+          type: boolean
+          title: Dry Run
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - draft_lock_version
+      - expected_applied_revision_id
+      title: RunPlanApply
+      description: '``04`` §1.3. There is no effective date: an Apply takes effect today (``01`` §10).'
+    RunPlanApplyImpact:
+      properties:
+        sessions:
+          $ref: '#/components/schemas/RunPlanSessionImpact'
+        workouts:
+          $ref: '#/components/schemas/RunPlanWorkoutImpact'
+        exercises:
+          $ref: '#/components/schemas/RunPlanExerciseImpact'
+        prescriptions:
+          $ref: '#/components/schemas/RunPlanPrescriptionImpact'
+        in_progress_session:
+          anyOf:
+          - $ref: '#/components/schemas/RunPlanInProgressSession'
+          - type: 'null'
+      additionalProperties: false
+      type: object
+      required:
+      - sessions
+      - workouts
+      - exercises
+      - prescriptions
+      - in_progress_session
+      title: RunPlanApplyImpact
+    RunPlanApplyResult:
+      properties:
+        dry_run:
+          type: boolean
+          title: Dry Run
+        already_applied:
+          type: boolean
+          title: Already Applied
+        previous_revision:
+          $ref: '#/components/schemas/RunPlanRevisionRef'
+        applied_revision:
+          $ref: '#/components/schemas/RunPlanAppliedRevision'
+        effective_on:
+          type: string
+          format: date
+          title: Effective On
+        impact:
+          anyOf:
+          - $ref: '#/components/schemas/RunPlanApplyImpact'
+          - type: 'null'
+        state:
+          $ref: '#/components/schemas/RunPlanState'
+      additionalProperties: false
+      type: object
+      required:
+      - dry_run
+      - already_applied
+      - previous_revision
+      - applied_revision
+      - effective_on
+      - impact
+      - state
+      title: RunPlanApplyResult
     RunPlanCurrentRevision:
       properties:
         plan_revision_id:
@@ -9338,6 +9503,46 @@ components:
       required:
       - draft_lock_version
       title: RunPlanDiscard
+    RunPlanDiscardedPrescription:
+      properties:
+        session_id:
+          type: integer
+          title: Session Id
+        scheduled_date:
+          type: string
+          format: date
+          title: Scheduled Date
+        exercise_trace_id:
+          type: integer
+          title: Exercise Trace Id
+        name:
+          type: string
+          title: Name
+        reason:
+          type: string
+          enum:
+          - slot_removed
+          - exercise_changed
+          - set_structure_changed
+          - workout_removed
+          title: Reason
+        loads_kg:
+          items:
+            anyOf:
+            - type: number
+            - type: 'null'
+          type: array
+          title: Loads Kg
+      additionalProperties: false
+      type: object
+      required:
+      - session_id
+      - scheduled_date
+      - exercise_trace_id
+      - name
+      - reason
+      - loads_kg
+      title: RunPlanDiscardedPrescription
     RunPlanDraftState:
       properties:
         plan_revision_id:
@@ -9365,6 +9570,49 @@ components:
       - updated_at
       - has_unapplied_changes
       title: RunPlanDraftState
+    RunPlanExerciseChange:
+      properties:
+        exercise_trace_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Exercise Trace Id
+        workout_trace_id:
+          type: integer
+          title: Workout Trace Id
+        workout_name:
+          type: string
+          title: Workout Name
+        name:
+          type: string
+          title: Name
+      additionalProperties: false
+      type: object
+      required:
+      - exercise_trace_id
+      - workout_trace_id
+      - workout_name
+      - name
+      title: RunPlanExerciseChange
+    RunPlanExerciseImpact:
+      properties:
+        added:
+          items:
+            $ref: '#/components/schemas/RunPlanExerciseChange'
+          type: array
+          title: Added
+        retired:
+          items:
+            $ref: '#/components/schemas/RunPlanExerciseChange'
+          type: array
+          title: Retired
+      additionalProperties: false
+      type: object
+      required:
+      - added
+      - retired
+      title: RunPlanExerciseImpact
+      description: Exercises added to or removed from workouts that the run keeps (not whole workouts).
     RunPlanHistoryEntry:
       properties:
         plan_revision_id:
@@ -9447,6 +9695,24 @@ components:
       - analysis_discarded
       title: RunPlanImpactSummary
       description: '``metadata.impact`` of a ``plan_revision_changed`` event written by Apply.'
+    RunPlanInProgressSession:
+      properties:
+        session_id:
+          type: integer
+          title: Session Id
+        workout_name:
+          type: string
+          title: Workout Name
+        keeps_revision_no:
+          type: integer
+          title: Keeps Revision No
+      additionalProperties: false
+      type: object
+      required:
+      - session_id
+      - workout_name
+      - keeps_revision_no
+      title: RunPlanInProgressSession
     RunPlanInfo:
       properties:
         plan_id:
@@ -9477,6 +9743,102 @@ components:
       - image_url
       title: RunPlanInfo
       description: The run plan's current identity. These fields are not revision-scoped (``01`` D14).
+    RunPlanPrescriptionImpact:
+      properties:
+        fallback_cleared:
+          type: integer
+          title: Fallback Cleared
+        analysis_rebased:
+          type: integer
+          title: Analysis Rebased
+        analysis_discarded:
+          items:
+            $ref: '#/components/schemas/RunPlanDiscardedPrescription'
+          type: array
+          title: Analysis Discarded
+      additionalProperties: false
+      type: object
+      required:
+      - fallback_cleared
+      - analysis_rebased
+      - analysis_discarded
+      title: RunPlanPrescriptionImpact
+    RunPlanRetiredWorkout:
+      properties:
+        workout_trace_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Workout Trace Id
+        name:
+          type: string
+          title: Name
+        sessions_removed:
+          type: integer
+          title: Sessions Removed
+        sessions_retained:
+          type: integer
+          title: Sessions Retained
+      additionalProperties: false
+      type: object
+      required:
+      - workout_trace_id
+      - name
+      - sessions_removed
+      - sessions_retained
+      title: RunPlanRetiredWorkout
+    RunPlanRevisionRef:
+      properties:
+        plan_revision_id:
+          type: integer
+          title: Plan Revision Id
+        revision_no:
+          type: integer
+          title: Revision No
+      additionalProperties: false
+      type: object
+      required:
+      - plan_revision_id
+      - revision_no
+      title: RunPlanRevisionRef
+    RunPlanSessionImpact:
+      properties:
+        rebound:
+          type: integer
+          title: Rebound
+        redated:
+          type: integer
+          title: Redated
+        added:
+          type: integer
+          title: Added
+        removed:
+          type: integer
+          title: Removed
+        retained:
+          type: integer
+          title: Retained
+        redate_skipped:
+          type: integer
+          title: Redate Skipped
+        deferred_to_next_microcycle:
+          type: integer
+          title: Deferred To Next Microcycle
+        untouched_executed:
+          type: integer
+          title: Untouched Executed
+      additionalProperties: false
+      type: object
+      required:
+      - rebound
+      - redated
+      - added
+      - removed
+      - retained
+      - redate_skipped
+      - deferred_to_next_microcycle
+      - untouched_executed
+      title: RunPlanSessionImpact
     RunPlanState:
       properties:
         plan_run_id:
@@ -9514,6 +9876,40 @@ components:
       - draft
       - history
       title: RunPlanState
+    RunPlanWorkoutChange:
+      properties:
+        workout_trace_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Workout Trace Id
+        name:
+          type: string
+          title: Name
+      additionalProperties: false
+      type: object
+      required:
+      - workout_trace_id
+      - name
+      title: RunPlanWorkoutChange
+    RunPlanWorkoutImpact:
+      properties:
+        added:
+          items:
+            $ref: '#/components/schemas/RunPlanWorkoutChange'
+          type: array
+          title: Added
+        retired:
+          items:
+            $ref: '#/components/schemas/RunPlanRetiredWorkout'
+          type: array
+          title: Retired
+      additionalProperties: false
+      type: object
+      required:
+      - added
+      - retired
+      title: RunPlanWorkoutImpact
     RunPosition:
       properties:
         microcycle_ordinal:

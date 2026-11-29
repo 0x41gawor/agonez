@@ -15,11 +15,11 @@ from agonez_api.modules.execution.domain import (
     version_of,
 )
 from agonez_api.modules.execution.errors import conflict, invalid, not_found
+from agonez_api.modules.execution.lifecycle import reconcile_run_dates
 from agonez_api.modules.execution.run_plan_repository import (
     RUN_PLAN_HEADER_COLUMNS,
     RUN_PLAN_HEADER_JOINS,
     RunPlanRepository,
-    reconcile_run_dates,
 )
 from agonez_api.modules.execution.schemas import (
     EventCreate,
