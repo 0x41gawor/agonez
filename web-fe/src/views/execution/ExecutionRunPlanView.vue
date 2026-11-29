@@ -11,6 +11,7 @@ import ExecutionSkeleton from '@/components/execution/ExecutionSkeleton.vue'
 import RunPlanApplyDialog from '@/components/execution/run-plan/RunPlanApplyDialog.vue'
 import RunPlanDefinition from '@/components/execution/run-plan/RunPlanDefinition.vue'
 import RunPlanHistory from '@/components/execution/run-plan/RunPlanHistory.vue'
+import RunPlanPromoteDialog from '@/components/execution/run-plan/RunPlanPromoteDialog.vue'
 import RunPlanRevisionDrawer from '@/components/execution/run-plan/RunPlanRevisionDrawer.vue'
 import { executionContextKey } from '@/features/execution/context'
 import { appliedSummary, type AppliedSummary } from '@/features/plans/run-plan'
@@ -31,6 +32,8 @@ const actionError = ref<string | null>(null)
 const discarding = ref(false)
 const applyOpen = ref(false)
 const applied = ref<AppliedSummary | null>(null)
+const promoteOpen = ref(false)
+const preparingPromote = ref(false)
 const viewing = ref<RunPlanHistoryEntry | null>(null)
 let latestRequest = 0
 
@@ -78,11 +81,27 @@ function reviewAndApply(): void {
 }
 
 /**
- * The Apply dialog's "Reload and review": reads what `reload` reads, but rejects when the plan
- * cannot be read. Nothing here shows the loading state, so the dialog stays mounted.
+ * Reads what `reload` reads, but rejects when the plan cannot be read: for the Apply dialog's
+ * "Reload and review" and before the promote dialog opens. Nothing here shows the loading state,
+ * so an open dialog stays mounted.
  */
-async function refreshForApply(): Promise<void> {
+async function refreshInPlace(): Promise<void> {
   await Promise.all([fetchRunPlan(), context.refresh?.()])
+}
+
+/** "Save as new plan…": the dialog names revisions, so they are read again first (`05` §7). */
+async function startPromote(): Promise<void> {
+  if (preparingPromote.value || discarding.value) return
+  preparingPromote.value = true
+  actionError.value = null
+  try {
+    await refreshInPlace()
+    promoteOpen.value = true
+  } catch {
+    actionError.value = t('execution.runPlan.refreshFailed')
+  } finally {
+    preparingPromote.value = false
+  }
 }
 
 async function finishApply(result: RunPlanApplyResult): Promise<void> {
@@ -110,7 +129,7 @@ function staleDiscardMessage(caught: unknown): string | null {
 
 async function discard(): Promise<void> {
   const current = state.value
-  if (!current || discarding.value) return
+  if (!current || discarding.value || preparingPromote.value) return
   if (!window.confirm(t('execution.runPlan.discardConfirm', { revision: current.current_revision.revision_no }))) return
   discarding.value = true
   actionError.value = null
@@ -166,8 +185,10 @@ watch(() => locale.current, () => void catalog.load(true))
             class="button primary"
             :to="{ name: 'execution-run-plan-editor', params: { runId: state.plan_run_id } }"
           >{{ $t('execution.runPlan.edit') }}</RouterLink>
-          <!-- T5.2 enables this with RunPlanPromoteDialog (`05` §7). -->
-          <button class="button" type="button" data-testid="run-plan-promote" disabled>{{ $t('execution.runPlan.promote') }}</button>
+          <button
+            class="button" type="button" data-testid="run-plan-promote"
+            :disabled="discarding || preparingPromote" @click="startPromote"
+          >{{ $t('execution.runPlan.promote') }}</button>
         </div>
       </header>
 
@@ -188,8 +209,8 @@ watch(() => locale.current, () => void catalog.load(true))
       <div v-if="showUnapplied" class="run-plan-unapplied" data-testid="run-plan-unapplied" role="status">
         <span><i aria-hidden="true">●</i> {{ $t('execution.runPlan.unapplied') }}</span>
         <div class="run-plan-actions">
-          <button class="button primary" type="button" data-testid="run-plan-review" :disabled="discarding" @click="reviewAndApply">{{ $t('execution.runPlan.review') }}</button>
-          <button class="button" type="button" data-testid="run-plan-discard" :disabled="discarding" @click="discard">
+          <button class="button primary" type="button" data-testid="run-plan-review" :disabled="discarding || preparingPromote" @click="reviewAndApply">{{ $t('execution.runPlan.review') }}</button>
+          <button class="button" type="button" data-testid="run-plan-discard" :disabled="discarding || preparingPromote" @click="discard">
             {{ discarding ? $t('execution.runPlan.discarding') : $t('execution.runPlan.discard') }}
           </button>
         </div>
@@ -217,13 +238,20 @@ watch(() => locale.current, () => void catalog.load(true))
       <RunPlanApplyDialog
         v-if="applyOpen"
         :state="state"
-        :refresh="refreshForApply"
+        :refresh="refreshInPlace"
         @applied="finishApply"
         @draft-conflict="showDraftConflict"
         @not-modifiable="reload"
         @unchanged="reload"
         @show-issues="openEditor"
         @close="applyOpen = false"
+      />
+
+      <RunPlanPromoteDialog
+        v-if="promoteOpen"
+        :state="state"
+        :run-name="context.overview.value?.run.name ?? state.run_plan.name"
+        @close="promoteOpen = false"
       />
     </template>
   </section>

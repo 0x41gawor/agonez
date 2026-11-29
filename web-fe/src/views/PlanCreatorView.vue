@@ -7,6 +7,7 @@ import type { RunPlanApplyResult, RunPlanIssue } from '@/api/execution-types'
 import type { PlanAIExportResult } from '@/api/plan-export-types'
 import { plansApi } from '@/api/plans'
 import ErrorState from '@/components/common/ErrorState.vue'
+import RunPlanPromoteDialog from '@/components/execution/run-plan/RunPlanPromoteDialog.vue'
 import PlanExportDialog from '@/components/plans/PlanExportDialog.vue'
 import PlanEditor from '@/components/plans/PlanEditor.vue'
 import PlanGuidanceCoach from '@/components/plans/PlanGuidanceCoach.vue'
@@ -75,6 +76,10 @@ const runState = computed(() => props.runContext?.state.value ?? null)
 const runStateError = ref<string | null>(null)
 const applyOpen = ref(false)
 const preparingApply = ref(false)
+const promoteOpen = ref(false)
+const preparingPromote = ref(false)
+/** "Save as new plan…" was asked for with unsaved edits. */
+const saveFirst = ref(false)
 const applied = ref<AppliedSummary | null>(null)
 const notApplied = computed(() =>
   !editor.dirty.value
@@ -87,10 +92,21 @@ const canApply = computed(() =>
   && !editor.saving.value
   && !editor.conflict.value
   && !preparingApply.value
+  && !preparingPromote.value
+  && !promoteOpen.value
   // With an outdated state the server decides whether there is anything to apply.
   && (editor.dirty.value
     || Boolean(runState.value?.draft.has_unapplied_changes)
     || runStateError.value !== null),
+)
+const canPromote = computed(() =>
+  Boolean(editor.draft.value)
+  && !editor.saving.value
+  && !editor.conflict.value
+  && !preparingApply.value
+  && !preparingPromote.value
+  // One run dialog at a time.
+  && !applyOpen.value,
 )
 const applyDialog = computed<RunPlanApplyDialogBindings | null>(() => {
   const context = props.runContext
@@ -123,8 +139,8 @@ const saveStatus = computed(() => {
 function handleShortcut(event: KeyboardEvent): void {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
     event.preventDefault()
-    // The open Apply dialog holds the saved version; saving again would make it stale.
-    if (!applyOpen.value) void savePlan()
+    // An open run dialog works on the saved version; saving again would change it underneath.
+    if (!applyOpen.value && !promoteOpen.value) void savePlan()
   }
 }
 
@@ -153,6 +169,7 @@ async function savePlan(): Promise<boolean> {
   if (saved) {
     discardDerivedResults()
     applied.value = null
+    saveFirst.value = false
     await refreshRunState()
   }
   return saved
@@ -171,6 +188,33 @@ async function startApply(): Promise<void> {
       && Boolean(runState.value?.modifiable)
   } finally {
     preparingApply.value = false
+  }
+}
+
+/**
+ * "Save as new plan…" (`05` §7). The working copy it can save is the stored one, so unsaved edits
+ * are saved first, by the athlete; the dialog opens on a current state that matches the editor.
+ */
+async function startPromote(): Promise<void> {
+  if (!canPromote.value) return
+  saveFirst.value = editor.dirty.value
+  if (saveFirst.value) return
+  preparingPromote.value = true
+  try {
+    await refreshRunState()
+    const state = runState.value
+    const draft = editor.draft.value
+    if (runStateError.value !== null || !state || !draft) return
+    if (editor.dirty.value) {
+      saveFirst.value = true
+    } else if (state.draft.lock_version !== draft.lock_version) {
+      // Saved elsewhere: "the working copy" is no longer what the editor shows.
+      editor.conflict.value = true
+    } else {
+      promoteOpen.value = true
+    }
+  } finally {
+    preparingPromote.value = false
   }
 }
 
@@ -252,6 +296,7 @@ async function openEditorTarget(target: GlanceEditorTarget): Promise<void> {
 function reloadAfterConflict(): void {
   if (!window.confirm(t('plans.creatorView.confirmReload'))) return
   applied.value = null
+  saveFirst.value = false
   void editor.reloadLatest()
   void refreshRunState()
 }
@@ -334,6 +379,15 @@ watch(() => locale.current, () => {
             {{ exporting ? $t('plans.creatorView.preparing') : $t('plans.creatorView.exportJson') }}
           </button>
           <button
+            v-if="runState"
+            class="button promote-run-button"
+            type="button"
+            :disabled="!canPromote"
+            @click="startPromote"
+          >
+            {{ $t('execution.runPlan.promote') }}
+          </button>
+          <button
             class="button save-button"
             :class="{ primary: !runState?.modifiable }"
             type="button"
@@ -392,6 +446,10 @@ watch(() => locale.current, () => {
         <RouterLink :to="{ name: 'execution-run-plan', params: { runId: runContext.runId } }">
           {{ $t('plans.runContext.viewRunPlan') }}
         </RouterLink>
+      </div>
+      <div v-if="saveFirst && editor.dirty.value" class="plan-inline-error save-first" role="alert">
+        <span>{{ $t('plans.runContext.saveFirst') }}</span>
+        <button type="button" @click="saveFirst = false">{{ $t('common.dismiss') }}</button>
       </div>
       <div v-if="runStateError !== null" class="plan-inline-error" role="alert">
         <span>{{ $t('plans.runContext.refreshFailed', { message: runStateError }) }}</span>
@@ -474,5 +532,11 @@ watch(() => locale.current, () => {
       @review="reviewGuidance"
     />
     <slot v-if="applyDialog" name="apply-dialog" v-bind="applyDialog" />
+    <RunPlanPromoteDialog
+      v-if="promoteOpen && runContext && runState"
+      :state="runState"
+      :run-name="runContext.runName"
+      @close="promoteOpen = false"
+    />
   </div>
 </template>

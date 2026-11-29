@@ -4,7 +4,7 @@ The **single source of truth for progress**. Every agent reads this file first a
 last step of its task. Humans pick the next task from "Next up" and paste the matching prompt from
 [AGENT_PROMPTS.md](AGENT_PROMPTS.md).
 
-Last updated: 2026-11-29 — T4.4 merged (`1d8fa8f`, Apply dialog wired into the Run plan tab and the run-plan editor); T4.2 and T4.3 merged earlier. Flag still `false`. Web 334 passed, none skipped. Next: T4.5 ∥ T5.2, then T4.6.
+Last updated: 2026-11-29 — T4.4 merged (`1d8fa8f`, Apply dialog wired into the Run plan tab and the run-plan editor); T4.2 and T4.3 merged earlier. Flag still `false`. Web 334 passed, none skipped. T5.2 in review on `impl/T5.2-promote-dialog` (web 376 passed there). Next: T5.2 review, T4.5, then T4.6.
 
 ---
 
@@ -20,7 +20,7 @@ Last updated: 2026-11-29 — T4.4 merged (`1d8fa8f`, Apply dialog wired into the
 | 6 | ~~T3.4~~ (#10) rebase, impact, route | — | Merged `b0c49ad` 2026-11-29 ([handoff/T3.4.md](handoff/T3.4.md)); no migration; the Apply route is live (no client calls it). Deploy: push + `redeploy.sh`; rollback = redeploy `bc0645b`. |
 | 7 | **#11 UI hidden** (T4.1 … T4.5, T5.2, T4.6) | Phase 4 tasks per `06` lanes | T4.1 merged `8f6fc12` 2026-11-29 ([handoff/T4.1.md](handoff/T4.1.md)); each later #11 task merges when reviewed, flag stays `false`. |
 | 8 | ~~T4.2 ∥ T4.3 ∥ T4.4~~ | — | All merged 2026-11-29 ([handoff/T4.2.md](handoff/T4.2.md), [handoff/T4.3.md](handoff/T4.3.md), [handoff/T4.4.md](handoff/T4.4.md)); T4.4 last, with the wiring (`1d8fa8f`). |
-| 9 | **T4.5 ∥ T5.2** | each other | Ready now. T4.5: peripheral Execution updates (run plan code/source plan in headers, retired tracks, load-series segments). T5.2: Promote dialog ("Save as new plan…" in the Run plan tab, `plansApi.duplicate(id, body)`). Both may touch `locales/*/execution.ts`: the second to merge rebases. Then T4.6 (translations). |
+| 9 | **T4.5 ∥ T5.2** | each other | T5.2 in review ([handoff/T5.2.md](handoff/T5.2.md)); T4.5 ready. T4.5: peripheral Execution updates (run plan code/source plan in headers, retired tracks, load-series segments). T5.2: Promote dialog ("Save as new plan…" in the Run plan tab, `plansApi.duplicate(id, body)`). Both may touch `locales/*/execution.ts`: the second to merge rebases. Then T4.6 (translations). |
 | — | ~~FIX-500s~~ | — | Merged 2026-11-29 ([handoff/FIX-500s.md](handoff/FIX-500s.md)); `be/` only, no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `14c3832`. |
 
 Update this table whenever a task finishes.
@@ -86,7 +86,7 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | T4.5 | Peripheral Execution updates | T4.2, T3.5 | ready | | | |
 | T4.6 | Translations | T4.2–T4.5, T5.2 | todo | | | |
 | T5.1 | Promotion backend (duplicate with body) | T1.2, T2.2 merged | done | `impl/T5.1-promotion-duplicate` (deleted) | `feb3cfb`, merged `8400aac` | 2026-11-28 |
-| T5.2 | Promote dialog | T5.1, T4.1, T4.2 | ready | | | |
+| T5.2 | Promote dialog | T5.1, T4.1, T4.2 | review | `impl/T5.2-promote-dialog` | `feat(web): save a run plan as a new plan` | 2026-11-29 |
 | T6.2 | Migration 0019 rehearsal (gate for #6) | T0.2, T2.2 merged; T2.1 + T2.3 branch | done | `impl/T6.2-rehearsal` (deleted) | merged in `e1a0dee` (#6) | 2026-11-28 |
 | T6.1 | Live lifecycle scenario (gate for #12) | T3.2–T3.5, T5.1 merged | todo | | | |
 
@@ -152,6 +152,7 @@ update the affected document section.
 | 2026-11-29 | T4.2 | 05 §3, §9, §10 | "Review & apply…" and "Save as new plan…" are rendered disabled; the run bar is re-read with a new `ExecutionContext.refresh()` instead of `load()`; extra `execution.runPlan.*` keys and a plural `historyImpact`, English text in all 11 locales | The dialogs are T4.4 / T5.2; `load()` unmounts the tab and drops its message; parity test needs every locale | No (handoff/T4.2.md) |
 | 2026-11-28 | T6.2 | 07 §6b RB-03, RB-06 | RB-03 applied only 0019 (0018 already on the dump, as in production). RB-06 passes only with a patched copy of `live_mobile_execution_api_scenarios.py` (`handoff/T6.2-scripts/live_mobile_t62.diff`) after saving prescriptions; the unpatched script fails identically before 0019 | The script is stale (read-ahead marks sessions missed; wrong snapshot key); real runs have few saved prescriptions | Not needed (handoff/T6.2.md) |
 | 2026-11-29 | T4.4 | 05 §4.2, §5, §10, 06 T4.4 | `execution.runPlan.apply.*` keys split and extended (plural counts, `…Week` variants, error and loading copy), English text in all 11 locales; extra warning about workout comments; `close` follows every outcome; a dry run answering `already_applied` counts as success. Wired in the fix round (also replaces T4.2's disabled "Review & apply…" and T4.3's unfilled slot): both screens use `apply.success`/`successPlain` (T4.3's `plans.runContext.applied`/`appliedSessions` removed); on the tab "Show in editor" opens the editor without highlighting | `05` leaves the interface open; the impact cannot report a deleted comment; one pair of success keys; the editor takes no issues from another screen | No (handoff/T4.4.md) |
+| 2026-11-29 | T5.2 | 05 §7, §10, 06 T5.2 | The name field holds the default and is sent as shown (blank: omitted); success is shown inside the dialog; both entry points re-read the state first; the editor asks for a save first, shows the conflict banner for a draft saved elsewhere and allows one run dialog at a time; extra `promoteDialog` keys, English text in all 11 locales | "Send the name only if typed" (handoff/T5.1.md) would name an untouched default "<plan> copy"; the duplicate endpoint rejects no outdated state | No (handoff/T5.2.md) |
 
 ---
 
@@ -225,6 +226,8 @@ Finished tasks:
 - [T4.4](handoff/T4.4.md) — `RunPlanApplyDialog.vue` (dry run, impact, confirm, every `05` §5
   error branch), opened by the Run plan tab's "Review & apply…" and the editor's "Apply to run…";
   T-FE-AP-01…08 (2026-11-29, merged `1d8fa8f`).
+- [T5.2](handoff/T5.2.md) — `RunPlanPromoteDialog.vue` ("Save as new plan…") in the Run plan tab and
+  the run-plan editor; T-FE-PR-01…04 (2026-11-29 on `impl/T5.2-promote-dialog`, **in review**).
 
 ## Where things are recorded
 

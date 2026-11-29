@@ -15,6 +15,7 @@ export default {
       dayCountLocked: 'A running plan keeps its {count}-day microcycle. You can reorder days, turn rest days into training days and back, and edit everything inside a day.',
       viewRunPlan: 'View run plan',
       refreshFailed: "The run's plan state could not be refreshed: {message}",
+      saveFirst: 'Save your changes first.',
     },
     accents: { amber: 'Ambra', clay: 'Argilla', rust: 'Ruggine', olive: 'Oliva', sage: 'Salvia', teal: 'Foglia di tè', ocean: 'Oceano', indigo: 'Indaco', violet: 'Viola', plum: 'Prugna', rose: 'Rosa', slate: 'Ardesia' },
     title: 'I miei piani',

@@ -1,6 +1,6 @@
 // PlanCreator in run context (`05` §4): what the run-plan editor hands to PlanCreatorView, the
 // interface of the Apply dialog it opens, and the mapping of Apply's server issues onto the editor.
-// The Run plan tab shares the Apply success summary.
+// The Run plan tab shares the Apply success summary; the promote dialog takes its default name here.
 import type { Ref } from 'vue'
 
 import type {
@@ -58,6 +58,14 @@ export function appliedSummary(result: RunPlanApplyResult): AppliedSummary {
     revision: result.applied_revision?.revision_no ?? result.state.current_revision.revision_no,
     sessions: result.impact?.sessions.rebound || null,
   }
+}
+
+/**
+ * The name "Save as new plan…" proposes (`05` §7), cut to the API's 200 characters (code points,
+ * as the server counts them).
+ */
+export function defaultPromotionName(planName: string, runName: string): string {
+  return Array.from(`${planName} — ${runName}`).slice(0, 200).join('').trimEnd()
 }
 
 const DAY_PATH = /^days\.(\d+)\.workout_unit(?:\.exercise_slots\.(\d+))?$/

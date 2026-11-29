@@ -15,6 +15,7 @@ export default {
       dayCountLocked: 'A running plan keeps its {count}-day microcycle. You can reorder days, turn rest days into training days and back, and edit everything inside a day.',
       viewRunPlan: 'View run plan',
       refreshFailed: "The run's plan state could not be refreshed: {message}",
+      saveFirst: 'Save your changes first.',
     },
     accents: { amber: 'Kehribar', clay: 'Kil', rust: 'Pas', olive: 'Zeytin', sage: 'Adaçayı', teal: 'Teal', ocean: 'Okyanus', indigo: 'Çivit', violet: 'Mor', plum: 'Erik', rose: 'Gül', slate: 'Arduvaz' },
     title: 'Planlarım',

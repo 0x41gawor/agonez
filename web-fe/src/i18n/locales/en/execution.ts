@@ -27,6 +27,14 @@ export default {
       view: 'View', viewRevision: 'View revision r{revision}', revisionTitle: 'Revision r{revision}',
       revisionLoadError: 'This revision could not be loaded',
       ended: 'This run has ended. Its plan can no longer change what the run executes. You can still save it as a new plan.',
+      promoteDialog: {
+        title: 'Save as a new plan in My Plans', name: 'Name', source: 'Source',
+        current: 'Current run definition (r{revision}, what the run executes)', draft: 'Working copy with unapplied changes',
+        independent: 'The new plan is independent: editing it never affects this run.', create: 'Create plan', creating: 'Creating…',
+        created: '"{name}" was added to My Plans.', open: 'Open in My Plans', startRun: 'Start a run from it',
+        notFound: 'This run plan no longer exists, so nothing was saved. The run may have been deleted.',
+        rejected: 'The plan was not created.', createError: 'The plan could not be confirmed as created. Check My Plans before trying again.',
+      },
       apply: {
         eyebrow: 'Run plan', title: 'Apply changes to this run?', lead: 'Revision r{next} replaces r{current} from today ({date}). Completed workouts keep exactly what you did.', checking: 'Checking what will change…',
         rebound: '{count} upcoming session follows the new plan | {count} upcoming sessions follow the new plan',

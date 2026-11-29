@@ -142,8 +142,7 @@ describe('Run plan tab', () => {
     expect(find(wrapper, 'run-plan-discard').text()).toBe('Discard')
     expect(find(wrapper, 'run-plan-discard').attributes('disabled')).toBeUndefined()
     expect(find(wrapper, 'run-plan-review').attributes('disabled')).toBeUndefined()
-    // The promotion dialog is not built yet (T5.2).
-    expect(find(wrapper, 'run-plan-promote').attributes('disabled')).toBeDefined()
+    expect(find(wrapper, 'run-plan-promote').attributes('disabled')).toBeUndefined()
   })
 
   it('says when the source plan has been deleted (T-FE-RP-03)', async () => {
