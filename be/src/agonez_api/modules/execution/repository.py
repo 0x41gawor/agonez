@@ -66,6 +66,66 @@ class RunBundle:
     plan_sets: list[Row]
     setup_notes: list[Row]
 
+    def workout_track_of(self, exercise_track: Row) -> Row:
+        return next(
+            item
+            for item in self.workout_tracks
+            if item["id"] == exercise_track["workout_unit_track_id"]
+        )
+
+    def workout_unit(self, workout_track: Row, revision_id: int) -> Row | None:
+        return next(
+            (
+                item
+                for item in self.plan_workouts
+                if item["revision_id"] == revision_id
+                and item["lineage_key"] == workout_track["plan_lineage_key"]
+            ),
+            None,
+        )
+
+    def slot(self, exercise_track: Row, workout_unit: Row) -> Row | None:
+        return next(
+            (
+                item
+                for item in self.plan_slots
+                if item["workout_unit_id"] == workout_unit["id"]
+                and item["lineage_key"] == exercise_track["plan_lineage_key"]
+            ),
+            None,
+        )
+
+    def exercise_placement(
+        self, exercise_track: Row, revision_id: int
+    ) -> tuple[Row, Row, Row] | None:
+        """``(workout unit, slot, default variant)`` of the track in a revision.
+
+        ``None`` when that revision does not hold the track (its workout or its slot is gone).
+        """
+        workout_unit = self.workout_unit(self.workout_track_of(exercise_track), revision_id)
+        if workout_unit is None:
+            return None
+        slot = self.slot(exercise_track, workout_unit)
+        if slot is None:
+            return None
+        variant = next(
+            (
+                item
+                for item in self.plan_variants
+                if item["slot_id"] == slot["id"] and item["variant_type"] == "DEFAULT"
+            ),
+            None,
+        )
+        return None if variant is None else (workout_unit, slot, variant)
+
+    def is_retired(self, exercise_track: Row) -> bool:
+        """Whether the run's current revision no longer holds the exercise track.
+
+        The one rule of the reads (no next exposure) and of the prescription write.
+        """
+        current = cast(int, self.run["current_plan_revision_id"])
+        return self.exercise_placement(exercise_track, current) is None
+
 
 class ExecutionRepository:
     """Bulk read-model loading and transactional Execution persistence."""
@@ -1000,6 +1060,14 @@ class ExecutionRepository:
                 )
                 if exercise_track is None:
                     raise not_found("exercise_trace_not_found", "Exercise trace was not found")
+                # Like ``…/next`` (``none``, ``no_future_session``): a retired exercise has
+                # no target, whatever revision the selected session is still bound to.
+                if bundle.is_retired(exercise_track):
+                    raise conflict(
+                        "not_next_session",
+                        "The exercise is no longer part of the run plan",
+                        {"current_target_session_id": None},
+                    )
                 resolution = resolve_next(
                     run=bundle.run,
                     sessions=bundle.sessions,

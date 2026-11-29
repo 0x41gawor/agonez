@@ -765,38 +765,6 @@ class ExecutionService:
     # that still holds it. ``logical_key`` is a label only.
 
     @staticmethod
-    def _workout_track_of(bundle: RunBundle, exercise_track: Row) -> Row:
-        return next(
-            item
-            for item in bundle.workout_tracks
-            if item["id"] == exercise_track["workout_unit_track_id"]
-        )
-
-    @staticmethod
-    def _workout_unit(bundle: RunBundle, workout_track: Row, revision_id: int) -> Row | None:
-        return next(
-            (
-                item
-                for item in bundle.plan_workouts
-                if item["revision_id"] == revision_id
-                and item["lineage_key"] == workout_track["plan_lineage_key"]
-            ),
-            None,
-        )
-
-    @staticmethod
-    def _slot(bundle: RunBundle, exercise_track: Row, workout_unit: Row) -> Row | None:
-        return next(
-            (
-                item
-                for item in bundle.plan_slots
-                if item["workout_unit_id"] == workout_unit["id"]
-                and item["lineage_key"] == exercise_track["plan_lineage_key"]
-            ),
-            None,
-        )
-
-    @staticmethod
     def _older_revisions(bundle: RunBundle) -> list[int]:
         """Loaded applied revisions other than the current one, newest first."""
         numbers = {item["revision_id"]: item["revision_no"] for item in bundle.plan_workouts}
@@ -809,11 +777,11 @@ class ExecutionService:
 
     def _workout_placement(self, bundle: RunBundle, workout_track: Row) -> tuple[Row | None, bool]:
         """``(workout unit, retired)``: the current revision's unit, else the newest older one."""
-        unit = self._workout_unit(bundle, workout_track, bundle.run["current_plan_revision_id"])
+        unit = bundle.workout_unit(workout_track, bundle.run["current_plan_revision_id"])
         if unit is not None:
             return unit, False
         for revision_id in self._older_revisions(bundle):
-            unit = self._workout_unit(bundle, workout_track, revision_id)
+            unit = bundle.workout_unit(workout_track, revision_id)
             if unit is not None:
                 return unit, True
         return None, True
@@ -849,9 +817,9 @@ class ExecutionService:
 
     def _session_holds(self, bundle: RunBundle, session: Row, track: Row) -> bool:
         """Whether the exercise track is part of the session's bound workout."""
-        workout_track = self._workout_track_of(bundle, track)
-        unit = self._workout_unit(bundle, workout_track, session["plan_revision_id"])
-        return unit is not None and self._slot(bundle, track, unit) is not None
+        workout_track = bundle.workout_track_of(track)
+        unit = bundle.workout_unit(workout_track, session["plan_revision_id"])
+        return unit is not None and bundle.slot(track, unit) is not None
 
     def _session_exercise_count(self, bundle: RunBundle, session: Row) -> int:
         """Exercise tracks of the session's bound workout (a retired exercise is not one)."""
@@ -1098,7 +1066,7 @@ class ExecutionService:
         )
         # A retired exercise (absent from the current revision) has no next exposure, nor
         # has one whose target session's bound workout does not hold it.
-        retired = self._target_structure(bundle, track, None) is None
+        retired = bundle.is_retired(track)
         structure = None if retired else self._target_structure(bundle, track, resolution.target)
         if structure is None:
             resolution = NextResolution(
@@ -1273,7 +1241,7 @@ class ExecutionService:
         include_next: bool,
     ) -> dict[str, Any]:
         track = self._exercise_track(bundle, exercise_track_id)
-        workout = self._workout_track_of(bundle, track)
+        workout = bundle.workout_track_of(track)
         exposures: list[dict[str, Any]] = []
         prescriptions = [
             item
@@ -1493,24 +1461,10 @@ class ExecutionService:
         track: Row,
         revision_id: int,
     ) -> dict[str, Any] | None:
-        workout_source = self._workout_unit(
-            bundle, self._workout_track_of(bundle, track), revision_id
-        )
-        slot = self._slot(bundle, track, workout_source) if workout_source else None
-        variant = (
-            next(
-                (
-                    item
-                    for item in bundle.plan_variants
-                    if item["slot_id"] == slot["id"] and item["variant_type"] == "DEFAULT"
-                ),
-                None,
-            )
-            if slot
-            else None
-        )
-        if workout_source is None or slot is None or variant is None:
+        placement = bundle.exercise_placement(track, revision_id)
+        if placement is None:
             return None
+        workout_source, slot, variant = placement
         sets = sorted(
             (
                 item

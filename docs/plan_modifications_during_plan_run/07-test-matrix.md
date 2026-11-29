@@ -82,6 +82,8 @@ Common assertion helper: `snapshot_tables()` (T0.1) hashes ordered rows of the n
 | T-INT-RX-08 | Reorder with rebased rows | Two-phase ordinal update succeeds (no unique violation). |
 | T-INT-RX-09 | Dry run | Same impact as real Apply; `snapshot_tables` of `plans.*` and `exec.*` unchanged. |
 | T-INT-RX-10 | **Completed workout preservation** | Hash of the completed session's prescription and performance rows identical before/after three successive Applies. |
+| T-INT-RX-11 | Save for an exercise removed from a kept workout (session rebound) | 409 `not_next_session`, `current_target_session_id: null` (as `…/next`: `none`); nothing written; a kept exercise still saves. |
+| T-INT-RX-12 | Save for a retired exercise on a session bound to an older revision (removed workout, retained missed) | Same 409; nothing written. |
 | T-INT-AN-01 | Replaced exercise defaults | `GET …/next` defaults `null`. |
 | T-INT-AN-02 | Load series after replacement | Two segments; delta over the new exercise only. |
 | T-INT-AN-03 | **Historical analytics** | Exercise trace of a past exposure shows its own revision's plan sets (old), while `next` shows the current ones. |

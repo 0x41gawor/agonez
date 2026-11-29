@@ -1,6 +1,6 @@
 """Apply: prescriptions of pending sessions (T3.4; ``03`` §6, §7, §12 invariants 3 and 8).
 
-T-INT-RX-01…10, T-IMM-01 and T-IMM-02 of ``07``. Saved analysis prescriptions go through the
+T-INT-RX-01…12, T-IMM-01 and T-IMM-02 of ``07``. Saved analysis prescriptions go through the
 desktop API (``PUT …/exercise-prescriptions/{trace}``), prepared fallbacks through mobile, the
 working copy through the Plans API; Apply through ``RunPlanService.apply`` (the route itself
 is covered by ``test_apply_route.py``).
@@ -29,6 +29,7 @@ from test_apply_sessions import (
     exercise_track,
     perform,
     prepare,
+    reconcile,
     remove_workout,
     replace_exercise,
     session_snapshot,
@@ -88,6 +89,39 @@ async def save_analysis(
 
 async def next_of(client: httpx.AsyncClient, run: CreatedRun, track: int) -> Row:
     return expect(await client.get(f"{RUNS}/{run.run_id}/exercise-traces/{track}/next"))
+
+
+async def assert_retired_save_refused(
+    client: httpx.AsyncClient,
+    db: AsyncConnection,
+    run: CreatedRun,
+    session_id: int,
+    track: int,
+    loads: list[float],
+) -> None:
+    """``…/next`` offers no target and a save for ``session_id`` is refused, writing nothing."""
+    following = await next_of(client, run, track)
+    assert (following["state"], following["blocked_reason"]) == ("none", "no_future_session")
+    tables = await table_names(db, "plans", "exec")
+    everything = await snapshot_tables(db, tables)
+
+    response = await client.put(
+        f"{RUNS}/{run.run_id}/sessions/{session_id}/exercise-prescriptions/{track}",
+        json={
+            "based_on_exercise_performance_id": (
+                following["basis"]["exercise_performance_id"] if following["basis"] else None
+            ),
+            "sets": [{"ordinal": index, "load_kg": load} for index, load in enumerate(loads)],
+        },
+    )
+
+    assert response.status_code == 409, response.text
+    error = response.json()["error"]
+    assert (error["code"], error["details"]) == (
+        "not_next_session",
+        {"current_target_session_id": None},
+    )
+    assert await snapshot_tables(db, tables) == everything
 
 
 async def exercise_rows(db: AsyncConnection, session_id: int) -> list[Row]:
@@ -614,6 +648,56 @@ async def test_int_rx_09_inv_8_a_dry_run_changes_nothing_and_reports_the_real_im
     )
     assert event["metadata"]["impact"]["analysis_rebased"] == 1
     assert event["metadata"]["impact"]["analysis_discarded"] == 2
+
+
+# --- T-INT-RX-11 / 12: no save for a retired exercise --------------------------------------
+
+
+async def test_int_rx_11_a_save_for_an_exercise_removed_from_a_kept_workout_is_refused(
+    client: httpx.AsyncClient,
+    db: AsyncConnection,
+    clock: FrozenClock,
+    run_plan_service: RunPlanService,
+    week: dict[str, Any],
+    slugs: list[str],
+) -> None:
+    run = await create_run(client, db, week["revision_id"], clock, 2)
+    bench = await exercise_track(db, run, "Push A", slugs[0])
+    fly = await exercise_track(db, run, "Push A", slugs[1])
+    session_id = (await sessions_of(db, run.run_id))["Push A", 1]["id"]
+    await edit_working_copy(client, run, remove_slot("Push A", 0))
+    result = await applied(client, db, run_plan_service, run)
+    rebound = (await sessions_of(db, run.run_id))["Push A", 1]
+    assert (rebound["id"], rebound["revision_id"]) == (
+        session_id,
+        result.applied_revision.plan_revision_id,
+    )
+
+    await assert_retired_save_refused(client, db, run, session_id, bench, BENCH_LOADS)
+
+    # The exercise that stayed is still saved for the same session.
+    assert (await save_analysis(client, run, fly, [12.0, 14.0]))["session_id"] == session_id
+
+
+async def test_int_rx_12_a_save_for_a_retired_exercise_on_an_older_revision_is_refused(
+    client: httpx.AsyncClient,
+    db: AsyncConnection,
+    clock: FrozenClock,
+    run_plan_service: RunPlanService,
+    week: dict[str, Any],
+    slugs: list[str],
+) -> None:
+    run = await create_run(client, db, week["revision_id"], clock, 2)
+    press = await exercise_track(db, run, "Push B", slugs[4])
+    # Sunday: Push B of week 1 is missed and recoverable, so Apply retains it as it was.
+    await reconcile(client, clock, run, date(2027, 1, 10))
+    old = (await sessions_of(db, run.run_id))["Push B", 1]
+    assert old["status"] == "missed"
+    await edit_working_copy(client, run, remove_workout("Push B"))
+    await applied(client, db, run_plan_service, run)
+    assert (await sessions_of(db, run.run_id))["Push B", 1] == old
+
+    await assert_retired_save_refused(client, db, run, old["id"], press, [60.0, 62.5, 65.0])
 
 
 # --- T-INT-RX-10: completed workouts never change -------------------------------------------
