@@ -5,6 +5,8 @@ export default {
     common: { kg: 'кг', rir: 'RIR', reps: 'повт.', today: 'Сьогодні', close: 'Закрити', save: 'Зберегти', cancel: 'Скасувати', edit: 'Редагувати', locked: 'Заблоковано', loading: 'Завантаження даних виконання…', marker: 'MARKER.X', reserved: 'зарезервовано' },
     cycle: { microcycle: { label: 'Мікроцикл {ordinal}', short: 'MC{ordinal}' }, week: { label: 'Тиждень {ordinal}', short: 'Т{ordinal}' } },
     runPlan: {
+      cannotUncancel: "This workout is no longer in the run plan, so its cancellation can't be undone.",
+      eventTitle: 'Run plan modified', viewTab: 'View run plan', retired: 'Removed from plan',
       eyebrow: 'Run plan', applied: 'r{revision} · applied {date}', unappliedDot: 'Unapplied changes',
       ownership: 'This run has its own copy of the plan. Changing it never affects "{source}" in My Plans, and other runs are not affected.',
       ownershipNoSource: 'This run has its own copy of the plan. The plan it was copied from has been deleted.',
@@ -63,6 +65,7 @@ export default {
       },
     },
     run: {
+      runPlanFrom: 'Run plan: {plan} · copied from {source}', sourceDeleted: 'Run plan: {plan} · source plan deleted',
       metaWeek: '{start} → {end} · {count} × 7-денних тренувальних тижнів',
       eyebrow: 'Виконання плану', from: 'На основі {plan}', all: 'Усі виконання ({count})', new: 'Нове виконання плану', meta: '{start} → {end} · {count} × мікроциклів по {days} днів',
       status: { scheduled: 'Заплановано', active: 'Активне', cancelled: 'Скасовано', completed: 'Завершено' }, emptyTitle: 'Ще немає виконань плану', emptyBody: 'Виконання плану розміщує тренувальний план у реальному календарі.', loadError: 'Не вдалося завантажити виконання плану', listError: 'Не вдалося завантажити виконання планів.',
@@ -120,6 +123,8 @@ export default {
       top_set_load: 'Вага найважчого підходу', mean_set_load: 'Середня вага підходів', volume_load: 'Обсяг навантаження', chart: 'Графік прогресії ваги', noSelection: 'Не вибрано історії вправ', noSelectionBody: 'Виберіть історії ліворуч або покажіть усі.', showAll: 'Показати всі', byUnit: 'За тренувальною одиницею', loadError: 'Не вдалося завантажити аналіз навантажень.', gap: 'прогалина: {reason}',
     },
     newRun: {
+      copyNotice: "The run gets its own copy of this plan. Later edits in My Plans won't change it; adjust the run from Execution → Run plan.",
+      notExecutable: 'A run cannot be started from this plan yet. Fix these first:', openPlan: 'Open the plan in My Plans',
       countWeek: 'Тренувальні тижні', microcyclesWeek: 'тренувальні тижні',
       back: 'Назад до Виконання', title: 'Нове виконання плану', subtitle: 'Розмістіть редакцію плану в реальному календарі.', defaultName: '{plan} — виконання', plan: 'Тренувальний план', revision: 'Редакція плану', name: 'Назва виконання', start: 'Дата початку', count: 'Мікроцикли', end: 'Завершення (обчислено)',
       preview: 'Попередній перегляд · що буде створено', microcycles: 'мікроцикли', sessions: 'заплановані сесії', workouts: 'історії тренувань', exercises: 'історії вправ', overlap: 'Це виконання перетинається з {count} наявними виконаннями. Сесії потраплять на ті самі дати.', draftWarning: 'Чернетки редакцій іще можуть змінитися.', revisionStatus: { released: 'Опублікована', draft: 'Чернетка', archived: 'Архівна' },

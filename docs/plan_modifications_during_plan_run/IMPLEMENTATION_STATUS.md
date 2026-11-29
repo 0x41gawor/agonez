@@ -30,7 +30,9 @@ Update this table whenever a task finishes.
 | Follow-up | When | Notes |
 | --- | --- | --- |
 | Drop `public.agonez_0019_reference_map` with a new migration | One release after #6 (0019 deployed) | Kept for verification and a manual reverse remap (`02` §4.2, handoff/T2.1.md). No task in `06` owns it yet; plain table, no FKs. |
-| Workout-trace `top_load_series` / `delta_pct_first_to_latest` span a replaced exercise | Before the UI is enabled (T4.5 or its own task; needs a decision) | Outside `02` §3.5; handoff/T3.5.md "Known gaps" |
+| ~~Workout-trace `top_load_series` / `delta_pct_first_to_latest` span a replaced exercise~~ | Done in T4.5 (in review) | Frontend only, behind the flag: the workout trace also reads `load-series` (`include_draft=true`) and applies T3.5's segment rule; `be/` and the contract unchanged (handoff/T4.5.md). The server fields still span the replacement. |
+| Analysis queue `last_summary` shows a replaced exercise's loads under the new name | Before #12 (UI enabled) | T3.5 known gap; `QueueExercise` has no exercise id, so it needs `be/` (suggested: `last_summary` null when its exercise differs) (handoff/T4.5.md) |
+| `execution.editor.planOwned(Week)` tells the athlete to change sets and reps in Plan Creator | Before #12; before T4.6 translates, or with it | A run is changed through its run plan and Apply. Not in `05` §8 (handoff/T4.5.md) |
 | Fix `live_mobile_execution_api_scenarios.py` (read-ahead marks sessions missed; `snapshot["exercises"]` → `["performance"]["exercises"]`; needs saved prescriptions) | Before the next use of the script (T6.1, §8 regression) | Patch in `handoff/T6.2-scripts/live_mobile_t62.diff` |
 | PWA prescription save for a retired exercise of a session bound to an older revision is not refused | Before #12 (UI enabled) | handoff/T3.1.md and T3.4.md "Known gaps": after a real Apply only sessions of removed workouts stay on older revisions. Decide: refuse (409/422) or accept. |
 | A workout comment on a `scheduled` session of a removed workout is deleted with the session and not reported | Warned in the dialog by T4.4 (in review); listing the comments needs a contract change | handoff/T3.4.md "Known gaps": `04` §1.3 has no report shape for it. T4.4 chose the warning, no impact field: whenever a removed workout has `sessions_removed > 0` the dialog names it and says comments saved on those sessions are deleted and not listed, whether or not one exists (handoff/T4.4.md). |
@@ -83,7 +85,7 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | T4.2 | Run Plan tab | T4.1 | done | `impl/T4.2-run-plan-tab` (deleted) | `0eb6de7`, cherry-picked onto `master` | 2026-11-29 |
 | T4.3 | PlanCreator run context | T4.1 | done | `impl/T4.3-plan-creator-run-context` (deleted) | `5e25f78` | 2026-11-29 |
 | T4.4 | Apply dialog | T4.1 | done | `impl/T4.4-apply-dialog` (deleted) | `522d435`, `1d8fa8f` | 2026-11-29 |
-| T4.5 | Peripheral Execution updates | T4.2, T3.5 | ready | | | |
+| T4.5 | Peripheral Execution updates | T4.2, T3.5 | review | `impl/T4.5-execution-updates` | `feat(web): execution screens show run-plan changes` | 2026-11-29 |
 | T4.6 | Translations | T4.2–T4.5, T5.2 | todo | | | |
 | T5.1 | Promotion backend (duplicate with body) | T1.2, T2.2 merged | done | `impl/T5.1-promotion-duplicate` (deleted) | `feb3cfb`, merged `8400aac` | 2026-11-28 |
 | T5.2 | Promote dialog | T5.1, T4.1, T4.2 | done | `impl/T5.2-promote-dialog` (deleted) | `8320253` (fast-forward) | 2026-11-29 |
@@ -153,6 +155,7 @@ update the affected document section.
 | 2026-11-28 | T6.2 | 07 §6b RB-03, RB-06 | RB-03 applied only 0019 (0018 already on the dump, as in production). RB-06 passes only with a patched copy of `live_mobile_execution_api_scenarios.py` (`handoff/T6.2-scripts/live_mobile_t62.diff`) after saving prescriptions; the unpatched script fails identically before 0019 | The script is stale (read-ahead marks sessions missed; wrong snapshot key); real runs have few saved prescriptions | Not needed (handoff/T6.2.md) |
 | 2026-11-29 | T4.4 | 05 §4.2, §5, §10, 06 T4.4 | `execution.runPlan.apply.*` keys split and extended (plural counts, `…Week` variants, error and loading copy), English text in all 11 locales; extra warning about workout comments; `close` follows every outcome; a dry run answering `already_applied` counts as success. Wired in the fix round (also replaces T4.2's disabled "Review & apply…" and T4.3's unfilled slot): both screens use `apply.success`/`successPlain` (T4.3's `plans.runContext.applied`/`appliedSessions` removed); on the tab "Show in editor" opens the editor without highlighting | `05` leaves the interface open; the impact cannot report a deleted comment; one pair of success keys; the editor takes no issues from another screen | No (handoff/T4.4.md) |
 | 2026-11-29 | T5.2 | 05 §7, §10, 06 T5.2 | The name field holds the default and is sent as shown (blank: omitted); success is shown inside the dialog; both entry points re-read the state first; the editor asks for a save first, shows the conflict banner for a draft saved elsewhere and allows one run dialog at a time; extra `promoteDialog` keys, English text in all 11 locales | "Send the name only if typed" (handoff/T5.1.md) would name an untouched default "<plan> copy"; the duplicate endpoint rejects no outdated state | No (handoff/T5.2.md) |
+| 2026-11-29 | T4.5 | 05 §1, §2.2, §8, 06 T4.5 | The §2.2/§8 changes are behind the flag too; the run manager shows the run bar's "Run plan: …" line; New Run lists the server's issue messages (no names built from paths); the workout trace reads `load-series` as well and applies the segment rule; tests in `tests/execution-run-plan.test.ts`; new strings English in all 11 locales | Task note: gate unless `05` §8 says otherwise; the old line showed the run plan's own code; no definition of the selected revision on that page; follow-up row solved without `be/`; the flag mock needs its own file | 05 §1, §2.2 (handoff/T4.5.md) |
 
 ---
 
@@ -228,6 +231,10 @@ Finished tasks:
   T-FE-AP-01…08 (2026-11-29, merged `1d8fa8f`).
 - [T5.2](handoff/T5.2.md) — `RunPlanPromoteDialog.vue` ("Save as new plan…") in the Run plan tab and
   the run-plan editor; T-FE-PR-01…04 (2026-11-29, merged `8320253`).
+- [T4.5](handoff/T4.5.md) — peripheral Execution screens behind the flag: run bar and run manager
+  name the run plan and its source, New Run copy notice and `plan_not_executable` list, "Removed from
+  plan" chips, "Run plan modified" links, un-cancel message, load histories split by exercise
+  (incl. the workout trace); T-FE-EX-01…06 (2026-11-29 on `impl/T4.5-execution-updates`, in review).
 
 ## Where things are recorded
 
@@ -288,8 +295,8 @@ writes it down here or in the design, in the same commit:
   runs cannot be started from it (run 1 keeps working). Every other library revision (plans 10, 14,
   15, 17, 18, 19, 20, 26) is executable (checked on the 2026-11-28 dump by the agent and in review).
 - Since T2.2, each new run's header and the Run manager show the run plan's own code (a new
-  `P0xx`, same name) until T3.1/T4.5; each run plan uses a plan id, so new My Plans codes skip
-  numbers.
+  `P0xx`, same name) until T3.1/T4.5 (T4.5 replaces it with names only while the UI flag is on); each
+  run plan uses a plan id, so new My Plans codes skip numbers.
 - Production runs migration 0018 (applied 2026-11-25 21:42 UTC, verified read-only). The newest
   committed dump, `agonez_db_backup_2026-11-28.sql`, records 0018 (so T1.1's rollback test skips
   on it) and still holds the 7 legacy runs.

@@ -5,6 +5,8 @@ export default {
     common: { kg: 'kg', rir: 'RIR', reps: 'rép.', today: 'Aujourd’hui', close: 'Fermer', save: 'Enregistrer', cancel: 'Annuler', edit: 'Modifier', locked: 'Verrouillé', loading: 'Chargement des données d’exécution…', marker: 'MARKER.X', reserved: 'réservé' },
     cycle: { microcycle: { label: 'Microcycle {ordinal}', short: 'MC{ordinal}' }, week: { label: 'Semaine {ordinal}', short: 'S{ordinal}' } },
     runPlan: {
+      cannotUncancel: "This workout is no longer in the run plan, so its cancellation can't be undone.",
+      eventTitle: 'Run plan modified', viewTab: 'View run plan', retired: 'Removed from plan',
       eyebrow: 'Run plan', applied: 'r{revision} · applied {date}', unappliedDot: 'Unapplied changes',
       ownership: 'This run has its own copy of the plan. Changing it never affects "{source}" in My Plans, and other runs are not affected.',
       ownershipNoSource: 'This run has its own copy of the plan. The plan it was copied from has been deleted.',
@@ -63,6 +65,7 @@ export default {
       },
     },
     run: {
+      runPlanFrom: 'Run plan: {plan} · copied from {source}', sourceDeleted: 'Run plan: {plan} · source plan deleted',
       metaWeek: '{start} → {end} · {count} × semaines d’entraînement de 7 jours',
       eyebrow: 'Exécution du plan', from: 'D’après {plan}', all: 'Toutes les exécutions ({count})', new: 'Nouvelle exécution', meta: '{start} → {end} · {count} × microcycles de {days} jours',
       status: { scheduled: 'Planifiée', active: 'Active', cancelled: 'Annulée', completed: 'Terminée' }, emptyTitle: 'Aucune exécution de plan', emptyBody: 'Une exécution place un plan d’entraînement dans un calendrier réel.', loadError: 'Impossible de charger l’exécution du plan', listError: 'Impossible de charger les exécutions.',
@@ -122,6 +125,8 @@ export default {
       top_set_load: 'Charge de la série maximale', mean_set_load: 'Charge moyenne des séries', volume_load: 'Charge-volume', chart: 'Graphique de progression des charges', noSelection: 'Aucun historique sélectionné', noSelectionBody: 'Sélectionnez des historiques à gauche ou affichez-les tous.', showAll: 'Tout afficher', byUnit: 'Par unité d’entraînement', loadError: 'Impossible de charger l’analyse des charges.', gap: 'lacune : {reason}',
     },
     newRun: {
+      copyNotice: "The run gets its own copy of this plan. Later edits in My Plans won't change it; adjust the run from Execution → Run plan.",
+      notExecutable: 'A run cannot be started from this plan yet. Fix these first:', openPlan: 'Open the plan in My Plans',
       countWeek: 'Semaines d’entraînement', microcyclesWeek: 'semaines d’entraînement',
       back: 'Retour à Exécution', title: 'Nouvelle exécution', subtitle: 'Placez une révision de plan dans un calendrier réel.', defaultName: '{plan} — exécution', plan: 'Plan d’entraînement', revision: 'Révision du plan', name: 'Nom de l’exécution', start: 'Date de début', count: 'Microcycles', end: 'Fin (calculée)',
       preview: 'Aperçu · éléments créés', microcycles: 'microcycles', sessions: 'séances planifiées', workouts: 'historiques d’entraînement', exercises: 'historiques d’exercices', overlap: 'Cette exécution chevauche {count} exécution(s) existante(s). Les séances seront placées aux mêmes dates.', draftWarning: 'Les révisions en brouillon peuvent encore changer.', revisionStatus: { released: 'Publiée', draft: 'Brouillon', archived: 'Archivée' },

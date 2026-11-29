@@ -5,6 +5,8 @@ export default {
     common: { kg: 'kg', rir: 'RIR', reps: 'Wdh.', today: 'Heute', close: 'Schließen', save: 'Speichern', cancel: 'Abbrechen', edit: 'Bearbeiten', locked: 'Gesperrt', loading: 'Ausführungsdaten werden geladen…', marker: 'MARKER.X', reserved: 'reserviert' },
     cycle: { microcycle: { label: 'Mikrozyklus {ordinal}', short: 'MC{ordinal}' }, week: { label: 'Woche {ordinal}', short: 'W{ordinal}' } },
     runPlan: {
+      cannotUncancel: "This workout is no longer in the run plan, so its cancellation can't be undone.",
+      eventTitle: 'Run plan modified', viewTab: 'View run plan', retired: 'Removed from plan',
       eyebrow: 'Run plan', applied: 'r{revision} · applied {date}', unappliedDot: 'Unapplied changes',
       ownership: 'This run has its own copy of the plan. Changing it never affects "{source}" in My Plans, and other runs are not affected.',
       ownershipNoSource: 'This run has its own copy of the plan. The plan it was copied from has been deleted.',
@@ -63,6 +65,7 @@ export default {
       },
     },
     run: {
+      runPlanFrom: 'Run plan: {plan} · copied from {source}', sourceDeleted: 'Run plan: {plan} · source plan deleted',
       metaWeek: '{start} → {end} · {count} × 7-tägige Trainingswochen',
       eyebrow: 'Plandurchlauf', from: 'Aus {plan}', all: 'Alle Durchläufe ({count})', new: 'Neuer Plandurchlauf', meta: '{start} → {end} · {count} × {days}-Tage-Mikrozyklen',
       status: { scheduled: 'Geplant', active: 'Aktiv', cancelled: 'Abgebrochen', completed: 'Abgeschlossen' }, emptyTitle: 'Noch keine Plandurchläufe', emptyBody: 'Ein Plandurchlauf setzt einen Trainingsplan in konkrete Kalenderzeit um.', loadError: 'Der Plandurchlauf konnte nicht geladen werden', listError: 'Die Plandurchläufe konnten nicht geladen werden.',
@@ -120,6 +123,8 @@ export default {
       top_set_load: 'Last des schwersten Satzes', mean_set_load: 'Mittlere Satzlast', volume_load: 'Volumenlast', chart: 'Diagramm der Lastprogression', noSelection: 'Keine Übungsverläufe ausgewählt', noSelectionBody: 'Wähle links Verläufe aus oder zeige alle.', showAll: 'Alle anzeigen', byUnit: 'Nach Trainingseinheit', loadError: 'Die Lastanalyse konnte nicht geladen werden.', gap: 'Lücke: {reason}',
     },
     newRun: {
+      copyNotice: "The run gets its own copy of this plan. Later edits in My Plans won't change it; adjust the run from Execution → Run plan.",
+      notExecutable: 'A run cannot be started from this plan yet. Fix these first:', openPlan: 'Open the plan in My Plans',
       countWeek: 'Trainingswochen', microcyclesWeek: 'Trainingswochen',
       back: 'Zurück zur Ausführung', title: 'Neuer Plandurchlauf', subtitle: 'Setze eine Planrevision in konkrete Kalenderzeit um.', defaultName: '{plan} — Durchlauf', plan: 'Trainingsplan', revision: 'Planrevision', name: 'Name des Durchlaufs', start: 'Startdatum', count: 'Mikrozyklen', end: 'Ende (berechnet)',
       preview: 'Vorschau · wird erstellt', microcycles: 'Mikrozyklen', sessions: 'geplante Einheiten', workouts: 'Trainingsverläufe', exercises: 'Übungsverläufe', overlap: 'Dieser Durchlauf überschneidet sich mit {count} bestehenden Durchlauf/Durchläufen. Die Einheiten liegen auf denselben Daten.', draftWarning: 'Entwurfsrevisionen können sich noch ändern.', revisionStatus: { released: 'Freigegeben', draft: 'Entwurf', archived: 'Archiviert' },

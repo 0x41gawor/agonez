@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 import { ApiError } from '@/api/client'
 import { executionApi } from '@/api/execution'
 import type { PlanRunListItem } from '@/api/execution-types'
 import { executionDate } from '@/features/execution/format'
+import { RUN_PLAN_UI_ENABLED } from '@/features/execution/run-plan-flag'
+import { runPlanLine } from '@/features/execution/run-plan-line'
 
 interface RunImpact { sessions: number; recorded: number; version: string }
 
 const props = defineProps<{ runs: PlanRunListItem[]; currentRunId: number }>()
 const emit = defineEmits<{ close: []; deleted: [runId: number]; cancelled: [runId: number] }>()
 
+const { t } = useI18n()
 const confirming = ref<number | null>(null)
 const typedName = ref('')
 const impact = ref<RunImpact | null>(null)
@@ -18,6 +22,10 @@ const impactLoading = ref(false)
 const busy = ref(false)
 const error = ref<string | null>(null)
 const blockedByWorkout = ref(false)
+
+function planText(run: PlanRunListItem): string {
+  return RUN_PLAN_UI_ENABLED ? runPlanLine(run, t) : `${run.plan.code} · ${run.plan.name}`
+}
 
 function closeConfirm(): void {
   confirming.value = null
@@ -133,7 +141,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
               </strong>
               <small>
                 <b :class="`run-${run.status}`">● {{ $t(`execution.run.status.${run.status}`) }}</b>
-                · {{ run.plan.code }} · {{ run.plan.name }}
+                · <span class="exec-run-plan">{{ planText(run) }}</span>
                 · {{ executionDate(run.starts_on) }} → {{ executionDate(run.ends_on, { day: '2-digit', month: 'short', year: 'numeric' }) }}
               </small>
             </div>

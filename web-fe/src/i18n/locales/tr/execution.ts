@@ -5,6 +5,8 @@ export default {
     common: { kg: 'kg', rir: 'RIR', reps: 'tekrar', today: 'Bugün', close: 'Kapat', save: 'Kaydet', cancel: 'İptal', edit: 'Düzenle', locked: 'Kilitli', loading: 'Uygulama verileri yükleniyor…', marker: 'MARKER.X', reserved: 'ayrılmış' },
     cycle: { microcycle: { label: 'Mikro döngü {ordinal}', short: 'MC{ordinal}' }, week: { label: 'Hafta {ordinal}', short: 'H{ordinal}' } },
     runPlan: {
+      cannotUncancel: "This workout is no longer in the run plan, so its cancellation can't be undone.",
+      eventTitle: 'Run plan modified', viewTab: 'View run plan', retired: 'Removed from plan',
       eyebrow: 'Run plan', applied: 'r{revision} · applied {date}', unappliedDot: 'Unapplied changes',
       ownership: 'This run has its own copy of the plan. Changing it never affects "{source}" in My Plans, and other runs are not affected.',
       ownershipNoSource: 'This run has its own copy of the plan. The plan it was copied from has been deleted.',
@@ -63,6 +65,7 @@ export default {
       },
     },
     run: {
+      runPlanFrom: 'Run plan: {plan} · copied from {source}', sourceDeleted: 'Run plan: {plan} · source plan deleted',
       metaWeek: '{start} → {end} · {count} × 7 günlük antrenman haftası',
       eyebrow: 'Plan uygulaması', from: '{plan} planından', all: 'Tüm uygulamalar ({count})', new: 'Yeni plan uygulaması', meta: '{start} → {end} · {count} × {days} günlük mikro döngü',
       status: { scheduled: 'Planlandı', active: 'Aktif', cancelled: 'İptal edildi', completed: 'Tamamlandı' }, emptyTitle: 'Henüz plan uygulaması yok', emptyBody: 'Plan uygulaması, antrenman planını gerçek takvim zamanına yerleştirir.', loadError: 'Plan uygulaması yüklenemedi', listError: 'Plan uygulamaları yüklenemedi.',
@@ -120,6 +123,8 @@ export default {
       top_set_load: 'En ağır set yükü', mean_set_load: 'Ortalama set yükü', volume_load: 'Hacim-yük', chart: 'Yük ilerleme grafiği', noSelection: 'Egzersiz geçmişi seçilmedi', noSelectionBody: 'Soldan geçmişleri seçin veya tümünü gösterin.', showAll: 'Tümünü göster', byUnit: 'Antrenman birimine göre', loadError: 'Yük analizi yüklenemedi.', gap: 'boşluk: {reason}',
     },
     newRun: {
+      copyNotice: "The run gets its own copy of this plan. Later edits in My Plans won't change it; adjust the run from Execution → Run plan.",
+      notExecutable: 'A run cannot be started from this plan yet. Fix these first:', openPlan: 'Open the plan in My Plans',
       countWeek: 'Antrenman haftaları', microcyclesWeek: 'antrenman haftaları',
       back: 'Uygulama’ya dön', title: 'Yeni plan uygulaması', subtitle: 'Bir plan revizyonunu gerçek takvim zamanına taşıyın.', defaultName: '{plan} — uygulama', plan: 'Antrenman planı', revision: 'Plan revizyonu', name: 'Uygulama adı', start: 'Başlangıç tarihi', count: 'Mikro döngüler', end: 'Bitiş (hesaplandı)',
       preview: 'Önizleme · oluşturulacaklar', microcycles: 'mikro döngüler', sessions: 'planlanan seanslar', workouts: 'antrenman geçmişleri', exercises: 'egzersiz geçmişleri', overlap: 'Bu uygulama mevcut {count} uygulamayla çakışıyor. Her iki uygulamanın seansları aynı tarihlere yerleşecek.', draftWarning: 'Taslak revizyonlar hâlâ değişebilir.', revisionStatus: { released: 'Yayınlandı', draft: 'Taslak', archived: 'Arşivlendi' },

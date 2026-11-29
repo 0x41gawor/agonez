@@ -33,7 +33,8 @@ and PlanCreator visual language (`exec-*` classes, `panel`, `button`/`button pri
 `src/features/execution/run-plan-flag.ts` → `export const RUN_PLAN_UI_ENABLED = false` (added by T4.1;
 flipped to `true` in one commit once T6.1 and RD-01 pass, `06` step #12). When `false`: the two routes
 below are not registered, the Run plan tab is not rendered, and `PlanCreatorView` does not redirect
-run plans. No other screen changes behaviour based on the flag.
+run plans. The other screen changes of this document (§2.2, §8) are behind the flag too (T4.5), so
+the app stays as before until it is flipped.
 
 Router changes (`src/router/index.ts`, only when `RUN_PLAN_UI_ENABLED`):
 
@@ -63,6 +64,7 @@ Replace `execution.run.from` ("From P006 · plan") with:
 - `Run plan: {name} · source plan deleted` otherwise.
 
 `{name}` = `run.plan.name` (the run plan), `{source}` = `run.source_plan.code · run.source_plan.name`.
+The run manager (`RunManagerDialog.vue`) names each run's plan with the same line (T4.5).
 
 ---
 

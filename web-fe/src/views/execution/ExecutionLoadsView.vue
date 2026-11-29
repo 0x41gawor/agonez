@@ -3,12 +3,14 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { executionApi } from '@/api/execution'
-import type { LoadSeriesResponse } from '@/api/execution-types'
+import type { LoadSeries, LoadSeriesResponse } from '@/api/execution-types'
 import ErrorState from '@/components/common/ErrorState.vue'
 import ExecutionSkeleton from '@/components/execution/ExecutionSkeleton.vue'
 import LoadsChart from '@/components/execution/LoadsChart.vue'
 import { executionContextKey } from '@/features/execution/context'
+import { RUN_PLAN_UI_ENABLED } from '@/features/execution/run-plan-flag'
 
+const runPlanUi = RUN_PLAN_UI_ENABLED
 const context = inject(executionContextKey)!
 const route = useRoute()
 const router = useRouter()
@@ -25,6 +27,8 @@ const groups = computed(() => {
   return [...map.values()]
 })
 
+/** The exercise the series' change belongs to: that of its latest point. */
+function legendName(series: LoadSeries): string { return (runPlanUi ? series.points.at(-1)?.exercise_name : undefined) ?? series.display_name }
 function updateQuery(patch: Record<string, string | undefined>): void { void router.replace({ query: { ...route.query, ...patch } }) }
 function setSelected(ids: number[]): void { updateQuery({ traces: ids.length ? ids.join(',') : 'none' }) }
 function toggle(id: number): void { const ids = new Set(selected.value); if (ids.has(id)) ids.delete(id); else ids.add(id); setSelected([...ids]) }
@@ -51,7 +55,7 @@ watch(metric, () => void load())
     <template v-else>
       <aside class="loads-sidebar">
         <header><span class="eyebrow">{{ $t('execution.loads.traces', { shown: selected.length, total: data.series.length }) }}</span><div><button type="button" @click="primary">{{ $t('execution.loads.primary') }}</button><button type="button" @click="setSelected(data.series.map((series) => series.exercise_trace_id))">{{ $t('execution.loads.all') }}</button><button type="button" @click="setSelected([])">{{ $t('execution.loads.none') }}</button></div></header>
-        <section v-for="group in groups" :key="group.id"><button class="loads-group" type="button" @click="toggleGroup(group.series.map((series) => series.exercise_trace_id))"><b>{{ group.name }}</b><span class="mono">{{ group.series.filter((series) => selected.includes(series.exercise_trace_id)).length }}/{{ group.series.length }}</span></button><label v-for="series in group.series" :key="series.exercise_trace_id" class="loads-series" @mouseenter="focused = series.exercise_trace_id" @mouseleave="focused = null"><input type="checkbox" :checked="selected.includes(series.exercise_trace_id)" @change="toggle(series.exercise_trace_id)" /><i :style="{ background: `hsl(${(series.exercise_trace_id * 47) % 360} 48% 62%)` }" /><span>{{ series.display_name }}</span><em class="mono">{{ series.delta_pct == null ? '—' : `${series.delta_pct > 0 ? '+' : ''}${series.delta_pct}%` }}</em></label></section>
+        <section v-for="group in groups" :key="group.id"><button class="loads-group" type="button" @click="toggleGroup(group.series.map((series) => series.exercise_trace_id))"><b>{{ group.name }}</b><span class="mono">{{ group.series.filter((series) => selected.includes(series.exercise_trace_id)).length }}/{{ group.series.length }}</span></button><label v-for="series in group.series" :key="series.exercise_trace_id" class="loads-series" @mouseenter="focused = series.exercise_trace_id" @mouseleave="focused = null"><input type="checkbox" :checked="selected.includes(series.exercise_trace_id)" @change="toggle(series.exercise_trace_id)" /><i :style="{ background: `hsl(${(series.exercise_trace_id * 47) % 360} 48% 62%)` }" /><span>{{ legendName(series) }}</span><em class="mono">{{ series.delta_pct == null ? '—' : `${series.delta_pct > 0 ? '+' : ''}${series.delta_pct}%` }}</em></label></section>
       </aside>
       <section class="loads-content">
         <header class="loads-header"><div><span class="eyebrow">{{ $t('execution.loads.eyebrow') }}</span><h1>{{ $t('execution.loads.title') }}</h1><p>{{ $t('execution.loads.subtitle') }}</p></div><div class="loads-controls"><label>{{ $t('execution.loads.metric') }}<select class="exec-select" :value="metric" @change="updateQuery({ metric: ($event.target as HTMLSelectElement).value })"><option v-for="item in ['top_set_load', 'mean_set_load', 'volume_load']" :key="item" :value="item">{{ $t(`execution.loads.${item}`) }}</option></select></label><div class="exec-segmented" role="radiogroup" :aria-label="$t('execution.loads.scale')"><button type="button" role="radio" :aria-checked="scale === 'relative'" @click="updateQuery({ scale: undefined })">{{ $t('execution.loads.relative') }}</button><button type="button" role="radio" :aria-checked="scale === 'kg'" @click="updateQuery({ scale: 'kg' })">{{ $t('execution.loads.kg') }}</button></div></div></header>

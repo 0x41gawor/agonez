@@ -33,7 +33,7 @@ export const executionApi = {
   createEvent: (runId: number, payload: { event_type: string; date: string; body: string | null; session_id: number | null; exercise_trace_id: number | null; metadata: Record<string, unknown> }, signal?: AbortSignal) => postJson<EventDTO>(`${root}/${runId}/events`, payload, signal),
   updateEvent: (runId: number, eventId: number, payload: { date?: string; body?: string | null }, signal?: AbortSignal) => patchJson<EventDTO>(`${root}/${runId}/events/${eventId}`, payload, signal),
   deleteEvent: (runId: number, eventId: number, signal?: AbortSignal) => deleteRequest(`${root}/${runId}/events/${eventId}`, signal),
-  loadSeries: (runId: number, metric: string, signal?: AbortSignal) => getJson<LoadSeriesResponse>(`${root}/${runId}/load-series`, { metric }, signal),
+  loadSeries: (runId: number, metric: string, signal?: AbortSignal, filters: { workout_trace_id?: number; include_draft?: boolean } = {}) => getJson<LoadSeriesResponse>(`${root}/${runId}/load-series`, { metric, ...filters }, signal),
 
   // Run plan (`04` §1). The working copy itself is edited with `plansApi.draft/saveDraft(run_plan.plan_id)`.
   runPlan: (runId: number, signal?: AbortSignal) => getJson<RunPlanState>(`${root}/${runId}/run-plan`, undefined, signal),

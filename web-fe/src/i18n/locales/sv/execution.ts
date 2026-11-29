@@ -5,6 +5,8 @@ export default {
     common: { kg: 'kg', rir: 'RIR', reps: 'reps', today: 'I dag', close: 'Stäng', save: 'Spara', cancel: 'Avbryt', edit: 'Redigera', locked: 'Låst', loading: 'Läser in utförandedata…', marker: 'MARKER.X', reserved: 'reserverad' },
     cycle: { microcycle: { label: 'Mikrocykel {ordinal}', short: 'MC{ordinal}' }, week: { label: 'Vecka {ordinal}', short: 'V{ordinal}' } },
     runPlan: {
+      cannotUncancel: "This workout is no longer in the run plan, so its cancellation can't be undone.",
+      eventTitle: 'Run plan modified', viewTab: 'View run plan', retired: 'Removed from plan',
       eyebrow: 'Run plan', applied: 'r{revision} · applied {date}', unappliedDot: 'Unapplied changes',
       ownership: 'This run has its own copy of the plan. Changing it never affects "{source}" in My Plans, and other runs are not affected.',
       ownershipNoSource: 'This run has its own copy of the plan. The plan it was copied from has been deleted.',
@@ -63,6 +65,7 @@ export default {
       },
     },
     run: {
+      runPlanFrom: 'Run plan: {plan} · copied from {source}', sourceDeleted: 'Run plan: {plan} · source plan deleted',
       metaWeek: '{start} → {end} · {count} × 7-dagars träningsveckor',
       eyebrow: 'Plankörning', from: 'Från {plan}', all: 'Alla körningar ({count})', new: 'Ny plankörning', meta: '{start} → {end} · {count} × mikrocykler på {days} dagar',
       status: { scheduled: 'Planerad', active: 'Aktiv', cancelled: 'Avbruten', completed: 'Slutförd' }, emptyTitle: 'Inga plankörningar ännu', emptyBody: 'En plankörning placerar en träningsplan i verklig kalendertid.', loadError: 'Plankörningen kunde inte läsas in', listError: 'Plankörningarna kunde inte läsas in.',
@@ -120,6 +123,8 @@ export default {
       top_set_load: 'Belastning i tyngsta set', mean_set_load: 'Genomsnittlig setbelastning', volume_load: 'Volymbelastning', chart: 'Diagram över belastningsutveckling', noSelection: 'Ingen övningshistorik vald', noSelectionBody: 'Välj historik till vänster eller visa alla.', showAll: 'Visa alla', byUnit: 'Efter träningsenhet', loadError: 'Belastningsanalysen kunde inte läsas in.', gap: 'lucka: {reason}',
     },
     newRun: {
+      copyNotice: "The run gets its own copy of this plan. Later edits in My Plans won't change it; adjust the run from Execution → Run plan.",
+      notExecutable: 'A run cannot be started from this plan yet. Fix these first:', openPlan: 'Open the plan in My Plans',
       countWeek: 'Träningsveckor', microcyclesWeek: 'träningsveckor',
       back: 'Tillbaka till Utförande', title: 'Ny plankörning', subtitle: 'Placera en planrevision i verklig kalendertid.', defaultName: '{plan} — körning', plan: 'Träningsplan', revision: 'Planrevision', name: 'Körningens namn', start: 'Startdatum', count: 'Mikrocykler', end: 'Slut (beräknat)',
       preview: 'Förhandsgranskning · det här skapas', microcycles: 'mikrocykler', sessions: 'planerade pass', workouts: 'träningshistorik', exercises: 'övningshistorik', overlap: 'Den här körningen överlappar {count} befintliga körning(ar). Passen placeras på samma datum.', draftWarning: 'Utkastrevisioner kan fortfarande ändras.', revisionStatus: { released: 'Publicerad', draft: 'Utkast', archived: 'Arkiverad' },

@@ -5,6 +5,8 @@ export default {
     common: { kg: 'kg', rir: 'RIR', reps: 'herh.', today: 'Vandaag', close: 'Sluiten', save: 'Opslaan', cancel: 'Annuleren', edit: 'Bewerken', locked: 'Vergrendeld', loading: 'Uitvoeringsgegevens laden…', marker: 'MARKER.X', reserved: 'gereserveerd' },
     cycle: { microcycle: { label: 'Microcyclus {ordinal}', short: 'MC{ordinal}' }, week: { label: 'Week {ordinal}', short: 'W{ordinal}' } },
     runPlan: {
+      cannotUncancel: "This workout is no longer in the run plan, so its cancellation can't be undone.",
+      eventTitle: 'Run plan modified', viewTab: 'View run plan', retired: 'Removed from plan',
       eyebrow: 'Run plan', applied: 'r{revision} · applied {date}', unappliedDot: 'Unapplied changes',
       ownership: 'This run has its own copy of the plan. Changing it never affects "{source}" in My Plans, and other runs are not affected.',
       ownershipNoSource: 'This run has its own copy of the plan. The plan it was copied from has been deleted.',
@@ -63,6 +65,7 @@ export default {
       },
     },
     run: {
+      runPlanFrom: 'Run plan: {plan} · copied from {source}', sourceDeleted: 'Run plan: {plan} · source plan deleted',
       metaWeek: '{start} → {end} · {count} × trainingsweken van 7 dagen',
       eyebrow: 'Planuitvoering', from: 'Van {plan}', all: 'Alle uitvoeringen ({count})', new: 'Nieuwe planuitvoering', meta: '{start} → {end} · {count} × microcycli van {days} dagen',
       status: { scheduled: 'Gepland', active: 'Actief', cancelled: 'Geannuleerd', completed: 'Voltooid' }, emptyTitle: 'Nog geen planuitvoeringen', emptyBody: 'Een planuitvoering plaatst een trainingsplan in concrete kalendertijd.', loadError: 'De planuitvoering kon niet worden geladen', listError: 'De planuitvoeringen konden niet worden geladen.',
@@ -120,6 +123,8 @@ export default {
       top_set_load: 'Belasting zwaarste set', mean_set_load: 'Gemiddelde setbelasting', volume_load: 'Volumebelasting', chart: 'Grafiek van belastingsprogressie', noSelection: 'Geen oefengeschiedenissen geselecteerd', noSelectionBody: 'Selecteer links geschiedenissen of toon ze allemaal.', showAll: 'Alles tonen', byUnit: 'Per trainingseenheid', loadError: 'De belastingsanalyse kon niet worden geladen.', gap: 'gat: {reason}',
     },
     newRun: {
+      copyNotice: "The run gets its own copy of this plan. Later edits in My Plans won't change it; adjust the run from Execution → Run plan.",
+      notExecutable: 'A run cannot be started from this plan yet. Fix these first:', openPlan: 'Open the plan in My Plans',
       countWeek: 'Trainingsweken', microcyclesWeek: 'trainingsweken',
       back: 'Terug naar Uitvoering', title: 'Nieuwe planuitvoering', subtitle: 'Plaats een planrevisie in concrete kalendertijd.', defaultName: '{plan} — uitvoering', plan: 'Trainingsplan', revision: 'Planrevisie', name: 'Naam van uitvoering', start: 'Startdatum', count: 'Microcycli', end: 'Einde (berekend)',
       preview: 'Voorbeeld · wat wordt gemaakt', microcycles: 'microcycli', sessions: 'geplande sessies', workouts: 'trainingsgeschiedenissen', exercises: 'oefengeschiedenissen', overlap: 'Deze uitvoering overlapt {count} bestaande uitvoering(en). De sessies komen op dezelfde datums.', draftWarning: 'Conceptrevisies kunnen nog veranderen.', revisionStatus: { released: 'Uitgebracht', draft: 'Concept', archived: 'Gearchiveerd' },

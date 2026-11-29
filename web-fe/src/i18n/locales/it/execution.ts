@@ -5,6 +5,8 @@ export default {
     common: { kg: 'kg', rir: 'RIR', reps: 'rip.', today: 'Oggi', close: 'Chiudi', save: 'Salva', cancel: 'Annulla', edit: 'Modifica', locked: 'Bloccato', loading: 'Caricamento dei dati di esecuzione…', marker: 'MARKER.X', reserved: 'riservato' },
     cycle: { microcycle: { label: 'Microciclo {ordinal}', short: 'MC{ordinal}' }, week: { label: 'Settimana {ordinal}', short: 'S{ordinal}' } },
     runPlan: {
+      cannotUncancel: "This workout is no longer in the run plan, so its cancellation can't be undone.",
+      eventTitle: 'Run plan modified', viewTab: 'View run plan', retired: 'Removed from plan',
       eyebrow: 'Run plan', applied: 'r{revision} · applied {date}', unappliedDot: 'Unapplied changes',
       ownership: 'This run has its own copy of the plan. Changing it never affects "{source}" in My Plans, and other runs are not affected.',
       ownershipNoSource: 'This run has its own copy of the plan. The plan it was copied from has been deleted.',
@@ -63,6 +65,7 @@ export default {
       },
     },
     run: {
+      runPlanFrom: 'Run plan: {plan} · copied from {source}', sourceDeleted: 'Run plan: {plan} · source plan deleted',
       metaWeek: '{start} → {end} · {count} × settimane di allenamento di 7 giorni',
       eyebrow: 'Esecuzione del piano', from: 'Da {plan}', all: 'Tutte le esecuzioni ({count})', new: 'Nuova esecuzione', meta: '{start} → {end} · {count} × microcicli di {days} giorni',
       status: { scheduled: 'Pianificata', active: 'Attiva', cancelled: 'Annullata', completed: 'Completata' }, emptyTitle: 'Nessuna esecuzione del piano', emptyBody: 'Un’esecuzione colloca un piano di allenamento nel calendario reale.', loadError: 'Impossibile caricare l’esecuzione', listError: 'Impossibile caricare le esecuzioni.',
@@ -120,6 +123,8 @@ export default {
       top_set_load: 'Carico della serie massima', mean_set_load: 'Carico medio delle serie', volume_load: 'Carico-volume', chart: 'Grafico della progressione dei carichi', noSelection: 'Nessuno storico selezionato', noSelectionBody: 'Scegli gli storici a sinistra o mostrali tutti.', showAll: 'Mostra tutti', byUnit: 'Per unità di allenamento', loadError: 'Impossibile caricare l’analisi dei carichi.', gap: 'spazio: {reason}',
     },
     newRun: {
+      copyNotice: "The run gets its own copy of this plan. Later edits in My Plans won't change it; adjust the run from Execution → Run plan.",
+      notExecutable: 'A run cannot be started from this plan yet. Fix these first:', openPlan: 'Open the plan in My Plans',
       countWeek: 'Settimane di allenamento', microcyclesWeek: 'settimane di allenamento',
       back: 'Torna a Esecuzione', title: 'Nuova esecuzione', subtitle: 'Porta una revisione del piano nel calendario reale.', defaultName: '{plan} — esecuzione', plan: 'Piano di allenamento', revision: 'Revisione del piano', name: 'Nome esecuzione', start: 'Data di inizio', count: 'Microcicli', end: 'Fine (calcolata)',
       preview: 'Anteprima · cosa verrà creato', microcycles: 'microcicli', sessions: 'sessioni pianificate', workouts: 'storici allenamenti', exercises: 'storici esercizi', overlap: 'Questa esecuzione si sovrappone a {count} esecuzione/i esistente/i. Le sessioni saranno collocate nelle stesse date.', draftWarning: 'Le revisioni in bozza possono ancora cambiare.', revisionStatus: { released: 'Pubblicata', draft: 'Bozza', archived: 'Archiviata' },

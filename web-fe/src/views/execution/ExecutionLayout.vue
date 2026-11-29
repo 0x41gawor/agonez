@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, provide, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
 import { executionApi } from '@/api/execution'
@@ -11,12 +12,14 @@ import { executionContextKey } from '@/features/execution/context'
 import { useExecutionCycleLabels } from '@/features/execution/cycle-labels'
 import { executionDate } from '@/features/execution/format'
 import { RUN_PLAN_UI_ENABLED } from '@/features/execution/run-plan-flag'
+import { runPlanLine } from '@/features/execution/run-plan-line'
 
 const props = withDefaults(defineProps<{ runId: string; runPlanUi?: boolean }>(), {
   runPlanUi: RUN_PLAN_UI_ENABLED,
 })
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
 const numericRunId = computed(() => Number(props.runId))
 const runIdRef = ref(numericRunId.value)
 const overview = ref<PlanRunOverview | null>(null)
@@ -32,6 +35,15 @@ const activeTab = computed(() => {
   if (route.name === 'execution-loads') return 'loads'
   if (route.name === 'execution-run-plan') return 'run-plan'
   return 'analysis'
+})
+
+/** Which plan the run executes: its own copy, and where that was copied from (`05` §2.2). */
+const planLine = computed(() => {
+  if (!overview.value) return ''
+  const { run } = overview.value
+  return props.runPlanUi
+    ? runPlanLine(run, t)
+    : t('execution.run.from', { plan: `${run.plan.code} · ${run.plan.name}` })
 })
 
 async function load(): Promise<void> {
@@ -96,7 +108,7 @@ watch(numericRunId, (value) => { runIdRef.value = value; void load() })
           <span class="eyebrow">{{ $t('execution.run.eyebrow') }} · <b v-if="overview" :class="`run-${overview.run.status}`">● {{ $t(`execution.run.status.${overview.run.status}`) }}</b></span>
           <h1>{{ overview?.run.name ?? $t('execution.common.loading') }}</h1>
           <p v-if="overview">
-            {{ $t('execution.run.from', { plan: `${overview.run.plan.code} · ${overview.run.plan.name}` }) }} ·
+            <span class="execution-run-plan-line">{{ planLine }}</span> ·
             {{ $t(cycle.routeCopy('execution.run.meta'), { start: executionDate(overview.run.starts_on), end: executionDate(overview.run.ends_on, { day: '2-digit', month: 'short', year: 'numeric' }), count: overview.run.microcycle_count, days: overview.run.microcycle_duration_days }) }}
           </p>
         </div>
