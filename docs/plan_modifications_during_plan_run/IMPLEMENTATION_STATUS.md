@@ -4,7 +4,7 @@ The **single source of truth for progress**. Every agent reads this file first a
 last step of its task. Humans pick the next task from "Next up" and paste the matching prompt from
 [AGENT_PROMPTS.md](AGENT_PROMPTS.md).
 
-Last updated: 2026-11-28 — T3.3 (Apply service, no route yet; un-cancel guard) on `impl/T3.3-apply`, awaiting the mandatory review (#9). #8 merged (T3.2 `5b2f58e`, T3.5 `431c078`), not deployed yet (no migration). Next: review #9, then #10 T3.4.
+Last updated: 2026-11-29 — #9 T3.3 merged (`7615141`): Apply service (no route until T3.4), un-cancel guard, Plans draft-save check order. Review ran the two checks the handoff left open: full `pytest -m integration` 168 passed, 1 skipped; golden against the pre-T3.3 baseline 2 passed. Not deployed yet (no migration). Next: #10 T3.4.
 
 ---
 
@@ -16,8 +16,8 @@ Last updated: 2026-11-28 — T3.3 (Apply service, no route yet; un-cancel guard)
 | 2 | ~~T5.1~~ promotion backend | — | Merged `8400aac` 2026-11-28 ([handoff/T5.1.md](handoff/T5.1.md)); no migration. T3.1 rebases on it (shared file: `tests/integration/test_run_creation.py`). |
 | 3 | ~~T3.1~~ (#7) | — | Merged `2ac8650` 2026-11-28 ([handoff/T3.1.md](handoff/T3.1.md)); no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `b024385`. |
 | 4 | ~~T3.5 ∥ T3.2~~ (#8) | — | Merged 2026-11-28: T3.2 `5b2f58e`, T3.5 `431c078` ([handoff/T3.2.md](handoff/T3.2.md), [handoff/T3.5.md](handoff/T3.5.md)); no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `473dbf5`. |
-| 5 | **T3.3** (#9) Apply | — | **Review** (mandatory) on `impl/T3.3-apply` ([handoff/T3.3.md](handoff/T3.3.md)); no migration. The Apply route is not registered (T3.4). Deploy after merge: push + `redeploy.sh`; rollback = redeploy `2a5a9ef`. |
-| 6 | **T3.4** (#10) rebase, impact, route | — | After #9 merges (same files). Read handoff/T3.3.md "For the next tasks → T3.4": replace `_refuse_saved_prescription`/`_rebase_prescription`, register the route, HTTP half of T-API-AP-01/02, T-CONC-04 with saved prescriptions. Mandatory review. |
+| 5 | ~~T3.3~~ (#9) Apply | — | Merged `7615141` 2026-11-29 ([handoff/T3.3.md](handoff/T3.3.md)); no migration, no Apply route yet. Deploy: push + `redeploy.sh`; rollback = redeploy `2a5a9ef`. |
+| 6 | **T3.4** (#10) rebase, impact, route | — | Ready now (#9 merged). Read handoff/T3.3.md "For the next tasks → T3.4": replace `_refuse_saved_prescription`/`_rebase_prescription`, register the route, HTTP half of T-API-AP-01/02, T-CONC-04 with saved prescriptions. Also fix the deadlock window of handoff/T3.3.md "Known gaps" (lock sessions `ORDER BY id` in both `reconcile`s) before the route goes live. Mandatory review. |
 
 Update this table whenever a task finishes.
 
@@ -48,7 +48,7 @@ deploys with `./redeploy.sh` from `/home/agonez`; agents never deploy.
 | 6 | T2.1 + T2.3 (stacked, merged together; + T6.2 docs) | review + **T6.2** (passed, [handoff/T6.2.md](handoff/T6.2.md)) | B | ✓ `e1a0dee` 2026-11-28 |
 | 7 | T3.1 | review (mandatory) + T2.3 re-run | B | ✓ `2ac8650` 2026-11-28 |
 | 8 | T3.5, T3.2 | review | C | ✓ `431c078` 2026-11-28 |
-| 9 | T3.3 | review (mandatory) | C | |
+| 9 | T3.3 | review (mandatory) | C | ✓ `7615141` 2026-11-29 |
 | 10 | T3.4 | review (mandatory) | C | |
 | — | T5.1 (any time after #5) | review | C | |
 | 11 | T4.1 … T4.5, T5.2, T4.6 (UI hidden: `RUN_PLAN_UI_ENABLED = false`) | review | D | |
@@ -71,8 +71,8 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | T2.3 | Conversion golden comparison | T2.1 (stacked) | done | `impl/T2.3-golden-comparison` (deleted) | merged in `e1a0dee` (#6) | 2026-11-28 |
 | T3.1 | Identity and binding refactor (+ run header fields) | T2.1 + T2.3 merged | done | `impl/T3.1-identity-binding` (deleted) | `32a4528`, merged `2ac8650` | 2026-11-28 |
 | T3.2 | Run-plan state, revision read, discard | T3.1 merged | done | `impl/T3.2-run-plan-state` (deleted) | `56dcabd`, merged `5b2f58e` | 2026-11-28 |
-| T3.3 | Apply: sessions, tracks, validation, concurrency | T3.1, T3.2 | review | `impl/T3.3-apply` | the commit adding handoff/T3.3.md | 2026-11-28 |
-| T3.4 | Prescription rebase, impact, dry run | T3.3 | todo | | | |
+| T3.3 | Apply: sessions, tracks, validation, concurrency | T3.1, T3.2 | done | `impl/T3.3-apply` (deleted) | `7615141` | 2026-11-29 |
+| T3.4 | Prescription rebase, impact, dry run | T3.3 | ready | | | |
 | T3.5 | Exercise-identity analytics fixes | T3.1 | done | `impl/T3.5-exercise-identity` (deleted) | `b04c765`, merged as `0d06c5d` | 2026-11-28 |
 | T4.1 | Frontend API client, types, routes, stubs, UI flag | contract `04` | todo | | | |
 | T4.2 | Run Plan tab | T4.1 | todo | | | |
@@ -230,9 +230,9 @@ writes it down here or in the design, in the same commit:
     `/home/agonez/be/src`. Lint: `/home/agonez/be/.venv/bin/ruff check .`, types:
     `/home/agonez/be/.venv/bin/mypy src`.
   - Frontend in a worktree: run `npm ci` in `<worktree>/web-fe` first (`node_modules` is not shared).
-- Baseline suites (2026-11-28, after #8 = T3.2 + T3.5, dump `agonez_db_backup_2026-11-28.sql`): backend
-  211 passed, 119 skipped (the integration tests, without the URL); `pytest -m integration` 118 passed,
-  1 skipped (T1.1's rollback test: the newest dump already records 0018), no xfails, about 3 min.
+- Baseline suites (2026-11-29, after #9 = T3.3, dump `agonez_db_backup_2026-11-28.sql`): backend
+  223 passed, 169 skipped (the integration tests, without the URL); `pytest -m integration` 168 passed,
+  1 skipped (T1.1's rollback test: the newest dump already records 0018), no xfails, about 3.5 min.
   Golden against a saved baseline (handoff/T2.3.md, T3.1.md, T3.5.md): 2 passed. Web 166 passed.
   `ruff` and `mypy src` are green.
 - Pre-existing defects found by T6.2 (outside this feature, no task in this plan): run overview
