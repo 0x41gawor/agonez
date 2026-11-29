@@ -4,7 +4,7 @@ The **single source of truth for progress**. Every agent reads this file first a
 last step of its task. Humans pick the next task from "Next up" and paste the matching prompt from
 [AGENT_PROMPTS.md](AGENT_PROMPTS.md).
 
-Last updated: 2026-11-29 — **T6.1 gate passed** (review): E2E-01…06 pass twice on fresh restores of the 2026-11-29 dump with `master` `76eff98`; the fixed mobile live script passes on converted runs; no product defect ([handoff/T6.1.md](handoff/T6.1.md)). #11 complete earlier (T4.6 `b27ee33`, FIX-queue-summary `9f07503`). Flag still `false`. Next: RD-01, then the flag flip (#12).
+Last updated: 2026-11-29 — **T6.1 merged** (`43a1f7b`, fast-forward; tests and docs only): the T6.1 half of the #12 gate is green (E2E-01…06 pass on fresh restores of the 2026-11-29 dump; rerun by the reviewer, who also saw it fail on `96bdd36` at the queue-summary check). #11 complete earlier. Flag still `false`. Next: the owner's RD-01 walkthrough (environment ready, `RD-01-checklist.md` on `impl/RD-01-prep`), then the flag flip (#12).
 
 ---
 
@@ -22,7 +22,7 @@ Last updated: 2026-11-29 — **T6.1 gate passed** (review): E2E-01…06 pass twi
 | 8 | ~~T4.2 ∥ T4.3 ∥ T4.4~~ | — | All merged 2026-11-29 ([handoff/T4.2.md](handoff/T4.2.md), [handoff/T4.3.md](handoff/T4.3.md), [handoff/T4.4.md](handoff/T4.4.md)); T4.4 last, with the wiring (`1d8fa8f`). |
 | 9 | ~~T4.5 ∥ T5.2~~ | — | Both merged 2026-11-29: T5.2 `8320253` (fast-forward), T4.5 `ad0eb70` (cherry-picked onto T5.2) ([handoff/T5.2.md](handoff/T5.2.md), [handoff/T4.5.md](handoff/T4.5.md)). |
 | 10 | ~~T4.6 ∥ FIX-queue-summary~~ | — | Both merged 2026-11-29: T4.6 `b27ee33` (fast-forward), FIX-queue-summary `9f07503` (cherry-picked) ([handoff/T4.6.md](handoff/T4.6.md), [handoff/FIX-queue-summary.md](handoff/FIX-queue-summary.md)). #11 is complete. |
-| 11 | **#12 gate: T6.1 ∥ RD-01 prep** | each other | **T6.1: gate passed, in review** (`impl/T6.1-live-scenario`, [handoff/T6.1.md](handoff/T6.1.md)): E2E-01…06 pass twice on fresh restores of the 2026-11-29 dump with `master` `76eff98`, ≈ 30 s per round (`handoff/T6.1-scripts/gate.sh`); tests and docs only, merge any time. RD-01 prep: disposable backend + local web build with the flag on + checklist of `05` §2–§7; the owner walks through it. Then the one-line flag flip (#12); rerun `gate.sh` first if `be/` changed. |
+| 11 | **#12 gate: ~~T6.1~~ ∥ RD-01** | each other | **T6.1 merged** `43a1f7b` 2026-11-29 ([handoff/T6.1.md](handoff/T6.1.md)): gate green, ≈ 30 s per round (`handoff/T6.1-scripts/gate.sh`). **RD-01: environment ready, waiting for the owner's walkthrough** (`impl/RD-01-prep`, checklist `RD-01-checklist.md`; web on 127.0.0.1:5178 with the flag on, uncommitted; API 18171, container `agonez-it-rd01`). Then the flag flip (#12): the constant **plus** `web-fe/tests/run-plan-flag.test.ts` (five assertions assume the flag ships off; keep them with the flag explicitly off); rerun `gate.sh` first if `be/` changed. |
 | — | ~~FIX-500s~~ | — | Merged 2026-11-29 ([handoff/FIX-500s.md](handoff/FIX-500s.md)); `be/` only, no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `14c3832`. |
 | — | ~~FIX-retired-save~~ | — | Merged `6098ee3` 2026-11-29 ([handoff/FIX-retired-save.md](handoff/FIX-retired-save.md)); `be/` only, no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `ad0eb70`. |
 | — | ~~FIX-queue-summary~~ | — | Merged `9f07503` 2026-11-29 ([handoff/FIX-queue-summary.md](handoff/FIX-queue-summary.md)); `be/` only, no migration. Deploy: push + `redeploy.sh`; rollback = redeploy `b27ee33`. |
@@ -37,7 +37,7 @@ Update this table whenever a task finishes.
 | ~~Workout-trace `top_load_series` / `delta_pct_first_to_latest` span a replaced exercise~~ | Done in T4.5 (merged `ad0eb70`) | Frontend only, behind the flag: the workout trace also reads `load-series` (`include_draft=true`) and applies T3.5's segment rule; `be/` and the contract unchanged (handoff/T4.5.md). The server fields still span the replacement. |
 | ~~`execution.editor.planOwned(Week)` tells the athlete to change sets and reps in Plan Creator~~ | Done in T4.6 (merged `b27ee33`) | The note is now `planSource`; the run-plan sentence shows only with the flag on (handoff/T4.6.md) |
 | ~~Analysis queue `last_summary` shows a replaced exercise's loads under the new name~~ | Done in FIX-queue-summary (merged `9f07503`) | T3.5 known gap. `be/` only: `last_summary` is null when the latest performance's prescribed exercise is not the one the row names (handoff/FIX-queue-summary.md). |
-| ~~Fix `live_mobile_execution_api_scenarios.py` (read-ahead marks sessions missed; `snapshot["exercises"]` → `["performance"]["exercises"]`; needs saved prescriptions)~~ | Done in T6.1 (`impl/T6.1-live-scenario`) | T6.2's patch applied; `MOBILE_TEST_PREPARE_PRESCRIPTIONS=1` saves the next prescriptions first; passes on converted runs 11 and 17 (handoff/T6.1.md) |
+| ~~Fix `live_mobile_execution_api_scenarios.py` (read-ahead marks sessions missed; `snapshot["exercises"]` → `["performance"]["exercises"]`; needs saved prescriptions)~~ | Done in T6.1 (merged `43a1f7b`) | T6.2's patch applied; `MOBILE_TEST_PREPARE_PRESCRIPTIONS=1` saves the next prescriptions first; passes on converted runs 11 and 17 (handoff/T6.1.md) |
 | Translations (T4.6) not read by a native speaker | Optional, before #12 | Written by the agent; owner may skim `pl` (and others) in RD-01. Terms table in handoff/T4.6.md |
 | A workout comment on a `scheduled` session of a removed workout is deleted with the session and not reported | Warned in the dialog by T4.4 (merged); listing the comments needs a contract change | handoff/T3.4.md "Known gaps": `04` §1.3 has no report shape for it. T4.4 chose the warning, no impact field: whenever a removed workout has `sessions_removed > 0` the dialog names it and says comments saved on those sessions are deleted and not listed, whether or not one exists (handoff/T4.4.md). |
 
@@ -63,7 +63,7 @@ deploys with `./redeploy.sh` from `/home/agonez`; agents never deploy.
 | 10 | T3.4 | review (mandatory) | C | ✓ `b0c49ad` 2026-11-29 |
 | — | T5.1 (any time after #5) | review | C | |
 | 11 | T4.1 … T4.5, T5.2, T4.6 (UI hidden: `RUN_PLAN_UI_ENABLED = false`) | review | D | ✓ `9f07503` 2026-11-29 |
-| 12 | Enable the UI (`RUN_PLAN_UI_ENABLED = true`) | **T6.1** (passed 2026-11-29 on `76eff98`, [handoff/T6.1.md](handoff/T6.1.md)) + **RD-01** | D | |
+| 12 | Enable the UI (`RUN_PLAN_UI_ENABLED = true`) | **T6.1** (passed 2026-11-29, merged `43a1f7b`, [handoff/T6.1.md](handoff/T6.1.md)) + **RD-01** | D | |
 
 ---
 
@@ -96,7 +96,7 @@ Status values: `todo` · `ready` (dependencies done) · `in progress` · `review
 | FIX-retired-save | Refuse a prescription save for a retired exercise | T3.4 | done | `impl/FIX-retired-save` (deleted) | `3170604`, cherry-picked as `6098ee3` | 2026-11-29 |
 | FIX-queue-summary | Analysis queue `last_summary` of a replaced exercise | T3.5 | done | `impl/FIX-queue-summary` (deleted) | `3e833fc`, cherry-picked as `9f07503` | 2026-11-29 |
 | T6.2 | Migration 0019 rehearsal (gate for #6) | T0.2, T2.2 merged; T2.1 + T2.3 branch | done | `impl/T6.2-rehearsal` (deleted) | merged in `e1a0dee` (#6) | 2026-11-28 |
-| T6.1 | Live lifecycle scenario (gate for #12) | T3.2–T3.5, T5.1 merged | review (gate passed) | `impl/T6.1-live-scenario` | the commit `test(be): live run-plan lifecycle scenario` | 2026-11-29 |
+| T6.1 | Live lifecycle scenario (gate for #12) | T3.2–T3.5, T5.1 merged | done | `impl/T6.1-live-scenario` (deleted) | `43a1f7b` (fast-forward) | 2026-11-29 |
 
 ---
 
@@ -258,8 +258,8 @@ Finished tasks:
 - [T6.1](handoff/T6.1.md) — live run-plan lifecycle scenario `be/tests/live_run_plan_scenarios.py`
   (E2E-01…06 over HTTP, guard `RUN_PLAN_ALLOW_DESTRUCTIVE_TEST=1` + 127.0.0.1:18161–18169), fixed
   `live_mobile_execution_api_scenarios.py`, gate helpers `handoff/T6.1-scripts/`; **gate passed**
-  twice on fresh restores of the 2026-11-29 dump (2026-11-29 on `impl/T6.1-live-scenario`, in
-  review; tests and docs only).
+  twice on fresh restores of the 2026-11-29 dump (2026-11-29, merged `43a1f7b`; tests and docs
+  only).
 
 ## Where things are recorded
 
@@ -320,6 +320,10 @@ writes it down here or in the design, in the same commit:
 - On the T6.1 branch (2026-11-29, on `76eff98`, tests and docs only): backend 226 passed,
   197 skipped; `ruff`, `mypy src` green. Live gate (`handoff/T6.1-scripts/gate.sh`, container
   `agonez-it-t61`, API on 127.0.0.1:18161): two rounds, each about 30 s, all green.
+- Review of T6.1 (2026-11-29, on `43a1f7b`): a third gate round on a fresh restore, all green
+  (31 s); the scenario against `96bdd36` (before FIX-queue-summary) fails at "queue summary of
+  the replaced exercise", as it should. On `master` after the merge: backend 226 passed,
+  197 skipped; `ruff`, `mypy` (also on both live scripts) green.
 - Library plan 6 (the demo plan "5x week, Push-Pull-Legs…", run 1 "Execution Demo"; revisions 6
   and RELEASED 25) has 5 DEFAULT variants without sets, so it is not executable: from T2.2 on, new
   runs cannot be started from it (run 1 keeps working). Every other library revision (plans 10, 14,
