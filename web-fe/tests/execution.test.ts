@@ -249,6 +249,23 @@ describe('Execution critical workflows', () => {
     expect(wrapper.get('.exercise-trace-table').attributes('style')).toContain('minmax(320px, 1fr)')
   })
 
+  it('draws a saved upcoming exposure once, as the NEXT entry the editor feeds', () => {
+    const store = useExecutionDraftsStore()
+    const saved = structuredClone(trace)
+    // Saving the prescription gives session 7 — still `next.target` — an exposure of its own.
+    saved.exposures = [exposure(1, 'completed', 65, [65, 65, 65]), exposure(7, 'scheduled', 70, null)]
+    const draft = store.initialize(41, next)
+
+    const table = mount(ExerciseTraceTable, { props: { trace: saved, draft } })
+    expect(table.findAll('.trace-exposure-label:not(.next-row)')).toHaveLength(1)
+    expect(table.findAll('.trace-exposure-label.next-row')).toHaveLength(1)
+    expect(mount(LoadPerSetStrip, { props: { trace: saved, draft } }).findAll('svg > g')).toHaveLength(1)
+
+    // A target the editor cannot write to keeps its exposure: the NEXT row only says why.
+    const locked = { ...saved, next: { ...next, state: 'locked' as const } }
+    expect(mount(ExerciseTraceTable, { props: { trace: locked, draft } }).findAll('.trace-exposure-label:not(.next-row)')).toHaveLength(2)
+  })
+
   it('edits the current standing setup note with its revision', async () => {
     const wrapper = mount(SetupNotesEditor, {
       props: { notes: trace.trace.setup_notes, currentExerciseId: 1, savingExerciseId: null, errorCode: null },

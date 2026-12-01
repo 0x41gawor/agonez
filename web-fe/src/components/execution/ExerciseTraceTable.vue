@@ -5,6 +5,7 @@ import type { ExerciseExposure, ExerciseTraceResponse, SetPerformance } from '@/
 import type { PrescriptionDraft } from '@/stores/executionDrafts'
 import { useExecutionCycleLabels } from '@/features/execution/cycle-labels'
 import { executionDate, executionDateTime, loadValue, parseLoad } from '@/features/execution/format'
+import { drawnExposures } from '@/features/execution/next-exposure'
 import { RUN_PLAN_UI_ENABLED } from '@/features/execution/run-plan-flag'
 import ClassificationTag from './ClassificationTag.vue'
 
@@ -13,20 +14,24 @@ const runPlanUi = RUN_PLAN_UI_ENABLED
 const { t } = useI18n()
 const cycle = useExecutionCycleLabels()
 const expanded = ref<Set<number>>(new Set())
+const exposures = computed(() => drawnExposures(props.trace, props.draft))
 const columns = computed(() => Math.max(props.trace.trace.current_plan.sets.length, ...props.trace.exposures.map((item) => Math.max(item.prescription.sets.length, item.performance?.sets.length ?? 0))))
 const gridStyle = computed(() => ({ gridTemplateColumns: `160px 64px repeat(${columns.value}, minmax(142px, 156px)) minmax(320px, 1fr)` }))
 
 function toggle(id: number): void { const next = new Set(expanded.value); if (next.has(id)) next.delete(id); else next.add(id); expanded.value = next }
 function performedFor(exposure: ExerciseExposure, ordinal: number): SetPerformance | undefined { return exposure.performance?.sets.find((set) => (set.prescribed_set_ordinal ?? set.ordinal) === ordinal) }
 function divergence(set: SetPerformance | undefined): string { if (!set) return ''; return [set.divergence.load === 'below' || set.divergence.reps === 'below_range' || set.divergence.rir === 'deeper' ? 'negative' : '', set.divergence.load === 'above' || set.divergence.reps === 'top_of_range' || set.divergence.reps === 'above_range' ? 'positive' : ''].filter(Boolean).join(' ') }
-function sessionLabel(exposure: ExerciseExposure): string { return exposure.session.status === 'completed' ? t(`execution.completion.${exposure.session.completion_mode ?? 'as_prescribed'}`) : t(`execution.status.${exposure.session.status}`) }
+// Only what the row does not already say. A completed session that followed the prescription is
+// the unremarkable case; scheduled, missed and cancelled ones spell their status across the set
+// columns just above. That leaves the fallback, and a session still running.
+function sessionLabel(exposure: ExerciseExposure): string { if (exposure.session.status === 'in_progress') return t('execution.status.in_progress'); return exposure.session.completion_mode === 'fallback' ? t('execution.completion.fallback') : '' }
 </script>
 
 <template>
   <section class="trace-table-scroll">
     <div class="exercise-trace-table" role="table" :style="gridStyle">
       <div class="trace-table-head" role="row" :style="gridStyle"><span>{{ $t('execution.analysis.exposure') }}<em v-if="runPlanUi && trace.trace.retired" class="retired-chip">{{ $t('execution.runPlan.retired') }}</em></span><span /><span v-for="index in columns" :key="index">{{ $t('execution.analysis.set', { set: index }) }}</span><span>{{ $t('execution.analysis.comments') }}</span></div>
-      <template v-for="exposure in trace.exposures" :key="exposure.session.session_id">
+      <template v-for="exposure in exposures" :key="exposure.session.session_id">
         <div v-if="trace.revision_transitions.some((transition) => transition.before_microcycle_ordinal === exposure.microcycle.ordinal)" class="trace-revision-row" :style="{ gridColumn: `1 / span ${columns + 3}` }">
           <template v-for="transition in trace.revision_transitions.filter((item) => item.before_microcycle_ordinal === exposure.microcycle.ordinal)" :key="transition.to_revision_no"><b class="mono">{{ $t('execution.analysis.revision', { from: transition.from_revision_no, to: transition.to_revision_no }) }}</b><span>{{ cycle.text('execution.analysis.revisionBody', transition.before_microcycle_ordinal, { date: executionDate(transition.effective_on), changes: transition.slot_changes.join(', ') || '—' }) }}</span></template>
         </div>
@@ -48,7 +53,7 @@ function sessionLabel(exposure: ExerciseExposure): string { return exposure.sess
             <template v-else-if="exposure.performance?.status === 'draft'">{{ $t('execution.analysis.notSynced') }}</template><template v-else>—</template>
           </span>
         </template>
-        <span class="trace-comment-cell actual"><small>{{ sessionLabel(exposure) }}</small><template v-if="exposure.performance?.execution_mode === 'substituted'">{{ $t('execution.analysis.substituted', { exercise: exposure.performance.actual_exercise?.name ?? '—' }) }} · </template>{{ exposure.performance?.comment ?? $t('execution.analysis.noComment') }}</span>
+        <span class="trace-comment-cell actual"><small v-if="sessionLabel(exposure)">{{ sessionLabel(exposure) }}</small><template v-if="exposure.performance?.execution_mode === 'substituted'">{{ $t('execution.analysis.substituted', { exercise: exposure.performance.actual_exercise?.name ?? '—' }) }} · </template>{{ exposure.performance?.comment ?? $t('execution.analysis.noComment') }}</span>
         <div v-if="expanded.has(exposure.session.session_id)" class="trace-exposure-detail" :style="{ gridColumn: `1 / span ${columns + 3}` }">
           <p><b>{{ $t('execution.analysis.session') }}</b> {{ executionDate(exposure.session.scheduled_date) }} · {{ $t(`execution.status.${exposure.session.status}`) }} · r{{ exposure.microcycle.plan_revision_no }}</p>
           <table><thead><tr><th>{{ $t('execution.analysis.set', { set: '' }) }}</th><th>{{ $t('execution.overview.prescribed') }}</th><th>{{ $t('execution.overview.performed') }}</th><th>{{ $t('execution.analysis.recorded') }}</th><th>{{ $t('execution.analysis.setComment') }}</th></tr></thead><tbody><tr v-for="set in exposure.performance?.sets ?? []" :key="set.ordinal"><td>{{ set.ordinal + 1 }}</td><td>{{ loadValue(exposure.prescription.sets[set.prescribed_set_ordinal ?? -1]?.load_kg ?? null) }}</td><td>{{ loadValue(set.load_kg) }} × {{ set.repetitions }} @{{ set.rir }}</td><td>{{ executionDateTime(set.recorded_at) }}</td><td>{{ set.comment ?? '—' }}</td></tr></tbody></table>
