@@ -405,6 +405,10 @@ class _FocusModeScreenState extends State<FocusModeScreen>
                                 _updateDraft(_draft.copyWith(rir: value)),
                             onSetNote: _showSetNote,
                             onMoreData: _showMoreData,
+                            onExerciseNote:
+                                widget.callbacks.onExerciseNoteChanged == null
+                                ? null
+                                : _showExerciseNote,
                           ),
                       ],
                     ),

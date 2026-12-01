@@ -14,6 +14,7 @@ class _EntryZone extends StatelessWidget {
     required this.onRirChanged,
     required this.onSetNote,
     required this.onMoreData,
+    this.onExerciseNote,
   });
 
   final FocusExerciseViewModel exercise;
@@ -28,6 +29,10 @@ class _EntryZone extends StatelessWidget {
   final ValueChanged<int> onRirChanged;
   final VoidCallback onSetNote;
   final VoidCallback onMoreData;
+
+  /// Opens the exercise's note, which stays with the exercise from set to
+  /// set; null hides its button.
+  final VoidCallback? onExerciseNote;
 
   @override
   Widget build(BuildContext context) {
@@ -175,6 +180,14 @@ class _EntryZone extends StatelessWidget {
               selected: (draft.comment ?? '').isNotEmpty,
               onPressed: enabled ? onSetNote : null,
             ),
+            if (onExerciseNote != null)
+              _AuxChip(
+                key: const Key('focus-exercise-note'),
+                icon: Icons.comment_outlined,
+                label: l10n.noteExerciseTitle,
+                selected: (exercise.exerciseComment ?? '').isNotEmpty,
+                onPressed: enabled ? onExerciseNote : null,
+              ),
             _AuxChip(
               icon: Icons.monitor_heart_outlined,
               label: l10n.moreDataTitle,
@@ -600,6 +613,7 @@ class _AuxChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onPressed,
+    super.key,
   });
 
   final IconData icon;

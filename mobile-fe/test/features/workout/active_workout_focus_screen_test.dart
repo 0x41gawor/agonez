@@ -561,7 +561,12 @@ void main() {
 
       await tester.tap(find.byKey(const Key('focus-actions')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Exercise note'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Exercise note'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Seat on 6'), findsOneWidget);
       await tester.tap(find.text('Save note'));

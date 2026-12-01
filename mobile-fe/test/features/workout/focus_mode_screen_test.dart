@@ -309,6 +309,32 @@ void main() {
     });
   });
 
+  group('the exercise note beside the set note', () {
+    testWidgets('opens what was saved and saves an edit', (tester) async {
+      String? saved;
+      await _pumpFocus(
+        tester,
+        _squatThenLegCurl(squatNote: 'Seat on 6'),
+        _callbacks(onExerciseNoteChanged: (_, text) async => saved = text),
+      );
+
+      await tester.tap(find.byKey(const Key('focus-exercise-note')));
+      await tester.pumpAndSettle();
+      expect(find.text('Seat on 6'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Seat on 7');
+      await tester.tap(find.text('Save note'));
+      await tester.pumpAndSettle();
+
+      expect(saved, 'Seat on 7');
+    });
+
+    testWidgets('is not offered when notes cannot be saved', (tester) async {
+      await _pumpFocus(tester, _squatThenLegCurl(), _callbacks());
+
+      expect(find.byKey(const Key('focus-exercise-note')), findsNothing);
+    });
+  });
+
   group('notes after an exercise', () {
     const squatSetup = FocusSetupNote(
       exerciseTrackId: 10,
