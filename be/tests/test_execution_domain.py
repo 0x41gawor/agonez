@@ -109,7 +109,8 @@ def test_in_progress_intervening_exposure_blocks() -> None:
     assert result.blocking_session is not None and result.blocking_session["id"] == 2
 
 
-def test_missed_exposure_remains_the_next_resolvable_target() -> None:
+def test_missed_exposure_is_stepped_over_for_the_next_scheduled_one() -> None:
+    """A missed occurrence is in the past; the athlete prescribes the one they will train."""
     result = resolve(
         [
             session(2, date(2026, 10, 7), "missed"),
@@ -119,7 +120,38 @@ def test_missed_exposure_remains_the_next_resolvable_target() -> None:
     )
 
     assert result.state.value == "editable"
-    assert result.target is not None and result.target["id"] == 2
+    assert result.target is not None and result.target["id"] == 3
+
+
+def test_missed_exposure_does_not_block_when_it_carries_a_prescription() -> None:
+    """Prescribing the one that was then missed must not strand the track behind it."""
+    result = resolve(
+        [
+            session(2, date(2026, 10, 7), "missed"),
+            session(3, date(2026, 10, 13), "scheduled"),
+        ],
+        performances=[performance(1, date(2026, 10, 6))],
+        prescriptions=[{"workout_session_id": 2, "exercise_unit_track_id": 20}],
+    )
+
+    assert result.state.value == "editable"
+    assert result.target is not None and result.target["id"] == 3
+
+
+def test_only_missed_occurrences_left_is_named_as_such() -> None:
+    """Not `session_started`: nothing started, the occurrences simply went by."""
+    result = resolve(
+        [session(2, date(2026, 10, 7), "missed"), session(3, date(2026, 10, 13), "missed")],
+        performances=[performance(1, date(2026, 10, 6))],
+        prescriptions=[{"workout_session_id": 2, "exercise_unit_track_id": 20}],
+    )
+
+    assert result.state.value == "none"
+    assert result.blocked_reason is not None
+    assert result.blocked_reason.value == "remaining_occurrences_missed"
+    # No target: the write gate refuses a prescription for any of them.
+    assert result.target is None
+    assert result.blocking_session is not None and result.blocking_session["id"] == 3
 
 
 def test_cancelled_exposure_is_resolved_and_does_not_block() -> None:

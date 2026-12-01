@@ -95,10 +95,14 @@ Fallback snapshot preparation is intentionally separate from calendar start elig
 available for both scheduled and missed pending sessions. A normal start uses the session expected
 for the supplied start date. An acknowledged `next_track_exposure` start may instead select the
 startable occurrence of another workout track, or recover a missed occurrence. Per track, only
-occurrences after the latest executed one are startable: every missed occurrence, plus the
-earliest scheduled one. A missed occurrence therefore never blocks a later one, a scheduled one
-is never skipped, and once a later occurrence was executed the earlier missed ones are no longer
-recoverable.
+occurrences after the latest executed one are startable: every missed occurrence whose make-up
+window is open, plus the earliest scheduled one. A missed occurrence therefore never blocks a
+later one, a scheduled one is never skipped, and once a later occurrence was executed the
+earlier missed ones are no longer recoverable. The make-up window of a missed occurrence closes
+when the track's next occurrence falls due (its scheduled date is today or past): from that day
+the athlete trains the new occurrence rather than making up the old one, and a successor that
+then goes missed itself does not reopen it. The last occurrence of a track has no successor, so
+a missed one there stays recoverable.
 The original microcycle and scheduled date remain the exposure's plan position; actual start and
 completion timestamps are execution metadata.
 

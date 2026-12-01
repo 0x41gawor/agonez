@@ -73,7 +73,7 @@ export default {
     },
     status: { scheduled: 'Geplant', in_progress: 'In Bearbeitung', completed: 'Abgeschlossen', cancelled: 'Abgebrochen', missed: 'Versäumt', today: 'Heute' }, completion: { as_prescribed: 'Wie vorgeschrieben', fallback: 'Alternative' }, classification: { normal: 'Normal', deload: 'Deload', reload: 'Reload' },
     blocked: {
-      previous_exposure_in_progress: 'Die vorherige Belastung läuft noch.', previous_exposure_not_performed: 'Die vorherige vorgeschriebene Belastung wurde nicht ausgeführt.', session_started: 'Diese Einheit hat bereits begonnen.', no_future_session: 'In diesem Durchlauf gibt es keine spätere Einheit.', run_not_active: 'Dieser Plandurchlauf ist nicht aktiv.', unknown: 'Diese Vorgabe kann noch nicht bearbeitet werden.',
+      previous_exposure_in_progress: 'Die vorherige Belastung läuft noch.', previous_exposure_not_performed: 'Die vorherige vorgeschriebene Belastung wurde nicht ausgeführt.', remaining_occurrences_missed: 'Die verbleibenden Termine dieser Einheit wurden versäumt.', session_started: 'Diese Einheit hat bereits begonnen.', no_future_session: 'In diesem Durchlauf gibt es keine spätere Einheit.', run_not_active: 'Dieser Plandurchlauf ist nicht aktiv.', unknown: 'Diese Vorgabe kann noch nicht bearbeitet werden.',
     },
     overview: {
       positionWeek: 'Woche {current} von {total} · Tag {day} von {days}', thisMicrocycleWeek: 'Diese Woche', prescriptionsWeek: 'Vorgaben für die nächste Woche', noCurrentSessionsWeek: 'In der aktuellen Woche gibt es keine Einheiten.',

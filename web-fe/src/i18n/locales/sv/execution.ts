@@ -73,7 +73,7 @@ export default {
     },
     status: { scheduled: 'Planerad', in_progress: 'Pågår', completed: 'Slutförd', cancelled: 'Avbruten', missed: 'Missad', today: 'I dag' }, completion: { as_prescribed: 'Enligt ordination', fallback: 'Alternativ' }, classification: { normal: 'Normal', deload: 'Nedtrappning', reload: 'Återtrappning' },
     blocked: {
-      previous_exposure_in_progress: 'Föregående exponering pågår fortfarande.', previous_exposure_not_performed: 'Föregående ordinerade exponering har inte genomförts.', session_started: 'Det här passet har redan startat.', no_future_session: 'Det finns inget senare pass i den här körningen.', run_not_active: 'Den här plankörningen är inte aktiv.', unknown: 'Den här ordinationen kan inte redigeras ännu.',
+      previous_exposure_in_progress: 'Föregående exponering pågår fortfarande.', previous_exposure_not_performed: 'Föregående ordinerade exponering har inte genomförts.', remaining_occurrences_missed: 'De återstående tillfällena för det här passet missades.', session_started: 'Det här passet har redan startat.', no_future_session: 'Det finns inget senare pass i den här körningen.', run_not_active: 'Den här plankörningen är inte aktiv.', unknown: 'Den här ordinationen kan inte redigeras ännu.',
     },
     overview: {
       positionWeek: 'Vecka {current} av {total} · dag {day} av {days}', thisMicrocycleWeek: 'Denna vecka', prescriptionsWeek: 'Ordinationer för nästa vecka', noCurrentSessionsWeek: 'Det finns inga pass i den aktuella veckan.',

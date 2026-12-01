@@ -3750,6 +3750,7 @@ components:
       - previous_exposure_in_progress
       - previous_exposure_not_performed
       - session_started
+      - remaining_occurrences_missed
       - no_future_session
       - run_not_active
       title: BlockedReason
@@ -8930,6 +8931,11 @@ components:
         workout_unit_name:
           type: string
           title: Workout Unit Name
+        started_at:
+          type: string
+          format: date-time
+          title: Started At
+          description: When the athlete tapped Start. Pairs with completed_at to give the duration.
         completed_at:
           type: string
           format: date-time
@@ -8948,6 +8954,7 @@ components:
       required:
       - session_id
       - workout_unit_name
+      - started_at
       - completed_at
       - performed_sets
       - prescribed_sets

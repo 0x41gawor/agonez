@@ -73,7 +73,7 @@ export default {
     },
     status: { scheduled: 'Заплановано', in_progress: 'Триває', completed: 'Завершено', cancelled: 'Скасовано', missed: 'Пропущено', today: 'Сьогодні' }, completion: { as_prescribed: 'За приписом', fallback: 'Альтернатива' }, classification: { normal: 'Звичайний', deload: 'Розвантаження', reload: 'Повернення навантаження' },
     blocked: {
-      previous_exposure_in_progress: 'Попередня експозиція ще триває.', previous_exposure_not_performed: 'Попередню призначену експозицію не виконано.', session_started: 'Ця сесія вже розпочалася.', no_future_session: 'У цьому виконанні немає наступної сесії.', run_not_active: 'Це виконання плану неактивне.', unknown: 'Цей припис ще не можна редагувати.',
+      previous_exposure_in_progress: 'Попередня експозиція ще триває.', previous_exposure_not_performed: 'Попередню призначену експозицію не виконано.', remaining_occurrences_missed: 'Решту повторень цього тренування пропущено.', session_started: 'Ця сесія вже розпочалася.', no_future_session: 'У цьому виконанні немає наступної сесії.', run_not_active: 'Це виконання плану неактивне.', unknown: 'Цей припис ще не можна редагувати.',
     },
     overview: {
       positionWeek: 'Тиждень {current} з {total} · день {day} з {days}', thisMicrocycleWeek: 'Цей тиждень', prescriptionsWeek: 'Приписи для наступного тижня', noCurrentSessionsWeek: 'У поточному тижні немає сесій.',

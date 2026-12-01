@@ -88,7 +88,8 @@ def test_only_recoverable_missed_sessions_are_pending() -> None:
         session(2, "completed", microcycle=2, days=-7),
         session(3, "missed", microcycle=3, days=-1),
         session(4, "scheduled", microcycle=4, days=6),
-        # Track 2: never executed, so every miss can be caught up...
+        # Track 2: never executed, but only the last miss can still be caught up — the day
+        # the athlete was due to train this workout again has come and gone for the other.
         session(5, "missed", track=2, microcycle=1, days=-13),
         session(6, "missed", track=2, microcycle=2, days=-6),
         # ...unless it is bound to an older revision (a workout an Apply removed).
@@ -101,7 +102,7 @@ def test_only_recoverable_missed_sessions_are_pending() -> None:
         2: SessionClass.EXECUTED,
         3: SessionClass.PENDING,
         4: SessionClass.PENDING,
-        5: SessionClass.PENDING,
+        5: SessionClass.SETTLED,
         6: SessionClass.PENDING,
         7: SessionClass.SETTLED,
         8: SessionClass.SETTLED,

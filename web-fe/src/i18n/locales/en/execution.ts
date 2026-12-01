@@ -80,7 +80,7 @@ export default {
     blocked: {
       previous_exposure_in_progress: 'The previous exposure is still in progress.',
       previous_exposure_not_performed: 'The previous prescribed exposure has not been performed.',
-      session_started: 'This session has already started.', no_future_session: 'There is no later session in this run.',
+      remaining_occurrences_missed: 'The remaining occurrences of this workout were missed.', session_started: 'This session has already started.', no_future_session: 'There is no later session in this run.',
       run_not_active: 'This run is not active.', unknown: 'This prescription is not editable yet.',
     },
     overview: {

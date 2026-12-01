@@ -103,6 +103,7 @@ class BlockedReason(str, Enum):
     PREVIOUS_EXPOSURE_IN_PROGRESS = "previous_exposure_in_progress"
     PREVIOUS_EXPOSURE_NOT_PERFORMED = "previous_exposure_not_performed"
     SESSION_STARTED = "session_started"
+    REMAINING_OCCURRENCES_MISSED = "remaining_occurrences_missed"
     NO_FUTURE_SESSION = "no_future_session"
     RUN_NOT_ACTIVE = "run_not_active"
 

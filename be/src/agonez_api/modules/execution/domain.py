@@ -171,10 +171,15 @@ def resolve_next(
         and (basis_ordinal is None or item["microcycle_ordinal"] > basis_ordinal)
     ]
     track_sessions.sort(key=lambda item: (item["microcycle_ordinal"], item["id"]))
-    target = next(
-        (item for item in track_sessions if item["status"] in {"scheduled", "missed"}),
-        None,
-    )
+    # A missed occurrence is never the target. It is in the past by definition (reconcile only
+    # marks past sessions missed), so prescribing it plans a workout that has already not
+    # happened, and because it is the earliest unresolved one it would hold the whole track
+    # there for the rest of the run. Making it up is still possible — the phone keeps every
+    # missed occurrence startable until the track's next one falls due, and materializes its
+    # prescription from the plan — but the analysis screen plans the session the athlete will
+    # actually train next.
+    unresolved = [item for item in track_sessions if item["status"] in {"scheduled", "missed"}]
+    target = next((item for item in unresolved if item["status"] == "scheduled"), None)
 
     if run["status"] not in {"active", "scheduled"}:
         return NextResolution(
@@ -185,11 +190,22 @@ def resolve_next(
             None,
         )
     if target is None:
+        # Nothing scheduled is left. Say which of the two it is: occurrences that went by
+        # unperformed, or an occurrence already under way. `target` stays None either way, so
+        # the write gate refuses a prescription for any of them.
+        if unresolved:
+            return NextResolution(
+                NextPrescriptionState.NONE,
+                BlockedReason.REMAINING_OCCURRENCES_MISSED,
+                None,
+                basis,
+                unresolved[-1],
+            )
         locked = next(
             (
                 item
                 for item in track_sessions
-                if item["status"] != "scheduled"
+                if item["status"] in {"in_progress", "completed"}
                 and any(
                     prescription["workout_session_id"] == item["id"]
                     and prescription["exercise_unit_track_id"] == exercise_track_id
@@ -233,12 +249,15 @@ def resolve_next(
         for item in prescriptions
         if item["exercise_unit_track_id"] == exercise_track_id
     }
+    # Only a *scheduled* occurrence can hold up the one after it: it is still ahead of the
+    # athlete, so prescribing past it would plan two exposures deep. A missed one has been
+    # left behind, and blocking on it would recreate, as `blocked`, the stall that keeping it
+    # out of `target` above removes.
     not_performed = next(
         (
             item
             for item in intervening
-            if item["status"] in {"scheduled", "missed"}
-            and item["id"] in prescribed_session_ids
+            if item["status"] == "scheduled" and item["id"] in prescribed_session_ids
         ),
         None,
     )

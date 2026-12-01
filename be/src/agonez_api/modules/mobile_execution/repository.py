@@ -96,19 +96,27 @@ def prescription_is_complete(row: Row) -> bool:
 EXECUTED_SESSION_STATUSES = frozenset({"in_progress", "completed"})
 
 
-def startable_session_ids(sessions: list[Row]) -> set[int]:
+def startable_session_ids(sessions: list[Row], *, as_of: date) -> set[int]:
     """Return the occurrences of each stable workout track that may be started.
 
     Occurrences are ordered by microcycle. Only those after the track's latest executed
     occurrence are candidates: once a later exposure was performed, an earlier one can no
     longer be recovered out of order. Among the candidates, every missed occurrence up to
-    and including the earliest scheduled one is startable. A missed occurrence therefore
-    never blocks a later one, while a scheduled occurrence is never skipped. An occurrence
-    bound to an older revision than the run's current one is history, never a candidate
-    (``02`` §3.4: the workout it was built from is no longer the plan).
+    and including the earliest scheduled one is startable, so a missed occurrence never
+    blocks a later one and a scheduled occurrence is never skipped. An occurrence bound to
+    an older revision than the run's current one is history, never a candidate (``02``
+    §3.4: the workout it was built from is no longer the plan).
 
-    Each row needs ``session_id``, ``workout_track_id``, ``microcycle_ordinal``, ``status``
-    and ``bound_to_current_revision``.
+    A missed occurrence stays recoverable only until the track's **next** occurrence falls
+    due: on the day the athlete is meant to train this workout again, making up the one they
+    let go stops being the thing to do, and it is history from then on — the successor having
+    itself gone missed does not bring it back. The last occurrence of a track has no successor
+    to supersede it, so a missed one there stays startable. The post-workout analysis never
+    prescribes a missed occurrence (``domain`` ``resolve_next``); one started here
+    materializes its prescription from the plan.
+
+    Each row needs ``session_id``, ``workout_track_id``, ``microcycle_ordinal``, ``status``,
+    ``scheduled_date`` and ``bound_to_current_revision``.
     """
     by_track: dict[int, list[Row]] = {}
     for item in sessions:
@@ -119,11 +127,16 @@ def startable_session_ids(sessions: list[Row]) -> set[int]:
         executed = [
             index for index, item in enumerate(items) if item["status"] in EXECUTED_SESSION_STATUSES
         ]
-        for item in items[executed[-1] + 1 if executed else 0 :]:
-            if not item["bound_to_current_revision"]:
-                continue
+        candidates = [
+            item
+            for item in items[executed[-1] + 1 if executed else 0 :]
+            if item["bound_to_current_revision"]
+        ]
+        for index, item in enumerate(candidates):
             if item["status"] == "missed":
-                startable.add(cast(int, item["session_id"]))
+                successor = candidates[index + 1] if index + 1 < len(candidates) else None
+                if successor is None or successor["scheduled_date"] > as_of:
+                    startable.add(cast(int, item["session_id"]))
             elif item["status"] == "scheduled":
                 startable.add(cast(int, item["session_id"]))
                 break
@@ -295,6 +308,7 @@ class MobileExecutionRepository:
                 SELECT session.id AS session_id,
                        session.workout_unit_track_id AS workout_track_id,
                        session.status::text AS status,
+                       session.scheduled_date,
                        session_mc.ordinal AS microcycle_ordinal,
                        source_day.revision_id = {current_revision_sql("run.run_plan_id")}
                            AS bound_to_current_revision
@@ -317,7 +331,7 @@ class MobileExecutionRepository:
                 connection,
                 """
                 SELECT session.id AS session_id, track.name AS workout_unit_name,
-                       performance.completed_at,
+                       performance.started_at, performance.completed_at,
                        (
                            SELECT count(*)::integer
                            FROM exec.exercise_unit_performances AS exercise_perf
@@ -1493,6 +1507,7 @@ class MobileExecutionRepository:
                     SELECT candidate.id AS session_id,
                            candidate.workout_unit_track_id AS workout_track_id,
                            candidate.status::text AS status,
+                           candidate.scheduled_date,
                            candidate_mc.ordinal AS microcycle_ordinal,
                            source_day.revision_id = {current_revision_sql("run.run_plan_id")}
                                AS bound_to_current_revision
@@ -1514,7 +1529,9 @@ class MobileExecutionRepository:
                     payload,
                     session_status=cast(str, session["session_status"]),
                     expected_session_id=expected_session_id,
-                    track_startable_ids=startable_session_ids(list(track_sessions)),
+                    track_startable_ids=startable_session_ids(
+                        list(track_sessions), as_of=payload.started_at.date()
+                    ),
                 )
                 if session["prescription_id"] is None:
                     raise invalid("prescription_missing", "The workout prescription is not ready")

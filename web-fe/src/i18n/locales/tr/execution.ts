@@ -73,7 +73,7 @@ export default {
     },
     status: { scheduled: 'Planlandı', in_progress: 'Devam ediyor', completed: 'Tamamlandı', cancelled: 'İptal edildi', missed: 'Kaçırıldı', today: 'Bugün' }, completion: { as_prescribed: 'Öngörüldüğü gibi', fallback: 'Alternatif' }, classification: { normal: 'Normal', deload: 'Yük azaltma', reload: 'Yük artırma' },
     blocked: {
-      previous_exposure_in_progress: 'Önceki maruziyet hâlâ devam ediyor.', previous_exposure_not_performed: 'Önceki öngörülen maruziyet gerçekleştirilmedi.', session_started: 'Bu seans zaten başladı.', no_future_session: 'Bu uygulamada daha sonraki bir seans yok.', run_not_active: 'Bu plan uygulaması aktif değil.', unknown: 'Bu reçete henüz düzenlenemez.',
+      previous_exposure_in_progress: 'Önceki maruziyet hâlâ devam ediyor.', previous_exposure_not_performed: 'Önceki öngörülen maruziyet gerçekleştirilmedi.', remaining_occurrences_missed: 'Bu antrenmanın kalan tekrarları kaçırıldı.', session_started: 'Bu seans zaten başladı.', no_future_session: 'Bu uygulamada daha sonraki bir seans yok.', run_not_active: 'Bu plan uygulaması aktif değil.', unknown: 'Bu reçete henüz düzenlenemez.',
     },
     overview: {
       positionWeek: 'Hafta {current} / {total} · gün {day} / {days}', thisMicrocycleWeek: 'Bu hafta', prescriptionsWeek: 'Sonraki hafta reçeteleri', noCurrentSessionsWeek: 'Mevcut haftada seans yok.',

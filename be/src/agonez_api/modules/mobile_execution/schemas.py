@@ -346,6 +346,9 @@ class SessionSummary(APIModel):
 class RecentWorkout(APIModel):
     session_id: int
     workout_unit_name: str
+    started_at: datetime = Field(
+        description="When the athlete tapped Start. Pairs with completed_at to give the duration.",
+    )
     completed_at: datetime
     performed_sets: int
     prescribed_sets: int

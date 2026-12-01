@@ -191,10 +191,14 @@ The ordinary start remains unchanged: when `session_id` is the currently schedul
 The start transaction serializes the plan run and validates that the selected session is a
 *startable* occurrence of its stable workout track. Occurrences are ordered by microcycle
 ordinal. Only those after the track's latest executed (`in_progress` or `completed`) occurrence
-are candidates; among them every `missed` occurrence is startable, plus the earliest `scheduled`
-one, which is included. So a missed occurrence never blocks a later one, a `scheduled` occurrence
-is never skipped, and once a later occurrence has been executed the earlier missed ones can no
-longer be recovered out of order. A `cancelled` occurrence is resolved and does not block.
+are candidates; among them every `missed` occurrence whose make-up window is open is startable,
+plus the earliest `scheduled` one, which is included. So a missed occurrence never blocks a later
+one, a `scheduled` occurrence is never skipped, and once a later occurrence has been executed the
+earlier missed ones can no longer be recovered out of order. The make-up window of a missed
+occurrence closes when the track's next candidate occurrence falls due (scheduled date today or
+past), and a successor that then goes missed itself does not reopen it; a missed occurrence with
+no successor stays startable. The desktop analysis never prescribes a missed occurrence, so one
+started here uses its plan-backed fallback prescription. A `cancelled` occurrence is resolved and does not block.
 Tracks remain independent: choosing an early Pull workout does not require finishing a pending
 Push workout, but Week 8 Pull cannot skip *scheduled* Week 7 Pull. A missed occurrence can
 transition directly to `in_progress`; clients may prepare its plan-backed fallback before
@@ -320,7 +324,7 @@ the contract codes (`load_required`, `load_out_of_range`, `reps_out_of_range`, `
 | `human.svg` / body-map v2 name | Adapted | Returns the installed `/assets/anatomy.svg` asset and its existing region ids; no nonexistent asset URL is invented. |
 | API `added` execution mode | Adapted | Persisted as existing database value `additional`, rendered as `added`. |
 | Full Atlas article | Reused with documented limitation | Flutter opens the existing slug route. It is not duplicated under `/mobile`; project-wide ETag support for that older route remains future work. |
-| Off-schedule execution | Implemented | Explicit `next_track_exposure` acknowledgement; missed occurrences and the earliest scheduled one per stable workout track, after its latest executed occurrence; actual timestamps remain metadata. |
+| Off-schedule execution | Implemented | Explicit `next_track_exposure` acknowledgement; missed occurrences whose make-up window is open and the earliest scheduled one per stable workout track, after its latest executed occurrence; actual timestamps remain metadata. |
 | Authentication/athlete ownership | Deferred | Network restriction remains required. Device id is not authentication. |
 | Server rest timer | Not applicable | Client-only by contract; `performed_at` preserves reconstructible intervals. |
 

@@ -536,6 +536,10 @@ paths:
       tags:
       - Plans
       summary: Duplicate Plan
+      description: 'Copy one revision of a plan (default: its draft) into a new library plan with fresh
+        progression ids and the same cover. The body is optional. Duplicating a run plan saves it to My
+        Plans: the new plan''s source_plan_id is the run plan. A source_revision_id that is not a revision
+        of this plan is refused (422).'
       operationId: duplicate_plan_api_plans__plan_id__duplicate_post
       parameters:
       - name: plan_id
@@ -545,6 +549,14 @@ paths:
           type: integer
           minimum: 1
           title: Plan Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/PlanDuplicateRequest'
+              - type: 'null'
+              title: Payload
       responses:
         '201':
           description: Successful Response
@@ -589,6 +601,9 @@ paths:
       tags:
       - Plans
       summary: Delete Plan
+      description: Delete a library plan with its revisions and cover image. A run plan is deleted only
+        together with its plan run (409), and so is a library plan whose revisions a plan run still uses
+        (409).
       operationId: delete_plan_api_plans__plan_id__delete
       parameters:
       - name: plan_id
@@ -1063,6 +1078,190 @@ paths:
       responses:
         '204':
           description: Successful Response
+        '404':
+          description: Execution resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Execution state conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Execution request validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/exec/plan-runs/{plan_run_id}/run-plan:
+    get:
+      tags:
+      - Execution
+      summary: Get Run Plan
+      description: The run plan, its current revision, the working copy and the history.
+      operationId: get_run_plan_api_v1_exec_plan_runs__plan_run_id__run_plan_get
+      parameters:
+      - name: plan_run_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          title: Plan Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunPlanState'
+        '404':
+          description: Execution resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Execution state conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Execution request validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/exec/plan-runs/{plan_run_id}/run-plan/revisions/{plan_revision_id}:
+    get:
+      tags:
+      - Execution
+      summary: Get Run Plan Revision
+      description: 'Read one revision of the run plan: an applied one, or the working copy.'
+      operationId: get_run_plan_revision_api_v1_exec_plan_runs__plan_run_id__run_plan_revisions__plan_revision_id__get
+      parameters:
+      - name: plan_run_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          title: Plan Run Id
+      - name: plan_revision_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          title: Plan Revision Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanRevisionArtifact'
+        '404':
+          description: Execution resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Execution state conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Execution request validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/exec/plan-runs/{plan_run_id}/run-plan/discard:
+    post:
+      tags:
+      - Execution
+      summary: Discard Run Plan Changes
+      description: Reset the working copy to the current applied revision.
+      operationId: discard_run_plan_changes_api_v1_exec_plan_runs__plan_run_id__run_plan_discard_post
+      parameters:
+      - name: plan_run_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          title: Plan Run Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunPlanDiscard'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunPlanState'
+        '404':
+          description: Execution resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Execution state conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Execution request validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/exec/plan-runs/{plan_run_id}/run-plan/apply:
+    post:
+      tags:
+      - Execution
+      summary: Apply Run Plan Changes
+      description: 'Apply the working copy to the run from today on; ``dry_run`` reports the impact only.
+
+
+        Executed and settled sessions never change. Pending sessions follow the new revision;
+
+        saved analysis prescriptions are rebased or discarded and reported (``04`` §1.3).'
+      operationId: apply_run_plan_changes_api_v1_exec_plan_runs__plan_run_id__run_plan_apply_post
+      parameters:
+      - name: plan_run_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          title: Plan Run Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunPlanApply'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunPlanApplyResult'
         '404':
           description: Execution resource not found
           content:
@@ -3551,6 +3750,7 @@ components:
       - previous_exposure_in_progress
       - previous_exposure_not_performed
       - session_started
+      - remaining_occurrences_missed
       - no_future_session
       - run_not_active
       title: BlockedReason
@@ -3979,6 +4179,21 @@ components:
       - progression_model
       - load_step_kg
       title: CurrentPlan
+    CurrentRevisionRef:
+      properties:
+        plan_revision_id:
+          type: integer
+          title: Plan Revision Id
+        revision_no:
+          type: integer
+          title: Revision No
+      additionalProperties: false
+      type: object
+      required:
+      - plan_revision_id
+      - revision_no
+      title: CurrentRevisionRef
+      description: 'The run''s current revision: its latest applied revision (``04`` §2).'
     DayArtifact:
       properties:
         id:
@@ -4397,6 +4612,9 @@ components:
         name_full:
           type: string
           title: Name Full
+        body_part:
+          type: string
+          title: Body Part
         target_category:
           type: string
           title: Target Category
@@ -4429,6 +4647,7 @@ components:
       - slug
       - name
       - name_full
+      - body_part
       - target_category
       - mechanics_tier
       - resistance_source
@@ -5683,6 +5902,12 @@ components:
       title: LoadDivergence
     LoadPoint:
       properties:
+        exercise_id:
+          type: integer
+          title: Exercise Id
+        exercise_name:
+          type: string
+          title: Exercise Name
         microcycle_ordinal:
           type: integer
           title: Microcycle Ordinal
@@ -5724,6 +5949,8 @@ components:
       additionalProperties: false
       type: object
       required:
+      - exercise_id
+      - exercise_name
       - microcycle_ordinal
       - date
       - performed_at
@@ -7423,6 +7650,18 @@ components:
           - type: string
           - type: 'null'
           title: Image Url
+        scope:
+          $ref: '#/components/schemas/PlanScope'
+        source_plan_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Source Plan Id
+        plan_run_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Plan Run Id
         created_at:
           type: string
           format: date-time
@@ -7444,6 +7683,9 @@ components:
       - description
       - accent
       - image_url
+      - scope
+      - source_plan_id
+      - plan_run_id
       - created_at
       - updated_at
       - revisions
@@ -7479,6 +7721,18 @@ components:
           - type: string
           - type: 'null'
           title: Image Url
+        scope:
+          $ref: '#/components/schemas/PlanScope'
+        source_plan_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Source Plan Id
+        plan_run_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Plan Run Id
         days:
           items:
             $ref: '#/components/schemas/DayArtifact'
@@ -7495,6 +7749,9 @@ components:
       - description
       - accent
       - image_url
+      - scope
+      - source_plan_id
+      - plan_run_id
       - days
       title: PlanDraftArtifact
     PlanDraftUpdate:
@@ -7534,6 +7791,20 @@ components:
           - type: string
           - type: 'null'
           title: Image Url
+        scope:
+          anyOf:
+          - $ref: '#/components/schemas/PlanScope'
+          - type: 'null'
+        source_plan_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Source Plan Id
+        plan_run_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Plan Run Id
         days:
           items:
             $ref: '#/components/schemas/DayDraft'
@@ -7548,6 +7819,25 @@ components:
       - lock_version
       - name
       title: PlanDraftUpdate
+    PlanDuplicateRequest:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+          - type: 'null'
+          title: Name
+        source_revision_id:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Source Revision Id
+      additionalProperties: false
+      type: object
+      title: PlanDuplicateRequest
+      description: Optional body of the duplicate endpoint; ``{}`` and no body mean the same.
     PlanExportRequest:
       properties:
         resolution_context:
@@ -7634,6 +7924,86 @@ components:
       additionalProperties: false
       type: object
       title: PlanResolutionContext
+    PlanRevisionArtifact:
+      properties:
+        id:
+          type: integer
+          title: Id
+        revision_id:
+          type: integer
+          title: Revision Id
+        revision_no:
+          type: integer
+          title: Revision No
+        lock_version:
+          type: integer
+          title: Lock Version
+        name:
+          type: string
+          title: Name
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        accent:
+          anyOf:
+          - $ref: '#/components/schemas/PlanAccent'
+          - type: 'null'
+        image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Image Url
+        scope:
+          $ref: '#/components/schemas/PlanScope'
+        source_plan_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Source Plan Id
+        plan_run_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Plan Run Id
+        days:
+          items:
+            $ref: '#/components/schemas/DayArtifact'
+          type: array
+          title: Days
+        status:
+          $ref: '#/components/schemas/PlanRevisionStatus'
+        released_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Released At
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - revision_id
+      - revision_no
+      - lock_version
+      - name
+      - description
+      - accent
+      - image_url
+      - scope
+      - source_plan_id
+      - plan_run_id
+      - days
+      - status
+      - released_at
+      title: PlanRevisionArtifact
+      description: 'One revision of a run plan, read-only (``04`` §1.2).
+
+
+        The identity fields are the plan''s current ones; ``lock_version`` is informational for an
+
+        applied revision.'
     PlanRevisionStatus:
       type: string
       enum:
@@ -7728,6 +8098,15 @@ components:
           $ref: '#/components/schemas/PlanRunStatus'
         plan:
           $ref: '#/components/schemas/PlanRef'
+        source_plan:
+          anyOf:
+          - $ref: '#/components/schemas/PlanRef'
+          - type: 'null'
+        current_revision:
+          $ref: '#/components/schemas/CurrentRevisionRef'
+        has_unapplied_changes:
+          type: boolean
+          title: Has Unapplied Changes
         starts_on:
           type: string
           format: date
@@ -7754,6 +8133,9 @@ components:
       - name
       - status
       - plan
+      - source_plan
+      - current_revision
+      - has_unapplied_changes
       - starts_on
       - ends_on
       - microcycle_count
@@ -7897,6 +8279,13 @@ components:
       - cancelled
       - completed
       title: PlanRunStatus
+    PlanScope:
+      type: string
+      enum:
+      - library
+      - run
+      title: PlanScope
+      description: 'Who owns a plan: My Plans (``library``) or one plan run (``run``).'
     PlanSummary:
       properties:
         id:
@@ -7919,6 +8308,13 @@ components:
           - type: string
           - type: 'null'
           title: Image Url
+        scope:
+          $ref: '#/components/schemas/PlanScope'
+        source_plan_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Source Plan Id
         created_at:
           type: string
           format: date-time
@@ -7945,6 +8341,8 @@ components:
       - description
       - accent
       - image_url
+      - scope
+      - source_plan_id
       - created_at
       - updated_at
       - draft_revision_id
@@ -8533,6 +8931,11 @@ components:
         workout_unit_name:
           type: string
           title: Workout Unit Name
+        started_at:
+          type: string
+          format: date-time
+          title: Started At
+          description: When the athlete tapped Start. Pairs with completed_at to give the duration.
         completed_at:
           type: string
           format: date-time
@@ -8551,6 +8954,7 @@ components:
       required:
       - session_id
       - workout_unit_name
+      - started_at
       - completed_at
       - performed_sets
       - prescribed_sets
@@ -8899,6 +9303,15 @@ components:
           $ref: '#/components/schemas/PlanRunStatus'
         plan:
           $ref: '#/components/schemas/PlanRef'
+        source_plan:
+          anyOf:
+          - $ref: '#/components/schemas/PlanRef'
+          - type: 'null'
+        current_revision:
+          $ref: '#/components/schemas/CurrentRevisionRef'
+        has_unapplied_changes:
+          type: boolean
+          title: Has Unapplied Changes
         initial_revision:
           $ref: '#/components/schemas/RevisionRef'
         starts_on:
@@ -8925,6 +9338,9 @@ components:
       - name
       - status
       - plan
+      - source_plan
+      - current_revision
+      - has_unapplied_changes
       - initial_revision
       - starts_on
       - ends_on
@@ -8932,6 +9348,575 @@ components:
       - microcycle_duration_days
       - version
       title: RunHeader
+    RunPlanAppliedRevision:
+      properties:
+        plan_revision_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Plan Revision Id
+        revision_no:
+          type: integer
+          title: Revision No
+        released_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Released At
+      additionalProperties: false
+      type: object
+      required:
+      - plan_revision_id
+      - revision_no
+      - released_at
+      title: RunPlanAppliedRevision
+    RunPlanApply:
+      properties:
+        draft_lock_version:
+          type: integer
+          minimum: 1.0
+          title: Draft Lock Version
+        expected_applied_revision_id:
+          type: integer
+          minimum: 1.0
+          title: Expected Applied Revision Id
+        note:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Note
+        dry_run:
+          type: boolean
+          title: Dry Run
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - draft_lock_version
+      - expected_applied_revision_id
+      title: RunPlanApply
+      description: '``04`` §1.3. There is no effective date: an Apply takes effect today (``01`` §10).'
+    RunPlanApplyImpact:
+      properties:
+        sessions:
+          $ref: '#/components/schemas/RunPlanSessionImpact'
+        workouts:
+          $ref: '#/components/schemas/RunPlanWorkoutImpact'
+        exercises:
+          $ref: '#/components/schemas/RunPlanExerciseImpact'
+        prescriptions:
+          $ref: '#/components/schemas/RunPlanPrescriptionImpact'
+        in_progress_session:
+          anyOf:
+          - $ref: '#/components/schemas/RunPlanInProgressSession'
+          - type: 'null'
+      additionalProperties: false
+      type: object
+      required:
+      - sessions
+      - workouts
+      - exercises
+      - prescriptions
+      - in_progress_session
+      title: RunPlanApplyImpact
+    RunPlanApplyResult:
+      properties:
+        dry_run:
+          type: boolean
+          title: Dry Run
+        already_applied:
+          type: boolean
+          title: Already Applied
+        previous_revision:
+          $ref: '#/components/schemas/RunPlanRevisionRef'
+        applied_revision:
+          $ref: '#/components/schemas/RunPlanAppliedRevision'
+        effective_on:
+          type: string
+          format: date
+          title: Effective On
+        impact:
+          anyOf:
+          - $ref: '#/components/schemas/RunPlanApplyImpact'
+          - type: 'null'
+        state:
+          $ref: '#/components/schemas/RunPlanState'
+      additionalProperties: false
+      type: object
+      required:
+      - dry_run
+      - already_applied
+      - previous_revision
+      - applied_revision
+      - effective_on
+      - impact
+      - state
+      title: RunPlanApplyResult
+    RunPlanCurrentRevision:
+      properties:
+        plan_revision_id:
+          type: integer
+          title: Plan Revision Id
+        revision_no:
+          type: integer
+          title: Revision No
+        released_at:
+          type: string
+          format: date-time
+          title: Released At
+        summary:
+          $ref: '#/components/schemas/RunPlanDefinitionSummary'
+      additionalProperties: false
+      type: object
+      required:
+      - plan_revision_id
+      - revision_no
+      - released_at
+      - summary
+      title: RunPlanCurrentRevision
+    RunPlanDefinitionSummary:
+      properties:
+        days:
+          type: integer
+          title: Days
+        workouts:
+          type: integer
+          title: Workouts
+        exercises:
+          type: integer
+          title: Exercises
+        sets:
+          type: integer
+          title: Sets
+      additionalProperties: false
+      type: object
+      required:
+      - days
+      - workouts
+      - exercises
+      - sets
+      title: RunPlanDefinitionSummary
+      description: 'Size of a revision: all days (rest days too) and the sets of the DEFAULT variants.'
+    RunPlanDiscard:
+      properties:
+        draft_lock_version:
+          type: integer
+          minimum: 1.0
+          title: Draft Lock Version
+      additionalProperties: false
+      type: object
+      required:
+      - draft_lock_version
+      title: RunPlanDiscard
+    RunPlanDiscardedPrescription:
+      properties:
+        session_id:
+          type: integer
+          title: Session Id
+        scheduled_date:
+          type: string
+          format: date
+          title: Scheduled Date
+        exercise_trace_id:
+          type: integer
+          title: Exercise Trace Id
+        name:
+          type: string
+          title: Name
+        reason:
+          type: string
+          enum:
+          - slot_removed
+          - exercise_changed
+          - set_structure_changed
+          - workout_removed
+          title: Reason
+        loads_kg:
+          items:
+            anyOf:
+            - type: number
+            - type: 'null'
+          type: array
+          title: Loads Kg
+      additionalProperties: false
+      type: object
+      required:
+      - session_id
+      - scheduled_date
+      - exercise_trace_id
+      - name
+      - reason
+      - loads_kg
+      title: RunPlanDiscardedPrescription
+    RunPlanDraftState:
+      properties:
+        plan_revision_id:
+          type: integer
+          title: Plan Revision Id
+        revision_no:
+          type: integer
+          title: Revision No
+        lock_version:
+          type: integer
+          title: Lock Version
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        has_unapplied_changes:
+          type: boolean
+          title: Has Unapplied Changes
+      additionalProperties: false
+      type: object
+      required:
+      - plan_revision_id
+      - revision_no
+      - lock_version
+      - updated_at
+      - has_unapplied_changes
+      title: RunPlanDraftState
+    RunPlanExerciseChange:
+      properties:
+        exercise_trace_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Exercise Trace Id
+        workout_trace_id:
+          type: integer
+          title: Workout Trace Id
+        workout_name:
+          type: string
+          title: Workout Name
+        name:
+          type: string
+          title: Name
+      additionalProperties: false
+      type: object
+      required:
+      - exercise_trace_id
+      - workout_trace_id
+      - workout_name
+      - name
+      title: RunPlanExerciseChange
+    RunPlanExerciseImpact:
+      properties:
+        added:
+          items:
+            $ref: '#/components/schemas/RunPlanExerciseChange'
+          type: array
+          title: Added
+        retired:
+          items:
+            $ref: '#/components/schemas/RunPlanExerciseChange'
+          type: array
+          title: Retired
+      additionalProperties: false
+      type: object
+      required:
+      - added
+      - retired
+      title: RunPlanExerciseImpact
+      description: Exercises added to or removed from workouts that the run keeps (not whole workouts).
+    RunPlanHistoryEntry:
+      properties:
+        plan_revision_id:
+          type: integer
+          title: Plan Revision Id
+        revision_no:
+          type: integer
+          title: Revision No
+        released_at:
+          type: string
+          format: date-time
+          title: Released At
+        origin:
+          type: string
+          enum:
+          - copied_from_library
+          - applied
+          title: Origin
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        event_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Event Id
+        impact:
+          anyOf:
+          - $ref: '#/components/schemas/RunPlanImpactSummary'
+          - type: 'null'
+      additionalProperties: false
+      type: object
+      required:
+      - plan_revision_id
+      - revision_no
+      - released_at
+      - origin
+      - note
+      - event_id
+      - impact
+      title: RunPlanHistoryEntry
+    RunPlanImpactSummary:
+      properties:
+        sessions_rebound:
+          type: integer
+          title: Sessions Rebound
+        sessions_added:
+          type: integer
+          title: Sessions Added
+        sessions_removed:
+          type: integer
+          title: Sessions Removed
+        sessions_retained:
+          type: integer
+          title: Sessions Retained
+        exercises_added:
+          type: integer
+          title: Exercises Added
+        exercises_retired:
+          type: integer
+          title: Exercises Retired
+        analysis_rebased:
+          type: integer
+          title: Analysis Rebased
+        analysis_discarded:
+          type: integer
+          title: Analysis Discarded
+      additionalProperties: false
+      type: object
+      required:
+      - sessions_rebound
+      - sessions_added
+      - sessions_removed
+      - sessions_retained
+      - exercises_added
+      - exercises_retired
+      - analysis_rebased
+      - analysis_discarded
+      title: RunPlanImpactSummary
+      description: '``metadata.impact`` of a ``plan_revision_changed`` event written by Apply.'
+    RunPlanInProgressSession:
+      properties:
+        session_id:
+          type: integer
+          title: Session Id
+        workout_name:
+          type: string
+          title: Workout Name
+        keeps_revision_no:
+          type: integer
+          title: Keeps Revision No
+      additionalProperties: false
+      type: object
+      required:
+      - session_id
+      - workout_name
+      - keeps_revision_no
+      title: RunPlanInProgressSession
+    RunPlanInfo:
+      properties:
+        plan_id:
+          type: integer
+          title: Plan Id
+        code:
+          type: string
+          title: Code
+        name:
+          type: string
+          title: Name
+        accent:
+          anyOf:
+          - $ref: '#/components/schemas/PlanAccent'
+          - type: 'null'
+        image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Image Url
+      additionalProperties: false
+      type: object
+      required:
+      - plan_id
+      - code
+      - name
+      - accent
+      - image_url
+      title: RunPlanInfo
+      description: The run plan's current identity. These fields are not revision-scoped (``01`` D14).
+    RunPlanPrescriptionImpact:
+      properties:
+        fallback_cleared:
+          type: integer
+          title: Fallback Cleared
+        analysis_rebased:
+          type: integer
+          title: Analysis Rebased
+        analysis_discarded:
+          items:
+            $ref: '#/components/schemas/RunPlanDiscardedPrescription'
+          type: array
+          title: Analysis Discarded
+      additionalProperties: false
+      type: object
+      required:
+      - fallback_cleared
+      - analysis_rebased
+      - analysis_discarded
+      title: RunPlanPrescriptionImpact
+    RunPlanRetiredWorkout:
+      properties:
+        workout_trace_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Workout Trace Id
+        name:
+          type: string
+          title: Name
+        sessions_removed:
+          type: integer
+          title: Sessions Removed
+        sessions_retained:
+          type: integer
+          title: Sessions Retained
+      additionalProperties: false
+      type: object
+      required:
+      - workout_trace_id
+      - name
+      - sessions_removed
+      - sessions_retained
+      title: RunPlanRetiredWorkout
+    RunPlanRevisionRef:
+      properties:
+        plan_revision_id:
+          type: integer
+          title: Plan Revision Id
+        revision_no:
+          type: integer
+          title: Revision No
+      additionalProperties: false
+      type: object
+      required:
+      - plan_revision_id
+      - revision_no
+      title: RunPlanRevisionRef
+    RunPlanSessionImpact:
+      properties:
+        rebound:
+          type: integer
+          title: Rebound
+        redated:
+          type: integer
+          title: Redated
+        added:
+          type: integer
+          title: Added
+        removed:
+          type: integer
+          title: Removed
+        retained:
+          type: integer
+          title: Retained
+        redate_skipped:
+          type: integer
+          title: Redate Skipped
+        deferred_to_next_microcycle:
+          type: integer
+          title: Deferred To Next Microcycle
+        untouched_executed:
+          type: integer
+          title: Untouched Executed
+      additionalProperties: false
+      type: object
+      required:
+      - rebound
+      - redated
+      - added
+      - removed
+      - retained
+      - redate_skipped
+      - deferred_to_next_microcycle
+      - untouched_executed
+      title: RunPlanSessionImpact
+    RunPlanState:
+      properties:
+        plan_run_id:
+          type: integer
+          title: Plan Run Id
+        run_status:
+          $ref: '#/components/schemas/PlanRunStatus'
+        modifiable:
+          type: boolean
+          title: Modifiable
+        run_plan:
+          $ref: '#/components/schemas/RunPlanInfo'
+        source_plan:
+          anyOf:
+          - $ref: '#/components/schemas/PlanRef'
+          - type: 'null'
+        current_revision:
+          $ref: '#/components/schemas/RunPlanCurrentRevision'
+        draft:
+          $ref: '#/components/schemas/RunPlanDraftState'
+        history:
+          items:
+            $ref: '#/components/schemas/RunPlanHistoryEntry'
+          type: array
+          title: History
+      additionalProperties: false
+      type: object
+      required:
+      - plan_run_id
+      - run_status
+      - modifiable
+      - run_plan
+      - source_plan
+      - current_revision
+      - draft
+      - history
+      title: RunPlanState
+    RunPlanWorkoutChange:
+      properties:
+        workout_trace_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Workout Trace Id
+        name:
+          type: string
+          title: Name
+      additionalProperties: false
+      type: object
+      required:
+      - workout_trace_id
+      - name
+      title: RunPlanWorkoutChange
+    RunPlanWorkoutImpact:
+      properties:
+        added:
+          items:
+            $ref: '#/components/schemas/RunPlanWorkoutChange'
+          type: array
+          title: Added
+        retired:
+          items:
+            $ref: '#/components/schemas/RunPlanRetiredWorkout'
+          type: array
+          title: Retired
+      additionalProperties: false
+      type: object
+      required:
+      - added
+      - retired
+      title: RunPlanWorkoutImpact
     RunPosition:
       properties:
         microcycle_ordinal:
@@ -10197,6 +11182,9 @@ components:
         display_name:
           type: string
           title: Display Name
+        retired:
+          type: boolean
+          title: Retired
         current_plan:
           $ref: '#/components/schemas/CurrentPlan'
         setup_notes:
@@ -10213,6 +11201,7 @@ components:
       - workout_trace
       - slot_ordinal
       - display_name
+      - retired
       - current_plan
       - continuity
       title: TraceHeader
@@ -10791,6 +11780,9 @@ components:
         display_name:
           type: string
           title: Display Name
+        retired:
+          type: boolean
+          title: Retired
         scheme:
           $ref: '#/components/schemas/Scheme'
         top_load_series:
@@ -10819,6 +11811,7 @@ components:
       - exercise_trace_id
       - slot_ordinal
       - display_name
+      - retired
       - scheme
       - top_load_series
       - delta_pct_first_to_latest
@@ -10836,12 +11829,16 @@ components:
         day_ordinal:
           type: integer
           title: Day Ordinal
+        retired:
+          type: boolean
+          title: Retired
       additionalProperties: false
       type: object
       required:
       - workout_trace_id
       - workout_name
       - day_ordinal
+      - retired
       title: WorkoutTraceHeader
     WorkoutTraceList:
       properties:
@@ -10866,6 +11863,9 @@ components:
         day_ordinal:
           type: integer
           title: Day Ordinal
+        retired:
+          type: boolean
+          title: Retired
         exercise_trace_count:
           type: integer
           title: Exercise Trace Count
@@ -10875,6 +11875,7 @@ components:
       - workout_trace_id
       - workout_name
       - day_ordinal
+      - retired
       - exercise_trace_count
       title: WorkoutTraceListItem
     WorkoutTraceRef:

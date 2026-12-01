@@ -76,7 +76,7 @@ export default {
     classification: { normal: 'Normalny', deload: 'Deload', reload: 'Reload' },
     blocked: {
       previous_exposure_in_progress: 'Poprzednia ekspozycja nadal trwa.', previous_exposure_not_performed: 'Poprzednia zalecona ekspozycja nie została wykonana.',
-      session_started: 'Ta sesja już się rozpoczęła.', no_future_session: 'W tej realizacji nie ma późniejszej sesji.', run_not_active: 'Ta realizacja planu nie jest aktywna.', unknown: 'Tego zalecenia nie można jeszcze edytować.',
+      remaining_occurrences_missed: 'Pozostałe wystąpienia tej jednostki zostały pominięte.', session_started: 'Ta sesja już się rozpoczęła.', no_future_session: 'W tej realizacji nie ma późniejszej sesji.', run_not_active: 'Ta realizacja planu nie jest aktywna.', unknown: 'Tego zalecenia nie można jeszcze edytować.',
     },
     overview: {
       where: 'Aktualna pozycja', position: 'Mikrocykl {current} z {total} · dzień {day} z {days}', positionWeek: 'Tydzień {current} z {total} · dzień {day} z {days}', positionSub: 'dzień realizacji {runDay} z {runDays}, pozostało {left} dni', thisMicrocycle: 'Ten mikrocykl', thisMicrocycleWeek: 'Ten tydzień', sessions: 'Sesje w kalendarzu',

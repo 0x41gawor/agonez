@@ -43,14 +43,16 @@ def classify_sessions(
       to the current revision; an athlete cancellation retained by an earlier Apply (bound to
       an older revision) is settled, as un-cancelling it is refused (``02`` §3.4).
     - ``missed``: pending when recoverable, exactly the missed occurrences mobile start
-      accepts (``startable_session_ids``: after the track's latest executed occurrence and
-      bound to the current revision); otherwise settled.
+      accepts (``startable_session_ids``: after the track's latest executed occurrence,
+      bound to the current revision, and not yet superseded by a due occurrence of the same
+      track); otherwise settled.
     """
     startable = startable_session_ids(
         [
             {**row, "bound_to_current_revision": row["bound_revision_id"] == current_revision_id}
             for row in sessions
-        ]
+        ],
+        as_of=today,
     )
     classes: dict[int, SessionClass] = {}
     for row in sessions:

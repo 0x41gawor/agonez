@@ -60,15 +60,24 @@ pending (`scheduled` or `missed`); they lock once execution starts.
 `domain.resolve_next()` is the sole implementation used by queue reads, exercise-trace
 reads, the standalone `next` read, and the prescription transaction. It selects the latest
 finalized exercise performance by stable microcycle exposure order as basis, then the earliest
-later unresolved (`scheduled` or `missed`) occurrence of the same workout track as target. Run
-state and intervening in-progress state are evaluated in contract order. A cancelled occurrence
-is resolved; a missed occurrence remains executable. A started saved final occurrence is exposed
-as `locked` when no later pending target exists.
+later `scheduled` occurrence of the same workout track as target. Run state and intervening
+in-progress state are evaluated in contract order. A cancelled occurrence is resolved.
 
-The contract's `previous_exposure_not_performed` condition is retained in the resolver.
-Under the literal target definition, the earliest pending prescribed occurrence is itself
-the target, so it is editable rather than an intervening occurrence; the reason becomes
-observable only if target selection is later extended to a requested future occurrence.
+A `missed` occurrence is never the target. It is in the past by definition (reconciliation
+only marks past sessions missed), so prescribing it plans a workout that has already not
+happened; and since it is the earliest unresolved one, targeting it would hold its whole track
+there for the rest of the run. Making it up stays possible — mobile start keeps it startable
+while its make-up window is open and materializes its prescription from the plan — but the
+analysis screen plans the session the athlete will actually train next. When only missed
+occurrences are left the state is `none` with `remaining_occurrences_missed` and no target, so
+the write gate refuses a prescription for any of them. A started saved final occurrence is
+exposed as `locked` with `session_started` when no pending target remains.
+
+The contract's `previous_exposure_not_performed` condition is retained in the resolver, and
+only a `scheduled` intervening occurrence raises it: one still ahead of the athlete, so
+prescribing past it would plan two exposures deep. A missed intervening occurrence has been
+left behind, and blocking on it would recreate, as `blocked`, the stall that keeping it out of
+`target` removes.
 
 ## Concurrency
 

@@ -168,7 +168,7 @@ Plan-run selection in v1 is **client-local**: the phone remembers the chosen `pl
   "fallbacks": [],
   "active_workout": null,
   "recent": [
-    { "session_id": 413, "workout_unit_name": "Legs", "completed_at": "2026-10-07T19:02:00+02:00", "performed_sets": 14, "prescribed_sets": 14, "skipped_sets": 0 }
+    { "session_id": 413, "workout_unit_name": "Legs", "started_at": "2026-10-07T18:41:00+02:00", "completed_at": "2026-10-07T19:02:00+02:00", "performed_sets": 14, "prescribed_sets": 14, "skipped_sets": 0 }
   ]
 }
 ```
@@ -190,8 +190,12 @@ Field rules:
 - `expected_session` is `null` on a rest day or when no session is scheduled; the UI then shows "Rest day" and offers alternatives.
 - `alternatives` lists the startable occurrences of each stable workout track: earlier `missed`
   sessions from the run plus other `scheduled` or `missed` sessions in the **current microcycle**.
-  Per track, only occurrences after its latest executed one are offered — every `missed` one, plus
-  the earliest `scheduled` one. **One track may contribute several `earlier_missed` entries**
+  Per track, only occurrences after its latest executed one are offered — every `missed` one whose
+  make-up window is open, plus the earliest `scheduled` one. A missed occurrence's window closes
+  when the track's next occurrence falls due (its `scheduled_on` is today or past), so a miss
+  disappears from `alternatives` on the day the athlete is due to train that workout again; a
+  successor that then goes missed itself does not bring it back, and a missed occurrence with no
+  successor stays offered. **One track may contribute several `earlier_missed` entries**
   (e.g. the same workout missed in two microcycles), so the picker must key rows by `session_id`
   and show `scheduled_on` to tell them apart; it must not collapse them by workout-unit name.
   Earlier missed candidates remain available after the calendar's final microcycle.
@@ -200,6 +204,9 @@ Field rules:
 - `fallbacks` is reserved for future fallback workout-units (`fallback_source_plan_workout_unit_id` hook). Always `[]` in v1.
 - `active_workout`, when present, has the shape of §4.5 `ActiveWorkoutSummary`. The Home screen must show *Resume* instead of *Start* whenever it is non-null.
 - `recent` is at most 3 rows. No trends, no MARKER.X — deep analysis stays on desktop.
+  `started_at` and `completed_at` are both non-null on every row (the columns behind them are
+  `NOT NULL`, and `completed_at >= started_at` is checked), so `completed_at - started_at` is
+  always a valid duration. Both are the device time the athlete tapped Start and Finish (§5.1).
 
 Errors: `404 plan_run_not_found`, `200` with `plan_run: null` + `selection_required: false` when there is no active run (Home shows the *No active plan run* state; this is not an error).
 

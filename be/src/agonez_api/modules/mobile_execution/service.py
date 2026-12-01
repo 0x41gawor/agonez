@@ -79,7 +79,7 @@ class MobileExecutionService:
             ),
             None,
         )
-        selectable_ids = startable_session_ids(context["track_sessions"])
+        selectable_ids = startable_session_ids(context["track_sessions"], as_of=target_date)
         alternatives = [
             self._session_summary(
                 item,
@@ -156,6 +156,7 @@ class MobileExecutionService:
                 {
                     "session_id": item["session_id"],
                     "workout_unit_name": item["workout_unit_name"],
+                    "started_at": item["started_at"],
                     "completed_at": item["completed_at"],
                     "performed_sets": item["performed_sets"],
                     "prescribed_sets": item["prescribed_sets"],

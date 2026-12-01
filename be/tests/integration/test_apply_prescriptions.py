@@ -101,7 +101,9 @@ async def assert_retired_save_refused(
 ) -> None:
     """``…/next`` offers no target and a save for ``session_id`` is refused, writing nothing."""
     following = await next_of(client, run, track)
-    assert (following["state"], following["blocked_reason"]) == ("none", "no_future_session")
+    # Whichever of the two leaves no target: nothing scheduled, or only misses behind it.
+    assert following["state"] == "none"
+    assert following["blocked_reason"] in {"no_future_session", "remaining_occurrences_missed"}
     tables = await table_names(db, "plans", "exec")
     everything = await snapshot_tables(db, tables)
 

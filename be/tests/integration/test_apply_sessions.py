@@ -1006,8 +1006,10 @@ async def test_int_ap_10_a_moved_workout_changes_day_from_the_next_microcycle(
     result = await apply(run_plan_service, run)
 
     assert result.impact is not None
-    # Nothing was performed yet: every session is pending (the misses are recoverable, Q3).
-    assert (result.impact.sessions.redated, result.impact.sessions.rebound) == (1, 16)
+    # Nothing was performed yet, so every session is pending except the two misses the week-2
+    # occurrence of their own track has already superseded: Push A (Mon 11) and Pull A (Tue 12,
+    # today) close the make-up window on their week-1 occurrences (Q3).
+    assert (result.impact.sessions.redated, result.impact.sessions.rebound) == (1, 14)
     after = await sessions_of(db, run.run_id)
     assert [
         (after["Legs", ordinal]["status"], after["Legs", ordinal]["scheduled_date"])
@@ -1082,8 +1084,10 @@ async def test_int_ap_11_12_mid_week_modification(
                 date(2027, 1, 25) + timedelta(days=day),
                 new,
             )
-    # Pull A 1 and 2 were never followed by a performed Pull A: recoverable, rebound (Q3).
-    assert all(after["Pull A", ordinal]["revision_id"] == new for ordinal in (1, 2))
+    # Only the latest Pull A miss is recoverable, and it is the one rebound above (week 3).
+    # Weeks 1 and 2 are behind it: the day the athlete was due to train Pull A again has come
+    # and gone for each, so they are settled and keep the revision they were built from (Q3).
+    assert all(after["Pull A", ordinal]["revision_id"] == run.released_id for ordinal in (1, 2))
     # Microcycles 1-3 started on revision 1; 4 moves to revision 2 (T-INT-AP-12).
     microcycles = await all_rows(
         db,

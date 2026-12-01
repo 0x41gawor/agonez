@@ -1,9 +1,9 @@
 import asyncio
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from pydantic import ValidationError
@@ -166,8 +166,24 @@ def test_off_schedule_contract_requires_mode_and_true_acknowledgement(
         start_payload(off_schedule=off_schedule)
 
 
+# One microcycle a week from 2026-01-05, so `microcycle_ordinal` alone dates a session and the
+# tests can say "before" or "after" the make-up window closes by choosing `as_of`.
+WEEK_ONE = date(2026, 1, 5)
+
+
+def session_date(ordinal: int) -> date:
+    return WEEK_ONE + timedelta(weeks=ordinal - 1)
+
+
 def bound_to_current(sessions: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [{**row, "bound_to_current_revision": True} for row in sessions]
+    return [
+        {
+            "scheduled_date": session_date(cast(int, row["microcycle_ordinal"])),
+            **row,
+            "bound_to_current_revision": True,
+        }
+        for row in sessions
+    ]
 
 
 def test_startable_occurrences_skip_missed_but_never_a_scheduled_one() -> None:
@@ -200,7 +216,7 @@ def test_startable_occurrences_skip_missed_but_never_a_scheduled_one() -> None:
         },
     ]
 
-    assert startable_session_ids(bound_to_current(sessions)) == {31, 36, 32, 38}
+    assert startable_session_ids(bound_to_current(sessions), as_of=WEEK_ONE) == {31, 36, 32, 38}
 
 
 def test_missed_occurrences_before_an_executed_one_are_not_recoverable() -> None:
@@ -214,7 +230,44 @@ def test_missed_occurrences_before_an_executed_one_are_not_recoverable() -> None
         {"session_id": 7, "workout_track_id": 6, "microcycle_ordinal": 3, "status": "scheduled"},
     ]
 
-    assert startable_session_ids(bound_to_current(sessions)) == {3, 4, 7}
+    assert startable_session_ids(bound_to_current(sessions), as_of=WEEK_ONE) == {3, 4, 7}
+
+
+def test_a_missed_occurrence_closes_once_the_next_one_of_its_track_falls_due() -> None:
+    """The make-up window: recoverable until the day the athlete trains this workout again."""
+    sessions = [
+        {"session_id": 1, "workout_track_id": 5, "microcycle_ordinal": 1, "status": "missed"},
+        {"session_id": 2, "workout_track_id": 5, "microcycle_ordinal": 2, "status": "scheduled"},
+    ]
+    rows = bound_to_current(sessions)
+    due = session_date(2)
+
+    assert startable_session_ids(rows, as_of=due - timedelta(days=1)) == {1, 2}
+    assert startable_session_ids(rows, as_of=due) == {2}
+    assert startable_session_ids(rows, as_of=due + timedelta(days=3)) == {2}
+
+
+def test_a_closed_make_up_window_does_not_reopen_when_the_successor_is_missed_too() -> None:
+    """Once the next occurrence has come and gone, the older miss stays history."""
+    sessions = [
+        {"session_id": 1, "workout_track_id": 5, "microcycle_ordinal": 1, "status": "missed"},
+        {"session_id": 2, "workout_track_id": 5, "microcycle_ordinal": 2, "status": "missed"},
+        {"session_id": 3, "workout_track_id": 5, "microcycle_ordinal": 3, "status": "scheduled"},
+    ]
+
+    # Between the second and the third: 2 is still recoverable, 1 is not.
+    assert startable_session_ids(
+        bound_to_current(sessions), as_of=session_date(2) + timedelta(days=1)
+    ) == {2, 3}
+
+
+def test_a_missed_occurrence_with_nothing_after_it_stays_recoverable() -> None:
+    """Nothing supersedes the last occurrence of a track, so its window never closes."""
+    rows = bound_to_current(
+        [{"session_id": 1, "workout_track_id": 5, "microcycle_ordinal": 1, "status": "missed"}]
+    )
+
+    assert startable_session_ids(rows, as_of=session_date(1) + timedelta(weeks=6)) == {1}
 
 
 def test_occurrences_bound_to_an_older_revision_are_never_startable() -> None:
@@ -228,10 +281,10 @@ def test_occurrences_bound_to_an_older_revision_are_never_startable() -> None:
     ]
     rows = [
         {**row, "bound_to_current_revision": row["session_id"] not in {2, 3, 5}}
-        for row in sessions
+        for row in bound_to_current(sessions)
     ]
 
-    assert startable_session_ids(rows) == {4}
+    assert startable_session_ids(rows, as_of=WEEK_ONE) == {4}
 
 
 def test_today_session_starts_on_schedule_despite_an_earlier_missed_occurrence() -> None:
@@ -251,7 +304,7 @@ def test_today_session_starts_on_schedule_despite_an_earlier_missed_occurrence()
             start_payload(session_id=564),
             session_status="scheduled",
             expected_session_id=564,
-            track_startable_ids=startable_session_ids(bound_to_current(sessions)),
+            track_startable_ids=startable_session_ids(bound_to_current(sessions), as_of=WEEK_ONE),
         )
         == "on_schedule"
     )

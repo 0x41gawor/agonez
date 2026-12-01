@@ -73,7 +73,7 @@ export default {
     },
     status: { scheduled: 'Pianificata', in_progress: 'In corso', completed: 'Completata', cancelled: 'Annullata', missed: 'Saltata', today: 'Oggi' }, completion: { as_prescribed: 'Come prescritto', fallback: 'Alternativa' }, classification: { normal: 'Normale', deload: 'Deload', reload: 'Reload' },
     blocked: {
-      previous_exposure_in_progress: 'L’esposizione precedente è ancora in corso.', previous_exposure_not_performed: 'L’esposizione prescritta precedente non è stata eseguita.', session_started: 'Questa sessione è già iniziata.', no_future_session: 'Non ci sono sessioni successive in questa esecuzione.', run_not_active: 'Questa esecuzione non è attiva.', unknown: 'Questa prescrizione non è ancora modificabile.',
+      previous_exposure_in_progress: 'L’esposizione precedente è ancora in corso.', previous_exposure_not_performed: 'L’esposizione prescritta precedente non è stata eseguita.', remaining_occurrences_missed: 'Le occorrenze rimanenti di questa sessione sono state saltate.', session_started: 'Questa sessione è già iniziata.', no_future_session: 'Non ci sono sessioni successive in questa esecuzione.', run_not_active: 'Questa esecuzione non è attiva.', unknown: 'Questa prescrizione non è ancora modificabile.',
     },
     overview: {
       positionWeek: 'Settimana {current} di {total} · giorno {day} di {days}', thisMicrocycleWeek: 'Questa settimana', prescriptionsWeek: 'Prescrizioni per la prossima settimana', noCurrentSessionsWeek: 'Non ci sono sessioni nella settimana corrente.',

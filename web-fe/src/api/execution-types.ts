@@ -7,7 +7,7 @@ export type CompletionMode = 'as_prescribed' | 'fallback'
 export type PerformanceStatus = 'draft' | 'finalized'
 export type ExecutionMode = 'as_prescribed' | 'substituted' | 'skipped' | 'additional'
 export type NextState = 'editable' | 'blocked' | 'locked' | 'none'
-export type BlockedReason = 'previous_exposure_in_progress' | 'previous_exposure_not_performed' | 'session_started' | 'no_future_session' | 'run_not_active'
+export type BlockedReason = 'previous_exposure_in_progress' | 'previous_exposure_not_performed' | 'session_started' | 'remaining_occurrences_missed' | 'no_future_session' | 'run_not_active'
 export type PrescriptionCompleteness = 'none' | 'partial' | 'complete'
 export type EventType = 'plan_revision_changed' | 'personal_record' | 'deload_started' | 'reload_started' | 'vacation' | 'training_break' | 'observation'
 

@@ -73,7 +73,7 @@ export default {
     },
     status: { scheduled: 'Gepland', in_progress: 'Bezig', completed: 'Voltooid', cancelled: 'Geannuleerd', missed: 'Gemist', today: 'Vandaag' }, completion: { as_prescribed: 'Zoals voorgeschreven', fallback: 'Alternatief' }, classification: { normal: 'Normaal', deload: 'Deload', reload: 'Reload' },
     blocked: {
-      previous_exposure_in_progress: 'De vorige blootstelling is nog bezig.', previous_exposure_not_performed: 'De vorige voorgeschreven blootstelling is niet uitgevoerd.', session_started: 'Deze sessie is al begonnen.', no_future_session: 'Er is geen latere sessie in deze uitvoering.', run_not_active: 'Deze planuitvoering is niet actief.', unknown: 'Dit voorschrift kan nog niet worden bewerkt.',
+      previous_exposure_in_progress: 'De vorige blootstelling is nog bezig.', previous_exposure_not_performed: 'De vorige voorgeschreven blootstelling is niet uitgevoerd.', remaining_occurrences_missed: 'De resterende keren van deze training zijn gemist.', session_started: 'Deze sessie is al begonnen.', no_future_session: 'Er is geen latere sessie in deze uitvoering.', run_not_active: 'Deze planuitvoering is niet actief.', unknown: 'Dit voorschrift kan nog niet worden bewerkt.',
     },
     overview: {
       positionWeek: 'Week {current} van {total} · dag {day} van {days}', thisMicrocycleWeek: 'Deze week', prescriptionsWeek: 'Voorschriften voor de volgende week', noCurrentSessionsWeek: 'Er zijn geen sessies in de huidige week.',
