@@ -2880,16 +2880,14 @@
 
 .glance-board {
   display: flex;
-  height: max(
-    calc(100dvh - 320px),
-    calc(104px + var(--glance-max-slots) * var(--glance-slot-row-height))
-  );
-  min-height: 420px;
+  /* Grows with its tallest day so the page itself scrolls; the board only
+     scrolls sideways and must not capture the vertical mouse wheel. */
   gap: 7px;
   margin-top: 10px;
   overflow-x: auto;
   overflow-y: hidden;
-  overscroll-behavior: contain;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
   scrollbar-color: var(--border2) var(--bg2);
 }
 
@@ -3106,7 +3104,6 @@
   .glance-toolbar { align-items: flex-start; flex-direction: column; }
   .glance-control-group { align-items: flex-start; flex-direction: column; }
   .plan-creator-content.glance-workspace-active { width: calc(100vw - 16px); }
-  .glance-board { height: max(calc(100dvh - 220px), calc(104px + var(--glance-max-slots) * var(--glance-slot-row-height))); }
 }
 
 @media (prefers-reduced-motion: reduce) {

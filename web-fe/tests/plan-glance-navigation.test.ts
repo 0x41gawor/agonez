@@ -278,7 +278,7 @@ describe('Plan at a glance editor navigation', () => {
       .toEqual(['Second slot', 'Renamed press'])
   })
 
-  it('publishes content-driven size variables for the board and matrix', async () => {
+  it('publishes a content-driven size variable for the matrix; the board sizes itself from its columns', async () => {
     const editor = toPlanEditorState(planArtifact())
     addSlot(editor, 'Second slot', exercise.slug)
     const wrapper = mount(PlanEditor, {
@@ -291,7 +291,7 @@ describe('Plan at a glance editor navigation', () => {
       },
     })
 
-    expect(wrapper.get('.glance-board').attributes('style')).toContain('--glance-max-slots: 2')
+    expect(wrapper.get('.glance-board').attributes('style')).toBeUndefined()
     await wrapper.findAll('.glance-segmented button')[1]!.trigger('click')
     expect(wrapper.get('.glance-matrix-wrap').attributes('style')).toContain('--glance-matrix-rows: 2')
   })
