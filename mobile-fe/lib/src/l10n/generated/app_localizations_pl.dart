@@ -1380,7 +1380,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get errorNotNextTrackExposure =>
-      'Wcześniejsza sesja tej jednostki treningowej wciąż czeka na wykonanie. Zamknij listę i najpierw rozpocznij tamtą.';
+      'Tej sesji nie można już rozpocząć: nadszedł termin kolejnej sesji tej jednostki treningowej albo została już wykonana. Zamknij listę i wybierz z odświeżonej.';
 
   @override
   String get errorFallbackUnavailable =>

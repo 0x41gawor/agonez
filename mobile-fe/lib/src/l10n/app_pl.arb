@@ -399,7 +399,7 @@
   "errorOffScheduleNotSupported": "Wykonywanie treningu poza harmonogramem nie jest jeszcze dostępne.",
   "errorScheduleChanged": "Harmonogram zmienił się od otwarcia tej listy. Zamknij ją i wybierz ponownie.",
   "errorOffScheduleNotApplicable": "To jest teraz dzisiejsza zaplanowana jednostka treningowa. Zamknij listę i rozpocznij ją z ekranu głównego.",
-  "errorNotNextTrackExposure": "Wcześniejsza sesja tej jednostki treningowej wciąż czeka na wykonanie. Zamknij listę i najpierw rozpocznij tamtą.",
+  "errorNotNextTrackExposure": "Tej sesji nie można już rozpocząć: nadszedł termin kolejnej sesji tej jednostki treningowej albo została już wykonana. Zamknij listę i wybierz z odświeżonej.",
   "errorFallbackUnavailable": "Nie można przygotować celów z planu dla tej jednostki treningowej. Sprawdź jej plan na komputerze.",
   "errorSequenceGap": "Niektóre wcześniejsze zmiany nie dotarły jeszcze do serwera. Agonez uzgadnia kolejkę.",
   "errorSequenceMismatch": "Lokalna i serwerowa historia treningu są niespójne. Wysyłanie zatrzymano, aby chronić dane.",

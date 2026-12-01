@@ -447,6 +447,7 @@ class RecentWorkout {
     required this.performedSets,
     required this.prescribedSets,
     required this.skippedSets,
+    this.startedAt,
   });
 
   factory RecentWorkout.fromJson(JsonMap json) => RecentWorkout(
@@ -456,6 +457,8 @@ class RecentWorkout {
       'workout_unit_name',
     ),
     completedAt: asDateTime(requiredJson(json, 'completed_at'), 'completed_at'),
+    // Contexts cached before the server sent it have none.
+    startedAt: asNullableDateTime(json['started_at'], 'started_at'),
     performedSets: asInt(
       requiredJson(json, 'performed_sets'),
       'performed_sets',
@@ -474,9 +477,22 @@ class RecentWorkout {
   final int prescribedSets;
   final int skippedSets;
 
+  /// When the athlete tapped Start; null from a cached context older than
+  /// the field.
+  final DateTime? startedAt;
+
+  /// How long the workout took, warm-up and stretching included.
+  Duration? get duration {
+    final started = startedAt;
+    if (started == null) return null;
+    final length = completedAt.difference(started);
+    return length.isNegative ? null : length;
+  }
+
   JsonMap toJson() => <String, Object?>{
     'session_id': sessionId,
     'workout_unit_name': workoutUnitName,
+    'started_at': startedAt == null ? null : encodeDateTime(startedAt!),
     'completed_at': encodeDateTime(completedAt),
     'performed_sets': performedSets,
     'prescribed_sets': prescribedSets,

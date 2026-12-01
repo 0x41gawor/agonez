@@ -165,6 +165,7 @@ void main() {
           RecentWorkout(
             sessionId: 41,
             workoutUnitName: 'LEGS',
+            startedAt: DateTime.utc(2026, 10, 19, 10, 50),
             completedAt: DateTime.utc(2026, 10, 19, 12),
             performedSets: 18,
             prescribedSets: 20,
@@ -178,7 +179,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('DONE FOR TODAY'), findsOneWidget);
-    expect(find.textContaining('18 of 20 sets · finished'), findsOneWidget);
+    // How long it took sits between the sets and when it finished, on the
+    // card and on the row beneath.
+    expect(
+      find.textContaining('18 of 20 sets · 1 h 10 min · finished'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(RegExp(r'^Completed .* · 1 h 10 min$')),
+      findsOneWidget,
+    );
     expect(find.text('Chest + Back · tomorrow'), findsOneWidget);
     expect(find.text('REST DAY'), findsNothing);
   });

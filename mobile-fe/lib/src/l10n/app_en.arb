@@ -537,7 +537,7 @@
   "errorOffScheduleNotSupported": "Off-schedule workout execution is not available yet.",
   "errorScheduleChanged": "The schedule changed since this list was opened. Close it and choose again.",
   "errorOffScheduleNotApplicable": "This is now today's scheduled workout-unit. Close the list and start it from Home.",
-  "errorNotNextTrackExposure": "An earlier session of this workout-unit is still pending. Close the list and start that one first.",
+  "errorNotNextTrackExposure": "This session can't be started any more: a later one of this workout-unit is due, or it was already done. Close the list and pick from the refreshed one.",
   "errorFallbackUnavailable": "Plan targets can't be prepared for this workout-unit. Check its plan on desktop.",
   "errorSequenceGap": "Some earlier changes have not reached the server yet. Agonez is reconciling the queue.",
   "errorSequenceMismatch": "The local and server workout histories disagree. Sending has stopped to protect your data.",

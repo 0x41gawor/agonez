@@ -1366,7 +1366,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorNotNextTrackExposure =>
-      'An earlier session of this workout-unit is still pending. Close the list and start that one first.';
+      'This session can\'t be started any more: a later one of this workout-unit is due, or it was already done. Close the list and pick from the refreshed one.';
 
   @override
   String get errorFallbackUnavailable =>

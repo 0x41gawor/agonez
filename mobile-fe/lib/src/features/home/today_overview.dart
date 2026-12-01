@@ -17,6 +17,7 @@ import '../../design/design.dart';
 import '../../errors/user_error_mapper.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../widgets/hold_to_confirm.dart';
+import '../../workout/duration_format.dart';
 import '../../workout/load_format.dart';
 import 'done_today.dart';
 import 'exercise_summary.dart';
@@ -627,6 +628,7 @@ class _DoneTodayCard extends StatelessWidget {
     final details = [
       if (result != null) ...[
         strings.homeDoneSets(result.performedSets, result.prescribedSets),
+        if (result.duration != null) formatWorkoutDuration(result.duration!),
         strings.homeDoneFinishedAt(
           DateFormat.Hm(language).format(result.completedAt.toLocal()),
         ),
@@ -1028,11 +1030,14 @@ class _RecentRow extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       title: Text(item.workoutUnitName),
       subtitle: Text(
-        strings.homeCompletedAt(
-          DateFormat.MMMd(
-            Localizations.localeOf(context).languageCode,
-          ).add_Hm().format(item.completedAt.toLocal()),
-        ),
+        [
+          strings.homeCompletedAt(
+            DateFormat.MMMd(
+              Localizations.localeOf(context).languageCode,
+            ).add_Hm().format(item.completedAt.toLocal()),
+          ),
+          if (item.duration != null) formatWorkoutDuration(item.duration!),
+        ].join(' · '),
       ),
       trailing: Text(
         '${item.performedSets}/${item.prescribedSets}',
