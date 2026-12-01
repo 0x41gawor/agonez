@@ -27,6 +27,9 @@ describe('usePlanDraft save orchestration', () => {
     vi.mocked(plansApi.saveDraft).mockImplementation(async (_planId, payload) => ({
       ...payload,
       image_url: null,
+      scope: 'library',
+      source_plan_id: null,
+      plan_run_id: null,
       lock_version: payload.lock_version + 1,
     }))
 

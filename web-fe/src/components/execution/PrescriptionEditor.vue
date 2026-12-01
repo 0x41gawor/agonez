@@ -5,6 +5,7 @@ import type { ExerciseTraceResponse } from '@/api/execution-types'
 import type { PrescriptionDraft } from '@/stores/executionDrafts'
 import { useExecutionCycleLabels } from '@/features/execution/cycle-labels'
 import { executionDate, loadValue, parseLoad } from '@/features/execution/format'
+import { RUN_PLAN_UI_ENABLED } from '@/features/execution/run-plan-flag'
 
 const props = defineProps<{ trace: ExerciseTraceResponse; draft: PrescriptionDraft | undefined; saving: boolean; errorCode: string | null }>()
 const emit = defineEmits<{
@@ -12,6 +13,7 @@ const emit = defineEmits<{
   selectedAll: [value: boolean]; replaceLoads: [values: Array<number | null>]; stepAll: [direction: number]; apply: [value: string]; discard: []; save: []; saveNext: []; reload: [];
 }>()
 const cycle = useExecutionCycleLabels()
+const runPlanUi = RUN_PLAN_UI_ENABLED
 const bulk = ref('')
 watch(() => props.draft?.loads[0], (value) => { bulk.value = value ?? '' }, { immediate: true })
 const next = computed(() => props.trace.next)
@@ -85,7 +87,7 @@ function stepBulk(direction: number): void {
           <button class="button" type="button" :disabled="!selectedCount || parseLoad(bulk) === undefined" @click="emit('apply', bulk)">{{ $t('execution.editor.apply') }}</button>
           <span>{{ $t('execution.editor.selected', { count: selectedCount }) }}</span>
         </div>
-        <p class="editor-plan-owned">{{ $t(cycle.routeCopy('execution.editor.planOwned'), { revision: trace.trace.current_plan.plan_revision_no }) }}</p>
+        <p class="editor-plan-owned">{{ $t('execution.editor.planSource', { revision: trace.trace.current_plan.plan_revision_no }) }} <span v-if="runPlanUi">{{ $t(cycle.routeCopy('execution.editor.planOwned')) }}</span></p>
       </section>
       <section class="editor-section"><label class="editor-label" for="prescription-comment">{{ $t('execution.editor.prescriptionComment') }}</label><textarea id="prescription-comment" class="exec-textarea" :value="draft.prescriptionComment" :placeholder="$t('execution.editor.commentPlaceholder')" @input="emit('prescriptionComment', ($event.target as HTMLTextAreaElement).value)" /></section>
       <footer class="editor-footer"><span v-if="invalid" class="field-error">{{ $t('execution.editor.fix') }}</span><button class="button ghost" type="button" :disabled="saving || !draft.dirty" @click="emit('discard')">{{ $t('execution.editor.discard') }}</button><button class="button" type="button" :disabled="saving || invalid || !draft.dirty" @click="emit('save')">{{ $t('execution.editor.save') }}</button><button class="button primary" type="button" :disabled="saving || invalid || !draft.dirty" @click="emit('saveNext')">{{ $t('execution.editor.saveNext') }}</button></footer>

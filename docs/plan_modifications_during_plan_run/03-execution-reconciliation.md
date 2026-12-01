@@ -11,7 +11,7 @@ How an Apply (`01` D7/D8/D10) changes Execution, and why nothing historical move
 | `today` | `ExecutionService._today()` — the same injectable clock used by `reconcile()` (`execution/service.py:67`). |
 | Current microcycle | The run's microcycle with `starts_on <= today <= ends_on` (none before the run starts or after it ends). |
 | Executed session | `in_progress` or `completed` (has a performance artifact; DB-enforced). |
-| **Pending session** | A session that can still be executed: `scheduled`; or `cancelled` with `scheduled_date >= today` (it can be un-cancelled, `execution/repository.py:1504-1526`); or `missed` **and recoverable**, i.e. ordered after its track's latest executed occurrence — exactly the missed occurrences `startable_session_ids` (`mobile_execution/repository.py:81`) can return. |
+| **Pending session** | A session that can still be executed: `scheduled`; or `cancelled` with `scheduled_date >= today` and bound to the current revision (it can be un-cancelled, `execution/repository.py:update_session_status`; a cancellation retained by an earlier Apply is settled, §5.2); or `missed` **and recoverable**, i.e. ordered after its track's latest executed occurrence — exactly the missed occurrences `startable_session_ids` (`mobile_execution/repository.py:98`) can return, which also requires the binding to the current revision. Implemented by `classify_sessions` (`execution/run_plan_apply.py`, T3.3). |
 | **Settled session** | Unexecuted but terminal: non-recoverable `missed`, or `cancelled` with `scheduled_date < today`. |
 | Surviving workout | A workout track whose `plan_lineage_key` exists in the new revision. |
 | Retired workout / exercise | A track whose lineage is absent from the current revision (workout) or from its workout in the current revision (exercise). Computed, not stored. |
@@ -90,11 +90,11 @@ the last microcycle.
 
 ---
 
-## 3. Executability validation (Apply only)
+## 3. Executability validation (Apply and run creation)
 
 | Code | Rule | Why |
 | --- | --- | --- |
-| `day_count_changed` | `len(days) == run.microcycle_duration_days` | D13: microcycle dates derive from it. |
+| `day_count_changed` | `len(days) == run.microcycle_duration_days` (Apply only) | D13: microcycle dates derive from it. |
 | `no_workouts` | At least one day has a workout unit. | A run without sessions is meaningless. |
 | `workout_without_exercises` | Every workout unit has ≥ 1 slot. | Fallback preparation rejects empty workouts (`mobile_execution/repository.py:754`). |
 | `slot_without_exercise` | Every slot has exactly one DEFAULT variant. | No track/prescription can be built otherwise (`:767`). |
@@ -103,7 +103,13 @@ the last microcycle.
 
 Each issue carries `{code, path, day_ordinal, slot_ordinal, message}`; `path` uses the PlanCreator
 convention (`days.<ordinal>.workout_unit.exercise_slots.<ordinal>`) so the editor can highlight it.
-Library plans and run creation keep today's permissive rules (open question Q1).
+One pure function, `validate_executable(rows, *, expected_day_count=None)` in
+`modules/plans/executability.py`, serves both callers (built by T2.2, reused by T3.3):
+
+- **Apply** passes the run's `microcycle_duration_days`; any issue → 422 `run_plan_not_executable`.
+- **Run creation** (Q1, decided 2026-11-25) passes no day count, so `day_count_changed` never fires;
+  any issue → 422 `plan_not_executable` with the same `issues` list, and nothing is created.
+- **Library plans stay permissive**: My Plans can still save unfinished plans.
 
 ---
 
@@ -253,6 +259,22 @@ def rebase_prescription(s, unit):
     else: UPDATE wp SET source_plan_revision_id = new_revision, source_plan_workout_unit_id = unit.id,
                      name/description/warmup/stretch snapshots, updated_at = clock_timestamp()
 ```
+
+As implemented (T3.4, `RunPlanRepository._rebase_prescription`, decision in
+`run_plan_apply.rebase_reason`):
+
+- The checks run in the order shown; a changed set structure is discarded and reported, loads are
+  not carried over by role (Q4 default).
+- A workout prescription that carries the athlete's workout comment is **kept** (rebound to the new
+  unit with fresh snapshots) even when no exercise prescription remains; without a comment it is
+  deleted as above.
+- A `scheduled` session of a removed workout is deleted (§5.2); each of its analysis rows is
+  reported with reason `workout_removed`. Its plan-fallback rows are not counted in
+  `fallback_cleared` (nothing regenerates them).
+- `name` of a discarded item is what was prescribed: the slot name, else the exercise name;
+  `loads_kg` are the saved loads in set order (`null` for a set without one).
+- `load_step_kg_snapshot` is refreshed with the effective step (the variant's, else the exercise's
+  resistance-source default), as fallback preparation writes it.
 
 `roles(sets)` is the ordered list of set roles; equal lists imply equal count. The bumped
 `updated_at` values change mobile `prescription_version` (`mobile_execution/repository.py:2953`) and

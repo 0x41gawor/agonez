@@ -42,6 +42,12 @@ def test_openapi_exposes_the_frontend_contract(tmp_path: Path) -> None:
         "/api/v1/exec/plan-runs/preview": {"get"},
         "/api/v1/exec/plan-runs/{plan_run_id}": {"patch", "delete"},
         "/api/v1/exec/plan-runs/{plan_run_id}/overview": {"get"},
+        "/api/v1/exec/plan-runs/{plan_run_id}/run-plan": {"get"},
+        "/api/v1/exec/plan-runs/{plan_run_id}/run-plan/revisions/{plan_revision_id}": {
+            "get"
+        },
+        "/api/v1/exec/plan-runs/{plan_run_id}/run-plan/discard": {"post"},
+        "/api/v1/exec/plan-runs/{plan_run_id}/run-plan/apply": {"post"},
         "/api/v1/exec/plan-runs/{plan_run_id}/analysis/queue": {"get"},
         "/api/v1/exec/plan-runs/{plan_run_id}/exercise-traces/{exercise_trace_id}": {
             "get"
@@ -104,6 +110,7 @@ def test_openapi_exposes_the_frontend_contract(tmp_path: Path) -> None:
     schemas = app.openapi()["components"]["schemas"]
     catalog_schema = schemas["ExerciseCatalogItem"]
     assert "created_at" not in catalog_schema["properties"]
+    assert "body_part" in catalog_schema["properties"]
     assert "recommended_rep_profile" in catalog_schema["properties"]
     assert "default_load_step_kg" in catalog_schema["properties"]
     assert "recommended_rep_profile" in schemas["ExerciseListItem"]["properties"]
@@ -111,6 +118,117 @@ def test_openapi_exposes_the_frontend_contract(tmp_path: Path) -> None:
     assert "loading_cycle" in schemas["SetInfraDraft"]["properties"]
     assert "progression_model_slug" in schemas["ExerciseVariantDraft"]["properties"]
     assert "load_step_kg" in schemas["ExerciseVariantDraft"]["properties"]
+    # Run plans (T1.2): additive, read-only artifact fields.
+    assert set(schemas["PlanScope"]["enum"]) == {"library", "run"}
+    for name in ("PlanDraftArtifact", "PlanDetail"):
+        assert {"scope", "source_plan_id", "plan_run_id"} <= set(schemas[name]["required"])
+    assert {"scope", "source_plan_id"} <= set(schemas["PlanSummary"]["required"])
+    assert "plan_run_id" not in schemas["PlanSummary"]["properties"]
+    assert {"scope", "source_plan_id", "plan_run_id"} <= set(
+        schemas["PlanDraftUpdate"]["properties"]
+    )
+    # Promotion (T5.1): the duplicate body and each of its fields are optional.
+    duplicate_body = paths["/api/plans/{plan_id}/duplicate"]["post"]["requestBody"]
+    assert not duplicate_body.get("required", False)
+    assert set(schemas["PlanDuplicateRequest"]["properties"]) == {"name", "source_revision_id"}
+    assert "required" not in schemas["PlanDuplicateRequest"]
+    # Run plans (T3.2): state, revision read and discard, with the Execution error envelope.
+    run_plan = "/api/v1/exec/plan-runs/{plan_run_id}/run-plan"
+    for path, method, response in (
+        (run_plan, "get", "RunPlanState"),
+        (f"{run_plan}/revisions/{{plan_revision_id}}", "get", "PlanRevisionArtifact"),
+        (f"{run_plan}/discard", "post", "RunPlanState"),
+        (f"{run_plan}/apply", "post", "RunPlanApplyResult"),
+    ):
+        responses = paths[path][method]["responses"]
+        success = responses["200"]["content"]["application/json"]["schema"]
+        assert success == {"$ref": f"#/components/schemas/{response}"}
+        for status in ("404", "409", "422"):
+            failure = responses[status]["content"]["application/json"]["schema"]
+            assert failure == {"$ref": "#/components/schemas/ErrorEnvelope"}
+    discard_body = paths[f"{run_plan}/discard"]["post"]["requestBody"]
+    assert discard_body["required"] is True
+    assert schemas["RunPlanDiscard"]["required"] == ["draft_lock_version"]
+    assert schemas["RunPlanDiscard"]["additionalProperties"] is False
+    # Apply (T3.4): no effective date, so an extra field is a 422 (T-API-AP-02).
+    apply_body = paths[f"{run_plan}/apply"]["post"]["requestBody"]
+    assert apply_body["required"] is True
+    assert set(schemas["RunPlanApply"]["properties"]) == {
+        "draft_lock_version",
+        "expected_applied_revision_id",
+        "note",
+        "dry_run",
+    }
+    assert set(schemas["RunPlanApply"]["required"]) == {
+        "draft_lock_version",
+        "expected_applied_revision_id",
+    }
+    assert schemas["RunPlanApply"]["additionalProperties"] is False
+    assert set(schemas["RunPlanApplyResult"]["required"]) == {
+        "dry_run",
+        "already_applied",
+        "previous_revision",
+        "applied_revision",
+        "effective_on",
+        "impact",
+        "state",
+    }
+    assert set(
+        schemas["RunPlanDiscardedPrescription"]["properties"]["reason"]["enum"]
+    ) == {"slot_removed", "exercise_changed", "set_structure_changed", "workout_removed"}
+    for name, fields in {
+        "RunPlanState": {
+            "plan_run_id",
+            "run_status",
+            "modifiable",
+            "run_plan",
+            "source_plan",
+            "current_revision",
+            "draft",
+            "history",
+        },
+        "RunPlanInfo": {"plan_id", "code", "name", "accent", "image_url"},
+        "RunPlanCurrentRevision": {
+            "plan_revision_id",
+            "revision_no",
+            "released_at",
+            "summary",
+        },
+        "RunPlanDefinitionSummary": {"days", "workouts", "exercises", "sets"},
+        "RunPlanDraftState": {
+            "plan_revision_id",
+            "revision_no",
+            "lock_version",
+            "updated_at",
+            "has_unapplied_changes",
+        },
+        "RunPlanHistoryEntry": {
+            "plan_revision_id",
+            "revision_no",
+            "released_at",
+            "origin",
+            "note",
+            "event_id",
+            "impact",
+        },
+        "RunPlanImpactSummary": {
+            "sessions_rebound",
+            "sessions_added",
+            "sessions_removed",
+            "sessions_retained",
+            "exercises_added",
+            "exercises_retired",
+            "analysis_rebased",
+            "analysis_discarded",
+        },
+    }.items():
+        assert set(schemas[name]["properties"]) == fields, name
+        assert set(schemas[name]["required"]) == fields, name
+    artifact = set(schemas["PlanDraftArtifact"]["properties"])
+    assert set(schemas["PlanRevisionArtifact"]["properties"]) == artifact | {
+        "status",
+        "released_at",
+    }
     assert set(schemas["NextPrescriptionState"]["enum"]) == {
         "editable",
         "blocked",

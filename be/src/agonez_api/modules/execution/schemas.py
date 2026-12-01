@@ -135,6 +135,13 @@ class RevisionRef(APIModel):
     status: str
 
 
+class CurrentRevisionRef(APIModel):
+    """The run's current revision: its latest applied revision (``04`` §2)."""
+
+    plan_revision_id: int
+    revision_no: int
+
+
 class MicrocycleRef(APIModel):
     ordinal: int
     starts_on: Date
@@ -187,6 +194,9 @@ class PlanRunListItem(APIModel):
     name: str
     status: PlanRunStatus
     plan: PlanRef
+    source_plan: PlanRef | None
+    current_revision: CurrentRevisionRef
+    has_unapplied_changes: bool
     starts_on: Date
     ends_on: Date
     microcycle_count: int
@@ -248,6 +258,9 @@ class RunHeader(APIModel):
     name: str
     status: PlanRunStatus
     plan: PlanRef
+    source_plan: PlanRef | None
+    current_revision: CurrentRevisionRef
+    has_unapplied_changes: bool
     initial_revision: RevisionRef
     starts_on: Date
     ends_on: Date
@@ -497,6 +510,7 @@ class TraceHeader(APIModel):
     workout_trace: WorkoutTraceRef
     slot_ordinal: int
     display_name: str
+    retired: bool
     current_plan: CurrentPlan
     setup_notes: list[TraceSetupNote] = Field(default_factory=list)
     continuity: Continuity
@@ -661,6 +675,7 @@ class WorkoutTraceListItem(APIModel):
     workout_trace_id: int
     workout_name: str
     day_ordinal: int
+    retired: bool
     exercise_trace_count: int
 
 
@@ -679,6 +694,7 @@ class WorkoutTraceColumn(APIModel):
     exercise_trace_id: int
     slot_ordinal: int
     display_name: str
+    retired: bool
     scheme: Scheme
     top_load_series: list[float | None]
     delta_pct_first_to_latest: float | None
@@ -729,6 +745,7 @@ class WorkoutTraceHeader(APIModel):
     workout_trace_id: int
     workout_name: str
     day_ordinal: int
+    retired: bool
 
 
 class WorkoutTraceResponse(APIModel):
@@ -860,6 +877,8 @@ class EventPatch(APIModel):
 
 
 class LoadPoint(APIModel):
+    exercise_id: int
+    exercise_name: str
     microcycle_ordinal: int
     date: Date
     performed_at: datetime

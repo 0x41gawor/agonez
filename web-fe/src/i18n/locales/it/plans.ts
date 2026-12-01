@@ -1,5 +1,22 @@
 export default {
   plans: {
+    runContext: {
+      eyebrow: 'Piano dell’esecuzione · {run}',
+      back: 'Piano dell’esecuzione',
+      loadError: 'Impossibile caricare il piano dell’esecuzione',
+      saveDraft: 'Salva bozza',
+      apply: 'Applica all’esecuzione…',
+      notApplied: 'Salvato · non applicato',
+      revisions: 'r{current} applicata · bozza r{draft}',
+      ownership: 'Stai modificando il piano proprio di questa esecuzione. Le modifiche a giorni, allenamenti, esercizi e serie raggiungono l’esecuzione solo quando le applichi; nome, descrizione, colore e copertina si aggiornano appena salvi. {source} in I miei piani non viene modificato.',
+      ownershipNoSource: 'Stai modificando il piano proprio di questa esecuzione. Le modifiche a giorni, allenamenti, esercizi e serie raggiungono l’esecuzione solo quando le applichi; nome, descrizione, colore e copertina si aggiornano appena salvi. Il piano da cui è stato copiato è stato eliminato.',
+      endedOwnership: 'Questa esecuzione è terminata. Le modifiche fatte qui servono solo per Salva come nuovo piano.',
+      identityImmediate: 'Si aggiorna subito — non serve applicare.',
+      dayCountLocked: 'Un piano in esecuzione mantiene il microciclo di {count} giorni. Puoi riordinare i giorni, trasformare i giorni di riposo in giorni di allenamento e viceversa, e modificare tutto il contenuto di un giorno.',
+      viewRunPlan: 'Vedi il piano dell’esecuzione',
+      refreshFailed: 'Impossibile aggiornare lo stato del piano dell’esecuzione: {message}',
+      saveFirst: 'Salva prima le modifiche.',
+    },
     accents: { amber: 'Ambra', clay: 'Argilla', rust: 'Ruggine', olive: 'Oliva', sage: 'Salvia', teal: 'Foglia di tè', ocean: 'Oceano', indigo: 'Indaco', violet: 'Viola', plum: 'Prugna', rose: 'Rosa', slate: 'Ardesia' },
     title: 'I miei piani',
     creator: 'Creazione piano',

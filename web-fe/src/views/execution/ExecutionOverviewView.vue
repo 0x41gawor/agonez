@@ -9,7 +9,9 @@ import SessionStatusMark from '@/components/execution/SessionStatusMark.vue'
 import { executionContextKey } from '@/features/execution/context'
 import { useExecutionCycleLabels } from '@/features/execution/cycle-labels'
 import { executionDate, executionDateTime, loadValue } from '@/features/execution/format'
+import { RUN_PLAN_UI_ENABLED } from '@/features/execution/run-plan-flag'
 
+const runPlanUi = RUN_PLAN_UI_ENABLED
 const context = inject(executionContextKey)!
 const router = useRouter()
 const { t } = useI18n()
@@ -133,7 +135,7 @@ async function logObservation(): Promise<void> {
         <section class="panel exec-overview-panel">
           <header class="exec-panel-header"><div><span class="eyebrow">{{ $t('execution.overview.journal') }}</span><h2>{{ $t('execution.overview.latestEvents') }}</h2></div><button class="exec-link-button" type="button" @click="goTimeline()">{{ $t('execution.overview.allEvents', { count: data.latest_events.length }) }} →</button></header>
           <div v-if="data.latest_events.length">
-            <article v-for="event in data.latest_events" :key="event.event_id" class="exec-event-row"><i :class="`event-${event.event_type}`" /><span><b>{{ event.title }}</b><small>{{ event.body ?? '—' }}</small></span><time class="mono">{{ executionDate(event.date) }}<template v-if="event.microcycle_ordinal"> · {{ cycle.shortLabel(event.microcycle_ordinal) }}</template></time></article>
+            <article v-for="event in data.latest_events" :key="event.event_id" class="exec-event-row"><i :class="`event-${event.event_type}`" /><span><b v-if="runPlanUi && event.event_type === 'plan_revision_changed'"><RouterLink class="exec-event-link" :to="{ name: 'execution-run-plan', params: { runId: context.runId.value } }">{{ $t('execution.runPlan.eventTitle') }} →</RouterLink></b><b v-else>{{ event.title }}</b><small>{{ event.body ?? '—' }}</small></span><time class="mono">{{ executionDate(event.date) }}<template v-if="event.microcycle_ordinal"> · {{ cycle.shortLabel(event.microcycle_ordinal) }}</template></time></article>
           </div>
           <p v-else class="exec-empty-row">{{ $t('execution.overview.noEvents') }}</p>
           <form class="exec-observation-form" @submit.prevent="logObservation"><label class="sr-only" for="overview-observation">{{ $t('execution.overview.observationPlaceholder') }}</label><input id="overview-observation" v-model="observation" class="exec-input" :placeholder="$t('execution.overview.observationPlaceholder')" /><button class="button" type="submit" :disabled="!observation.trim() || posting">{{ $t('execution.overview.log') }}</button></form>

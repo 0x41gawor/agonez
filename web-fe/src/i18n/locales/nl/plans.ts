@@ -1,5 +1,22 @@
 export default {
   plans: {
+    runContext: {
+      eyebrow: 'Uitvoeringsplan · {run}',
+      back: 'Uitvoeringsplan',
+      loadError: 'Het uitvoeringsplan kon niet worden geladen',
+      saveDraft: 'Concept opslaan',
+      apply: 'Toepassen op uitvoering…',
+      notApplied: 'Opgeslagen · niet toegepast',
+      revisions: 'r{current} toegepast · concept r{draft}',
+      ownership: 'Je bewerkt het eigen plan van deze uitvoering. Wijzigingen in dagen, trainingen, oefeningen en sets bereiken de uitvoering pas wanneer je ze toepast; naam, beschrijving, kleur en omslag worden bijgewerkt zodra je opslaat. {source} in Mijn plannen verandert niet.',
+      ownershipNoSource: 'Je bewerkt het eigen plan van deze uitvoering. Wijzigingen in dagen, trainingen, oefeningen en sets bereiken de uitvoering pas wanneer je ze toepast; naam, beschrijving, kleur en omslag worden bijgewerkt zodra je opslaat. Het plan waarvan het is gekopieerd, is verwijderd.',
+      endedOwnership: 'Deze uitvoering is afgelopen. Wijzigingen hier zijn alleen nuttig voor Opslaan als nieuw plan.',
+      identityImmediate: 'Wordt direct bijgewerkt — toepassen is niet nodig.',
+      dayCountLocked: 'Een lopend plan behoudt zijn microcyclus van {count} dagen. Je kunt dagen herschikken, rustdagen in trainingsdagen veranderen en omgekeerd, en alles binnen een dag bewerken.',
+      viewRunPlan: 'Uitvoeringsplan bekijken',
+      refreshFailed: 'De planstatus van de uitvoering kon niet worden vernieuwd: {message}',
+      saveFirst: 'Sla eerst je wijzigingen op.',
+    },
     accents: { amber: 'Amber', clay: 'Klei', rust: 'Roest', olive: 'Olijf', sage: 'Salie', teal: 'Blauwgroen', ocean: 'Oceaan', indigo: 'Indigo', violet: 'Violet', plum: 'Pruim', rose: 'Roze', slate: 'Leisteen' },
     title: 'Mijn plannen',
     creator: 'Planbouwer',

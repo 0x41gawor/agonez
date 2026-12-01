@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, provide, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
 import { executionApi } from '@/api/execution'
@@ -10,10 +11,15 @@ import RunManagerDialog from '@/components/execution/RunManagerDialog.vue'
 import { executionContextKey } from '@/features/execution/context'
 import { useExecutionCycleLabels } from '@/features/execution/cycle-labels'
 import { executionDate } from '@/features/execution/format'
+import { RUN_PLAN_UI_ENABLED } from '@/features/execution/run-plan-flag'
+import { runPlanLine } from '@/features/execution/run-plan-line'
 
-const props = defineProps<{ runId: string }>()
+const props = withDefaults(defineProps<{ runId: string; runPlanUi?: boolean }>(), {
+  runPlanUi: RUN_PLAN_UI_ENABLED,
+})
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
 const numericRunId = computed(() => Number(props.runId))
 const runIdRef = ref(numericRunId.value)
 const overview = ref<PlanRunOverview | null>(null)
@@ -27,7 +33,17 @@ const activeTab = computed(() => {
   if (route.name === 'execution-overview') return 'overview'
   if (route.name === 'execution-timeline') return 'timeline'
   if (route.name === 'execution-loads') return 'loads'
+  if (route.name === 'execution-run-plan') return 'run-plan'
   return 'analysis'
+})
+
+/** Which plan the run executes: its own copy, and where that was copied from (`05` §2.2). */
+const planLine = computed(() => {
+  if (!overview.value) return ''
+  const { run } = overview.value
+  return props.runPlanUi
+    ? runPlanLine(run, t)
+    : t('execution.run.from', { plan: `${run.plan.code} · ${run.plan.name}` })
 })
 
 async function load(): Promise<void> {
@@ -44,6 +60,18 @@ async function load(): Promise<void> {
     error.value = caught instanceof Error ? caught.message : null
   } finally {
     loading.value = false
+  }
+}
+
+async function refresh(): Promise<void> {
+  const id = numericRunId.value
+  try {
+    const [runOverview, runList] = await Promise.all([executionApi.overview(id), executionApi.runs()])
+    if (id !== numericRunId.value) return
+    overview.value = runOverview
+    runs.value = runList.items
+  } catch {
+    // The run bar keeps what it shows; the tab that asked reports its own failures.
   }
 }
 
@@ -67,7 +95,7 @@ async function runDeleted(deletedId: number): Promise<void> {
     : { name: 'execution' })
 }
 
-provide(executionContextKey, { runId: runIdRef, overview, runs, loading, error, reload: load })
+provide(executionContextKey, { runId: runIdRef, overview, runs, loading, error, reload: load, refresh })
 onMounted(() => void load())
 watch(numericRunId, (value) => { runIdRef.value = value; void load() })
 </script>
@@ -80,7 +108,7 @@ watch(numericRunId, (value) => { runIdRef.value = value; void load() })
           <span class="eyebrow">{{ $t('execution.run.eyebrow') }} · <b v-if="overview" :class="`run-${overview.run.status}`">● {{ $t(`execution.run.status.${overview.run.status}`) }}</b></span>
           <h1>{{ overview?.run.name ?? $t('execution.common.loading') }}</h1>
           <p v-if="overview">
-            {{ $t('execution.run.from', { plan: `${overview.run.plan.code} · ${overview.run.plan.name}` }) }} ·
+            <span class="execution-run-plan-line">{{ planLine }}</span> ·
             {{ $t(cycle.routeCopy('execution.run.meta'), { start: executionDate(overview.run.starts_on), end: executionDate(overview.run.ends_on, { day: '2-digit', month: 'short', year: 'numeric' }), count: overview.run.microcycle_count, days: overview.run.microcycle_duration_days }) }}
           </p>
         </div>
@@ -98,6 +126,7 @@ watch(numericRunId, (value) => { runIdRef.value = value; void load() })
         <RouterLink :to="{ name: 'execution-analysis', params: { runId: numericRunId } }" :aria-current="activeTab === 'analysis' ? 'page' : undefined">{{ $t('execution.tabs.analysis') }}<span v-if="overview" class="tab-count"> · {{ overview.analysis_readiness.workouts.reduce((sum, item) => sum + Math.max(0, item.exercises_total - item.exercises_prescribed), 0) }}</span></RouterLink>
         <RouterLink :to="{ name: 'execution-timeline', params: { runId: numericRunId } }" :aria-current="activeTab === 'timeline' ? 'page' : undefined">{{ $t('execution.tabs.timeline') }}</RouterLink>
         <RouterLink :to="{ name: 'execution-loads', params: { runId: numericRunId } }" :aria-current="activeTab === 'loads' ? 'page' : undefined">{{ $t('execution.tabs.loads') }}</RouterLink>
+        <RouterLink v-if="runPlanUi" :to="{ name: 'execution-run-plan', params: { runId: numericRunId } }" :aria-current="activeTab === 'run-plan' ? 'page' : undefined">{{ $t('execution.tabs.runPlan') }}<span v-if="overview?.run.has_unapplied_changes" class="tab-dot" role="img" :aria-label="$t('execution.runPlan.unappliedDot')" /></RouterLink>
       </nav>
     </header>
     <ExecutionSkeleton v-if="loading" class="page-wrap" />

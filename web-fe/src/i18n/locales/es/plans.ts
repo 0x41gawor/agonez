@@ -1,5 +1,22 @@
 export default {
   plans: {
+    runContext: {
+      eyebrow: 'Plan de la ejecución · {run}',
+      back: 'Plan de la ejecución',
+      loadError: 'No se pudo cargar el plan de la ejecución',
+      saveDraft: 'Guardar borrador',
+      apply: 'Aplicar a la ejecución…',
+      notApplied: 'Guardado · sin aplicar',
+      revisions: 'r{current} aplicada · borrador r{draft}',
+      ownership: 'Estás editando el plan propio de esta ejecución. Los cambios en días, entrenamientos, ejercicios y series solo llegan a la ejecución cuando los aplicas; el nombre, la descripción, el color y la portada se actualizan en cuanto guardas. {source} en Mis planes no se ve afectado.',
+      ownershipNoSource: 'Estás editando el plan propio de esta ejecución. Los cambios en días, entrenamientos, ejercicios y series solo llegan a la ejecución cuando los aplicas; el nombre, la descripción, el color y la portada se actualizan en cuanto guardas. El plan del que se copió se ha eliminado.',
+      endedOwnership: 'Esta ejecución ha terminado. Los cambios aquí solo sirven para Guardar como plan nuevo.',
+      identityImmediate: 'Se actualiza de inmediato — no hace falta aplicar.',
+      dayCountLocked: 'Un plan en ejecución mantiene su microciclo de {count} días. Puedes reordenar los días, convertir días de descanso en días de entrenamiento y viceversa, y editar todo lo que hay dentro de un día.',
+      viewRunPlan: 'Ver el plan de la ejecución',
+      refreshFailed: 'No se pudo actualizar el estado del plan de la ejecución: {message}',
+      saveFirst: 'Guarda primero tus cambios.',
+    },
     accents: { amber: 'Ámbar', clay: 'Arcilla', rust: 'Óxido', olive: 'Oliva', sage: 'Salvia', teal: 'Verde azulado', ocean: 'Océano', indigo: 'Índigo', violet: 'Violeta', plum: 'Ciruela', rose: 'Rosa', slate: 'Pizarra' },
     title: 'Mis planes', creator: 'Creador de planes',
     list: {

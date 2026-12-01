@@ -5,9 +5,11 @@ import type { ExerciseExposure, ExerciseTraceResponse, SetPerformance } from '@/
 import type { PrescriptionDraft } from '@/stores/executionDrafts'
 import { useExecutionCycleLabels } from '@/features/execution/cycle-labels'
 import { executionDate, executionDateTime, loadValue, parseLoad } from '@/features/execution/format'
+import { RUN_PLAN_UI_ENABLED } from '@/features/execution/run-plan-flag'
 import ClassificationTag from './ClassificationTag.vue'
 
 const props = defineProps<{ trace: ExerciseTraceResponse; draft: PrescriptionDraft | undefined }>()
+const runPlanUi = RUN_PLAN_UI_ENABLED
 const { t } = useI18n()
 const cycle = useExecutionCycleLabels()
 const expanded = ref<Set<number>>(new Set())
@@ -23,7 +25,7 @@ function sessionLabel(exposure: ExerciseExposure): string { return exposure.sess
 <template>
   <section class="trace-table-scroll">
     <div class="exercise-trace-table" role="table" :style="gridStyle">
-      <div class="trace-table-head" role="row" :style="gridStyle"><span>{{ $t('execution.analysis.exposure') }}</span><span /><span v-for="index in columns" :key="index">{{ $t('execution.analysis.set', { set: index }) }}</span><span>{{ $t('execution.analysis.comments') }}</span></div>
+      <div class="trace-table-head" role="row" :style="gridStyle"><span>{{ $t('execution.analysis.exposure') }}<em v-if="runPlanUi && trace.trace.retired" class="retired-chip">{{ $t('execution.runPlan.retired') }}</em></span><span /><span v-for="index in columns" :key="index">{{ $t('execution.analysis.set', { set: index }) }}</span><span>{{ $t('execution.analysis.comments') }}</span></div>
       <template v-for="exposure in trace.exposures" :key="exposure.session.session_id">
         <div v-if="trace.revision_transitions.some((transition) => transition.before_microcycle_ordinal === exposure.microcycle.ordinal)" class="trace-revision-row" :style="{ gridColumn: `1 / span ${columns + 3}` }">
           <template v-for="transition in trace.revision_transitions.filter((item) => item.before_microcycle_ordinal === exposure.microcycle.ordinal)" :key="transition.to_revision_no"><b class="mono">{{ $t('execution.analysis.revision', { from: transition.from_revision_no, to: transition.to_revision_no }) }}</b><span>{{ cycle.text('execution.analysis.revisionBody', transition.before_microcycle_ordinal, { date: executionDate(transition.effective_on), changes: transition.slot_changes.join(', ') || '—' }) }}</span></template>

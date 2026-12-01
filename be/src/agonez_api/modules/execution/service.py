@@ -3,6 +3,8 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Callable
 from datetime import date, timedelta
+from itertools import groupby
+from operator import itemgetter
 from statistics import mean
 from typing import Any, cast
 
@@ -28,6 +30,7 @@ from agonez_api.modules.execution.repository import (
 )
 from agonez_api.modules.execution.schemas import (
     AnalysisQueue,
+    BlockedReason,
     CalendarResponse,
     EventCreate,
     EventDTO,
@@ -38,6 +41,7 @@ from agonez_api.modules.execution.schemas import (
     LoadSeriesResponse,
     MicrocyclePatch,
     MicrocycleTimeline,
+    NextPrescriptionState,
     PlanRunCreate,
     PlanRunListResponse,
     PlanRunOverview,
@@ -97,6 +101,7 @@ class ExecutionService:
                             "code": row["plan_code"],
                             "name": row["plan_name"],
                         },
+                        **self._run_plan_fields(row, row["has_unapplied_changes"]),
                         "starts_on": row["starts_on"],
                         "ends_on": row["ends_on"],
                         "microcycle_count": row["microcycle_count"],
@@ -165,10 +170,11 @@ class ExecutionService:
         )
         queue = self._analysis_queue(bundle, as_of, target_microcycle=None)
         position = self._position(bundle, as_of, current)
+        has_unapplied_changes = await self._repository.has_unapplied_changes(bundle.run)
         return PlanRunOverview.model_validate(
             {
                 "as_of": as_of,
-                "run": self._run_header(bundle.run),
+                "run": self._run_header(bundle.run, has_unapplied_changes),
                 "position": position,
                 "microcycles": microcycles,
                 "current_microcycle_sessions": current_sessions,
@@ -344,13 +350,17 @@ class ExecutionService:
                     {
                         "workout_trace_id": item["id"],
                         "workout_name": item["name"],
-                        "day_ordinal": self._logical_ordinal(item["logical_key"], "day"),
+                        "day_ordinal": self._day_ordinal(bundle, item),
+                        "retired": self._workout_placement(bundle, item)[1],
                         "exercise_trace_count": sum(
                             exercise["workout_unit_track_id"] == item["id"]
                             for exercise in bundle.exercise_tracks
                         ),
                     }
-                    for item in bundle.workout_tracks
+                    for item in sorted(
+                        bundle.workout_tracks,
+                        key=lambda workout: self._workout_order(bundle, workout),
+                    )
                 ]
             }
         )
@@ -593,7 +603,26 @@ class ExecutionService:
         }
 
     @staticmethod
-    def _run_header(run: Row) -> dict[str, Any]:
+    def _run_plan_fields(run: Row, has_unapplied_changes: bool) -> dict[str, Any]:
+        """``04`` §2: the library source, the current revision, unapplied working-copy edits."""
+        return {
+            "source_plan": (
+                {
+                    "plan_id": run["source_plan_id"],
+                    "code": run["source_plan_code"],
+                    "name": run["source_plan_name"],
+                }
+                if run["source_plan_id"] is not None
+                else None
+            ),
+            "current_revision": {
+                "plan_revision_id": run["current_plan_revision_id"],
+                "revision_no": run["current_revision_no"],
+            },
+            "has_unapplied_changes": has_unapplied_changes,
+        }
+
+    def _run_header(self, run: Row, has_unapplied_changes: bool) -> dict[str, Any]:
         return {
             "plan_run_id": run["id"],
             "name": run["name"],
@@ -603,6 +632,7 @@ class ExecutionService:
                 "code": run["plan_code"],
                 "name": run["plan_name"],
             },
+            **self._run_plan_fields(run, has_unapplied_changes),
             "initial_revision": {
                 "plan_revision_id": run["initial_plan_revision_id"],
                 "revision_no": run["initial_revision_no"],
@@ -654,14 +684,9 @@ class ExecutionService:
         microcycle: Row,
         current: Row | None,
     ) -> dict[str, Any]:
-        index = bundle.microcycles.index(microcycle)
         return {
             **self._microcycle_ref(microcycle),
-            "revision_changed_here": (
-                index > 0
-                and bundle.microcycles[index - 1]["plan_revision_id"]
-                != microcycle["plan_revision_id"]
-            ),
+            "revision_changed_here": self._revision_changed_in(bundle, microcycle),
             "is_current": bool(current and current["id"] == microcycle["id"]),
         }
 
@@ -685,10 +710,7 @@ class ExecutionService:
             ),
             None,
         )
-        exercise_count = sum(
-            item["workout_unit_track_id"] == session["workout_unit_track_id"]
-            for item in bundle.exercise_tracks
-        )
+        exercise_count = self._session_exercise_count(bundle, session)
         synced = (
             sum(
                 item["workout_unit_performance_id"] == performance["id"]
@@ -735,18 +757,94 @@ class ExecutionService:
             raise not_found("exercise_trace_not_found", "Exercise trace was not found")
         return track
 
-    @staticmethod
-    def _logical_ordinal(logical_key: str, expected: str) -> int:
-        prefix, value = logical_key.split(":", 1)
-        if prefix != expected:
-            raise RuntimeError(f"Invalid {expected} logical key: {logical_key}")
-        return int(value)
+    # --- Identity: lineage keys and bound revisions (02 §3.4, 01 D5/D6) ----------------------
+    #
+    # A workout track is the workout unit with its lineage key, an exercise track the slot with
+    # its lineage key under that unit. Positions, labels and "current plan" come from the run's
+    # current revision; a track absent from it is retired and keeps the last applied revision
+    # that still holds it. ``logical_key`` is a label only.
 
-    def _completeness(self, bundle: RunBundle, session: Row) -> str:
-        total = sum(
+    @staticmethod
+    def _older_revisions(bundle: RunBundle) -> list[int]:
+        """Loaded applied revisions other than the current one, newest first."""
+        numbers = {item["revision_id"]: item["revision_no"] for item in bundle.plan_workouts}
+        current = bundle.run["current_plan_revision_id"]
+        return sorted(
+            (revision_id for revision_id in numbers if revision_id != current),
+            key=lambda revision_id: numbers[revision_id],
+            reverse=True,
+        )
+
+    def _workout_placement(self, bundle: RunBundle, workout_track: Row) -> tuple[Row | None, bool]:
+        """``(workout unit, retired)``: the current revision's unit, else the newest older one."""
+        unit = bundle.workout_unit(workout_track, bundle.run["current_plan_revision_id"])
+        if unit is not None:
+            return unit, False
+        for revision_id in self._older_revisions(bundle):
+            unit = bundle.workout_unit(workout_track, revision_id)
+            if unit is not None:
+                return unit, True
+        return None, True
+
+    def _track_structure(self, bundle: RunBundle, track: Row) -> tuple[dict[str, Any] | None, bool]:
+        """``(structure, retired)`` of an exercise track, like ``_workout_placement``."""
+        structure = self._target_structure(bundle, track, None)
+        if structure is not None:
+            return structure, False
+        for revision_id in self._older_revisions(bundle):
+            structure = self._structure_in(bundle, track, revision_id)
+            if structure is not None:
+                return structure, True
+        return None, True
+
+    def _day_ordinal(self, bundle: RunBundle, workout_track: Row) -> int:
+        unit, _ = self._workout_placement(bundle, workout_track)
+        # Every track was created from an applied revision, so ``unit`` is never None on real
+        # data; ordering then falls back to the track id.
+        return cast(int, unit["day_ordinal"]) if unit is not None else 0
+
+    def _slot_ordinal(self, bundle: RunBundle, track: Row) -> int:
+        structure, _ = self._track_structure(bundle, track)
+        return cast(int, structure["slot"]["ordinal"]) if structure is not None else 0
+
+    def _workout_order(self, bundle: RunBundle, workout_track: Row) -> tuple[bool, int, int]:
+        _, retired = self._workout_placement(bundle, workout_track)
+        return retired, self._day_ordinal(bundle, workout_track), cast(int, workout_track["id"])
+
+    def _exercise_order(self, bundle: RunBundle, track: Row) -> tuple[bool, int, int]:
+        _, retired = self._track_structure(bundle, track)
+        return retired, self._slot_ordinal(bundle, track), cast(int, track["id"])
+
+    def _session_holds(self, bundle: RunBundle, session: Row, track: Row) -> bool:
+        """Whether the exercise track is part of the session's bound workout."""
+        workout_track = bundle.workout_track_of(track)
+        unit = bundle.workout_unit(workout_track, session["plan_revision_id"])
+        return unit is not None and bundle.slot(track, unit) is not None
+
+    def _session_exercise_count(self, bundle: RunBundle, session: Row) -> int:
+        """Exercise tracks of the session's bound workout (a retired exercise is not one)."""
+        lineage_keys = {
+            item["lineage_key"]
+            for item in bundle.plan_slots
+            if item["workout_unit_id"] == session["source_plan_workout_unit_id"]
+        }
+        return sum(
             item["workout_unit_track_id"] == session["workout_unit_track_id"]
+            and item["plan_lineage_key"] in lineage_keys
             for item in bundle.exercise_tracks
         )
+
+    @staticmethod
+    def _revision_changed_in(bundle: RunBundle, microcycle: Row) -> bool:
+        """A revision took effect in this microcycle: it holds a ``plan_revision_changed``."""
+        return any(
+            item["event_type"] == "plan_revision_changed"
+            and item["microcycle_id"] == microcycle["id"]
+            for item in bundle.events
+        )
+
+    def _completeness(self, bundle: RunBundle, session: Row) -> str:
+        total = self._session_exercise_count(bundle, session)
         saved = sum(
             item["workout_session_id"] == session["id"]
             and self._is_analysis_prescription(item)
@@ -774,12 +872,19 @@ class ExecutionService:
     ) -> dict[str, Any]:
         workouts: list[dict[str, Any]] = []
         target_ordinals: list[int] = []
-        for workout in bundle.workout_tracks:
+        # Retired workouts and exercises are history: they are not analysed for a next target.
+        active_workouts = [
+            item for item in bundle.workout_tracks if not self._workout_placement(bundle, item)[1]
+        ]
+        active_workouts.sort(key=lambda item: self._workout_order(bundle, item))
+        for workout in active_workouts:
             tracks = [
                 item
                 for item in bundle.exercise_tracks
                 if item["workout_unit_track_id"] == workout["id"]
+                and not self._track_structure(bundle, item)[1]
             ]
+            tracks.sort(key=lambda item: self._exercise_order(bundle, item))
             resolved = [
                 (
                     track,
@@ -811,7 +916,7 @@ class ExecutionService:
                 {
                     "workout_trace_id": workout["id"],
                     "workout_name": workout["name"],
-                    "day_ordinal": self._logical_ordinal(workout["logical_key"], "day"),
+                    "day_ordinal": self._day_ordinal(bundle, workout),
                     "target_session": (
                         {
                             "session_id": target["id"],
@@ -883,7 +988,16 @@ class ExecutionService:
         track: Row,
         target: Row | None,
     ) -> dict[str, Any]:
+        structure, _ = self._track_structure(bundle, track)
         last = self._latest_performance(bundle, track["id"])
+        # The loads of a replaced exercise are not shown under the current one's name (D9).
+        if (
+            last is not None
+            and structure is not None
+            and bundle.prescription_of(last)["prescribed_exercise_id"]
+            != structure["variant"]["exercise_id"]
+        ):
+            last = None
         performed_sets = self._performed_sets(bundle, last["id"]) if last else []
         target_saved = bool(
             target
@@ -896,7 +1010,7 @@ class ExecutionService:
         )
         return {
             "exercise_trace_id": track["id"],
-            "slot_ordinal": self._logical_ordinal(track["logical_key"], "slot"),
+            "slot_ordinal": self._slot_ordinal(bundle, track),
             "name": self._display_name(bundle, track),
             "prescription_saved": target_saved,
             "last_summary": (
@@ -927,10 +1041,7 @@ class ExecutionService:
             ),
             None,
         )
-        exercise_count = sum(
-            item["workout_unit_track_id"] == session["workout_unit_track_id"]
-            for item in bundle.exercise_tracks
-        )
+        exercise_count = self._session_exercise_count(bundle, session)
         synced = (
             sum(
                 item["workout_unit_performance_id"] == performance["id"]
@@ -962,9 +1073,24 @@ class ExecutionService:
             workout_track_id=track["workout_unit_track_id"],
             exercise_track_id=track["id"],
         )
+        # A retired exercise (absent from the current revision) has no next exposure, nor
+        # has one whose target session's bound workout does not hold it.
+        retired = bundle.is_retired(track)
+        structure = None if retired else self._target_structure(bundle, track, resolution.target)
+        if structure is None:
+            resolution = NextResolution(
+                NextPrescriptionState.NONE,
+                (
+                    resolution.blocked_reason
+                    if resolution.state is NextPrescriptionState.NONE
+                    else BlockedReason.NO_FUTURE_SESSION
+                ),
+                None,
+                resolution.basis_performance,
+                None,
+            )
         target = resolution.target
-        structure = self._target_structure(bundle, track, target)
-        plan_sets = structure["sets"]
+        plan_sets = structure["sets"] if structure else []
         basis = resolution.basis_performance
         basis_prescription = (
             next(
@@ -991,8 +1117,22 @@ class ExecutionService:
             if item["prescribed_set_id"] is not None and item["status"] == "performed"
         }
         previous_by_ordinal = {item["ordinal"]: item for item in previous_sets}
+        # Loads never cross core exercise identity (D9): after a replaced exercise there is
+        # nothing to default to.
+        target_exercise_id = structure["variant"]["exercise_id"] if structure else None
+        same_prescribed = bool(
+            basis_prescription
+            and basis_prescription["prescribed_exercise_id"] == target_exercise_id
+        )
+        same_performed = bool(
+            basis
+            and basis["actual_exercise_id"] == target_exercise_id
+            and basis["execution_mode"] != "substituted"
+        )
         previous_loads = [
             numeric(previous_by_ordinal.get(item["ordinal"], {}).get("prescribed_load_kg"))
+            if same_prescribed
+            else None
             for item in plan_sets
         ]
         performance_loads: list[float | None] = []
@@ -1005,9 +1145,7 @@ class ExecutionService:
             )
             performance_loads.append(
                 numeric(performed["load_kg"])
-                if performed is not None
-                and basis is not None
-                and basis["execution_mode"] != "substituted"
+                if performed is not None and same_performed
                 else None
             )
         saved = (
@@ -1073,7 +1211,7 @@ class ExecutionService:
                 else None
             ),
             "plan_sets": [self._plan_set(item) for item in plan_sets],
-            "plan_comment": structure["slot"]["description"] if structure["slot"] else None,
+            "plan_comment": structure["slot"]["description"] if structure else None,
             "defaults": {
                 "from_previous_prescription": previous_loads,
                 "from_previous_performance": performance_loads,
@@ -1112,11 +1250,7 @@ class ExecutionService:
         include_next: bool,
     ) -> dict[str, Any]:
         track = self._exercise_track(bundle, exercise_track_id)
-        workout = next(
-            item
-            for item in bundle.workout_tracks
-            if item["id"] == track["workout_unit_track_id"]
-        )
+        workout = bundle.workout_track_of(track)
         exposures: list[dict[str, Any]] = []
         prescriptions = [
             item
@@ -1177,9 +1311,21 @@ class ExecutionService:
                 item["session"]["session_id"],
             )
         )
-        structure = self._target_structure(bundle, track, None)
+        structure, retired = self._track_structure(bundle, track)
+        if structure is None:
+            raise not_found(
+                "exercise_trace_not_found",
+                "Exercise trace is not present in any applied revision",
+            )
+        # Revisions are those the sessions were bound to (D6), not the microcycles'.
+        spanning = [self._session(bundle, item["session"]["session_id"]) for item in exposures] or [
+            item
+            for item in bundle.sessions
+            if item["workout_unit_track_id"] == workout["id"]
+            and self._session_holds(bundle, item, track)
+        ]
         revision_nos = sorted(
-            {item["microcycle"]["plan_revision_no"] for item in exposures}
+            {item["plan_revision_no"] for item in spanning}
             or {item["plan_revision_no"] for item in bundle.microcycles}
         )
         first_ordinal = (
@@ -1195,8 +1341,9 @@ class ExecutionService:
                     "workout_trace_id": workout["id"],
                     "workout_name": workout["name"],
                 },
-                "slot_ordinal": self._logical_ordinal(track["logical_key"], "slot"),
+                "slot_ordinal": self._slot_ordinal(bundle, track),
                 "display_name": self._display_name(bundle, track),
+                "retired": retired,
                 "current_plan": {
                     "plan_revision_no": structure["revision_no"],
                     "slot_role": self._role_label(structure["slot"]["role"]),
@@ -1304,63 +1451,29 @@ class ExecutionService:
         bundle: RunBundle,
         track: Row,
         target: Row | None,
-    ) -> dict[str, Any]:
-        if target is not None:
-            revision_id = target["plan_revision_id"]
-            day_ordinal = target["day_ordinal"]
-            revision_no = target["plan_revision_no"]
-        else:
-            governing = bundle.microcycles[-1]
-            revision_id = governing["plan_revision_id"]
-            revision_no = governing["plan_revision_no"]
-            workout = next(
-                item
-                for item in bundle.workout_tracks
-                if item["id"] == track["workout_unit_track_id"]
-            )
-            day_ordinal = self._logical_ordinal(workout["logical_key"], "day")
-        workout_source = next(
-            (
-                item
-                for item in bundle.plan_workouts
-                if item["revision_id"] == revision_id and item["day_ordinal"] == day_ordinal
-            ),
-            None,
+    ) -> dict[str, Any] | None:
+        """The exercise track's plan rows in the target's bound revision.
+
+        Without a target: in the run's current revision. ``None`` when that revision does not
+        hold the track (its workout or its slot is gone): callers treat it as retired.
+        """
+        revision_id = (
+            target["plan_revision_id"]
+            if target is not None
+            else bundle.run["current_plan_revision_id"]
         )
-        slot_ordinal = self._logical_ordinal(track["logical_key"], "slot")
-        slot = (
-            next(
-                (
-                    item
-                    for item in bundle.plan_slots
-                    if workout_source
-                    and item["workout_unit_id"] == workout_source["id"]
-                    and item["ordinal"] == slot_ordinal
-                ),
-                None,
-            )
-            if workout_source
-            else None
-        )
-        variant = (
-            next(
-                (
-                    item
-                    for item in bundle.plan_variants
-                    if slot
-                    and item["slot_id"] == slot["id"]
-                    and item["variant_type"] == "DEFAULT"
-                ),
-                None,
-            )
-            if slot
-            else None
-        )
-        if slot is None or variant is None:
-            raise not_found(
-                "exercise_trace_not_found",
-                "Exercise trace is not present in the governing revision",
-            )
+        return self._structure_in(bundle, track, cast(int, revision_id))
+
+    def _structure_in(
+        self,
+        bundle: RunBundle,
+        track: Row,
+        revision_id: int,
+    ) -> dict[str, Any] | None:
+        placement = bundle.exercise_placement(track, revision_id)
+        if placement is None:
+            return None
+        workout_source, slot, variant = placement
         sets = sorted(
             (
                 item
@@ -1371,7 +1484,7 @@ class ExecutionService:
         )
         return {
             "revision_id": revision_id,
-            "revision_no": revision_no,
+            "revision_no": workout_source["revision_no"],
             "workout": workout_source,
             "slot": slot,
             "variant": variant,
@@ -1379,7 +1492,10 @@ class ExecutionService:
         }
 
     def _display_name(self, bundle: RunBundle, track: Row) -> str:
-        return cast(str, self._target_structure(bundle, track, None)["variant"]["exercise_name"])
+        structure, _ = self._track_structure(bundle, track)
+        if structure is None:
+            return cast(str, track["name"])
+        return cast(str, structure["variant"]["exercise_name"])
 
     @staticmethod
     def _plan_set(item: Row) -> dict[str, Any]:
@@ -1473,19 +1589,30 @@ class ExecutionService:
         )
         return cast(int, performance["microcycle_ordinal"]) if performance else None
 
+    def _exposure_sessions(self, bundle: RunBundle, track: Row) -> list[Row]:
+        """Sessions whose bound workout holds the exercise track, in track order."""
+        sessions = [
+            item
+            for item in bundle.sessions
+            if item["workout_unit_track_id"] == track["workout_unit_track_id"]
+            and self._session_holds(bundle, item, track)
+        ]
+        sessions.sort(key=lambda item: (item["microcycle_ordinal"], item["id"]))
+        return sessions
+
     def _exercise_revision_transitions(
         self,
         bundle: RunBundle,
         track: Row,
     ) -> list[dict[str, Any]]:
+        """One entry per pair of consecutive exposures bound to different revisions."""
         output: list[dict[str, Any]] = []
-        for previous, current in zip(
-            bundle.microcycles, bundle.microcycles[1:], strict=False
-        ):
+        sessions = self._exposure_sessions(bundle, track)
+        for previous, current in zip(sessions, sessions[1:], strict=False):
             if previous["plan_revision_id"] == current["plan_revision_id"]:
                 continue
-            before = self._structure_for_microcycle(bundle, track, previous)
-            after = self._structure_for_microcycle(bundle, track, current)
+            before = cast(dict[str, Any], self._target_structure(bundle, track, previous))
+            after = cast(dict[str, Any], self._target_structure(bundle, track, current))
             changes: list[str] = []
             if before["slot"]["description"] != after["slot"]["description"]:
                 changes.append("plan_comment")
@@ -1503,55 +1630,29 @@ class ExecutionService:
                 changes.append("target_rir")
             if before["slot"]["role"] != after["slot"]["role"]:
                 changes.append("role")
+            microcycle = next(
+                item for item in bundle.microcycles if item["id"] == current["microcycle_id"]
+            )
             event = next(
                 (
                     item
                     for item in bundle.events
                     if item["event_type"] == "plan_revision_changed"
-                    and item["microcycle_id"] == current["id"]
+                    and item["microcycle_id"] == microcycle["id"]
                 ),
                 None,
             )
             output.append(
                 {
-                    "before_microcycle_ordinal": current["ordinal"],
+                    "before_microcycle_ordinal": microcycle["ordinal"],
                     "from_revision_no": previous["plan_revision_no"],
                     "to_revision_no": current["plan_revision_no"],
-                    "effective_on": current["starts_on"],
+                    "effective_on": microcycle["starts_on"],
                     "slot_changes": changes,
                     "event_id": event["id"] if event else None,
                 }
             )
         return output
-
-    def _structure_for_microcycle(
-        self,
-        bundle: RunBundle,
-        track: Row,
-        microcycle: Row,
-    ) -> dict[str, Any]:
-        workout = next(
-            item
-            for item in bundle.workout_tracks
-            if item["id"] == track["workout_unit_track_id"]
-        )
-        day_ordinal = self._logical_ordinal(workout["logical_key"], "day")
-        target = next(
-            (
-                item
-                for item in bundle.sessions
-                if item["microcycle_id"] == microcycle["id"]
-                and item["workout_unit_track_id"] == workout["id"]
-            ),
-            None,
-        )
-        if target is None:
-            target = {
-                "plan_revision_id": microcycle["plan_revision_id"],
-                "plan_revision_no": microcycle["plan_revision_no"],
-                "day_ordinal": day_ordinal,
-            }
-        return self._target_structure(bundle, track, target)
 
     def _latest_exposure(self, bundle: RunBundle) -> dict[str, Any] | None:
         if not bundle.workout_performances:
@@ -1564,10 +1665,14 @@ class ExecutionService:
             ),
         )
         session = self._session(bundle, latest["workout_session_id"])
+        # Desktop reads are per exercise track. An exercise added on the phone has no track
+        # (``exercise_unit_track_id`` NULL): like every other desktop read, leave it out
+        # instead of answering a row without a trace to link to.
         exercise_performances = [
             item
             for item in bundle.exercise_performances
             if item["workout_unit_performance_id"] == latest["id"]
+            and item["exercise_unit_track_id"] is not None
         ]
         exercises = []
         for performance in exercise_performances:
@@ -1710,7 +1815,8 @@ class ExecutionService:
             for item in bundle.exercise_tracks
             if item["workout_unit_track_id"] == workout["id"]
         ]
-        tracks.sort(key=lambda item: self._logical_ordinal(item["logical_key"], "slot"))
+        # Current positions; retired exercises after the active ones (05).
+        tracks.sort(key=lambda item: self._exercise_order(bundle, item))
         sessions = [
             item
             for item in bundle.sessions
@@ -1719,7 +1825,7 @@ class ExecutionService:
         sessions.sort(key=lambda item: item["microcycle_ordinal"])
         columns = []
         for track in tracks:
-            structure = self._target_structure(bundle, track, None)
+            structure, retired = self._track_structure(bundle, track)
             series: list[float | None] = []
             exposure_ordinals: list[int] = []
             for microcycle in bundle.microcycles:
@@ -1747,12 +1853,13 @@ class ExecutionService:
                 ):
                     exposure_ordinals.append(microcycle["ordinal"])
             values = [item for item in series if item is not None]
-            plan_sets = structure["sets"]
+            plan_sets = structure["sets"] if structure else []
             columns.append(
                 {
                     "exercise_trace_id": track["id"],
-                    "slot_ordinal": self._logical_ordinal(track["logical_key"], "slot"),
+                    "slot_ordinal": self._slot_ordinal(bundle, track),
                     "display_name": self._display_name(bundle, track),
+                    "retired": retired,
                     "scheme": {
                         "set_count": len(plan_sets),
                         "rep_min": min((item["rep_min"] for item in plan_sets), default=None),
@@ -1769,9 +1876,11 @@ class ExecutionService:
             )
         rows = [self._workout_trace_row(bundle, session, tracks) for session in sessions]
         transitions: list[dict[str, Any]] = []
-        for previous, current in zip(
-            bundle.microcycles, bundle.microcycles[1:], strict=False
-        ):
+        track_transitions = {
+            track["id"]: self._exercise_revision_transitions(bundle, track) for track in tracks
+        }
+        # Consecutive sessions of this workout bound to different revisions (D6).
+        for previous, current in zip(sessions, sessions[1:], strict=False):
             if previous["plan_revision_id"] == current["plan_revision_id"]:
                 continue
             summaries: list[str] = []
@@ -1779,8 +1888,8 @@ class ExecutionService:
                 transition = next(
                     (
                         item
-                        for item in self._exercise_revision_transitions(bundle, track)
-                        if item["before_microcycle_ordinal"] == current["ordinal"]
+                        for item in track_transitions[track["id"]]
+                        if item["before_microcycle_ordinal"] == current["microcycle_ordinal"]
                     ),
                     None,
                 )
@@ -1790,18 +1899,20 @@ class ExecutionService:
                     )
             transitions.append(
                 {
-                    "before_microcycle_ordinal": current["ordinal"],
+                    "before_microcycle_ordinal": current["microcycle_ordinal"],
                     "from_revision_no": previous["plan_revision_no"],
                     "to_revision_no": current["plan_revision_no"],
                     "summary": "; ".join(summaries) or "No tracked slot changes",
                 }
             )
+        _, workout_retired = self._workout_placement(bundle, workout)
         return {
             "as_of": as_of,
             "workout": {
                 "workout_trace_id": workout["id"],
                 "workout_name": workout["name"],
-                "day_ordinal": self._logical_ordinal(workout["logical_key"], "day"),
+                "day_ordinal": self._day_ordinal(bundle, workout),
+                "retired": workout_retired,
             },
             "columns": columns,
             "revision_transitions": transitions,
@@ -1937,17 +2048,19 @@ class ExecutionService:
 
     def _timeline(self, bundle: RunBundle, as_of: date) -> dict[str, Any]:
         current = self._current_microcycle(bundle, as_of)
-        governing = current or bundle.microcycles[-1]
+        current_revision_id = bundle.run["current_plan_revision_id"]
         plan_days = [
-            item
-            for item in bundle.plan_days
-            if item["revision_id"] == governing["plan_revision_id"]
+            item for item in bundle.plan_days if item["revision_id"] == current_revision_id
         ]
+        # The current revision's days; each day's workout track by the unit's lineage key.
+        # Rest days have no workout unit, so no track.
+        tracks_by_lineage = {item["plan_lineage_key"]: item for item in bundle.workout_tracks}
         workouts_by_day = {
-            self._logical_ordinal(item["logical_key"], "day"): item
-            for item in bundle.workout_tracks
+            unit["day_ordinal"]: tracks_by_lineage[unit["lineage_key"]]
+            for unit in bundle.plan_workouts
+            if unit["revision_id"] == current_revision_id
+            and unit["lineage_key"] in tracks_by_lineage
         }
-        # Track identity is day-based; rest days intentionally have no track.
         day_columns = [
             {
                 "day_ordinal": day["ordinal"],
@@ -1965,7 +2078,7 @@ class ExecutionService:
             for day in plan_days
         ]
         output = []
-        for index, microcycle in enumerate(bundle.microcycles):
+        for microcycle in bundle.microcycles:
             sessions = [
                 item for item in bundle.sessions if item["microcycle_id"] == microcycle["id"]
             ]
@@ -1976,11 +2089,7 @@ class ExecutionService:
             output.append(
                 {
                     **self._microcycle_ref(microcycle),
-                    "revision_changed_here": (
-                        index > 0
-                        and bundle.microcycles[index - 1]["plan_revision_id"]
-                        != microcycle["plan_revision_id"]
-                    ),
+                    "revision_changed_here": self._revision_changed_in(bundle, microcycle),
                     "is_current": bool(current and current["id"] == microcycle["id"]),
                     "notes": microcycle["notes"],
                     "version": version_of(microcycle["updated_at"]),
@@ -2011,7 +2120,12 @@ class ExecutionService:
         sessions: list[Row],
     ) -> dict[str, Any]:
         day_date = microcycle["starts_on"] + timedelta(days=day_ordinal)
-        session = next((item for item in sessions if item["scheduled_date"] == day_date), None)
+        # A retained cancellation may share its date with another session, which wins.
+        session = min(
+            (item for item in sessions if item["scheduled_date"] == day_date),
+            key=lambda item: item["status"] == "cancelled",
+            default=None,
+        )
         return {
             "day_ordinal": day_ordinal,
             "date": day_date,
@@ -2046,6 +2160,28 @@ class ExecutionService:
             and item["repetitions"] is not None
         ]
         return round(sum(values), 2) if values else None
+
+    @staticmethod
+    def _summarise_segment(
+        points: list[dict[str, Any]],
+        *,
+        normalize: str,
+    ) -> tuple[float | None, float | None, float | None]:
+        """``(first value, latest value, change in %)`` of one exercise's points.
+
+        With ``first_exposure`` normalisation the points are rewritten as percentages of
+        the segment's own first value.
+        """
+        comparable = [item["value"] for item in points if item["value"] is not None]
+        first = comparable[0] if comparable else None
+        latest = comparable[-1] if comparable else None
+        change = delta_pct(first, latest)
+        if normalize != "first_exposure" or first is None or latest is None or first == 0:
+            return first, latest, change
+        for point in points:
+            if point["value"] is not None:
+                point["value"] = round(point["value"] / first * 100, 2)
+        return 100.0, round(latest / first * 100, 2), change
 
     def _load_series(
         self,
@@ -2096,8 +2232,13 @@ class ExecutionService:
                             ),
                             2,
                         )
+                # The point belongs to the prescribed exercise: a substitution (value
+                # None) does not start another segment.
+                prescription = bundle.prescription_of(performance)
                 raw_points.append(
                     {
+                        "exercise_id": prescription["prescribed_exercise_id"],
+                        "exercise_name": prescription["prescribed_exercise_name"],
                         "microcycle_ordinal": performance["microcycle_ordinal"],
                         "date": performance["scheduled_date"],
                         "performed_at": performance["workout_started_at"],
@@ -2113,25 +2254,13 @@ class ExecutionService:
                         "execution_mode": performance["execution_mode"],
                     }
                 )
-            comparable = [item["value"] for item in raw_points if item["value"] is not None]
-            raw_first = comparable[0] if comparable else None
-            raw_latest = comparable[-1] if comparable else None
-            if normalize == "first_exposure" and raw_first not in (None, 0):
-                for point in raw_points:
-                    point["value"] = (
-                        round(point["value"] / raw_first * 100, 2)
-                        if point["value"] is not None
-                        else None
-                    )
-                first_value: float | None = 100.0
-                latest_value = (
-                    round(raw_latest / raw_first * 100, 2)
-                    if raw_latest is not None
-                    else None
-                )
-            else:
-                first_value = raw_first
-                latest_value = raw_latest
+            # Values are only comparable within consecutive points of one core exercise
+            # (D9); the series is summarised by its latest segment.
+            segments = [
+                self._summarise_segment(list(points), normalize=normalize)
+                for _, points in groupby(raw_points, key=itemgetter("exercise_id"))
+            ]
+            first_value, latest_value, change = segments[-1] if segments else (None, None, None)
             workout = next(
                 item
                 for item in bundle.workout_tracks
@@ -2146,7 +2275,7 @@ class ExecutionService:
                     "points": raw_points,
                     "first_value": first_value,
                     "latest_value": latest_value,
-                    "delta_pct": delta_pct(raw_first, raw_latest),
+                    "delta_pct": change,
                 }
             )
         by_workout: dict[int, list[dict[str, Any]]] = defaultdict(list)

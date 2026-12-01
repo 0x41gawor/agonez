@@ -27,7 +27,7 @@ Common assertion helper: `snapshot_tables()` (T0.1) hashes ordered rows of the n
 | T-UNIT-FP-03 | same | Changing a slot lineage key ⇒ different (delete + re-add is a change). |
 | T-UNIT-FP-04 | same | Plan name/description/accent ignored. |
 | T-UNIT-FP-05 | same | Reordering exercises (ordinal swap) ⇒ different. |
-| T-UNIT-VAL-01…06 | `validate_executable` | One test per issue code (`03` §3), each with correct `path`, `day_ordinal`, `slot_ordinal`. |
+| T-UNIT-VAL-01…06 | `validate_executable` (T2.2) | One test per issue code (`03` §3), each with correct `path`, `day_ordinal`, `slot_ordinal`. |
 | T-UNIT-PRX-01 | rebase decision function | Returns `None`/`slot_removed`/`exercise_changed`/`set_structure_changed` for the four cases; equal role lists of different rep ranges ⇒ compatible. |
 | T-UNIT-DEF-01 | `_next_prescription` defaults | Basis exercise ≠ target exercise ⇒ both default arrays all `null`. |
 | T-UNIT-LS-01 | `_load_series` | Points carry `exercise_id`; `delta_pct` uses the trailing segment of the latest exercise. |
@@ -36,16 +36,17 @@ Common assertion helper: `snapshot_tables()` (T0.1) hashes ordered rows of the n
 
 | ID | Scenario | Expected |
 | --- | --- | --- |
-| T-REG-01…06 | Characterisation of R1–R5 (T0.2) | xfail today; pass after T2.2/T3.1/T3.4. |
+| T-REG-01…06 | Characterisation of R1–R5 (T0.2) | xfail today; all pass after T2.2 (they edit the library plan). Lineage identity inside a run plan is covered by T-INT-ID. |
 | T-PRE-01 | Preflight on restored backup | Zero rows for all five checks. |
 | T-INT-RUN-01 | Create run | Run plan `scope='run'`, `source_plan_id` = library; r1 RELEASED, r2 DRAFT; both fingerprints equal to library draft. |
 | T-INT-RUN-02 | Create run | Each workout/exercise track `plan_lineage_key` equals the r1 unit/slot lineage; one track per unit/slot with DEFAULT variant. |
 | T-INT-RUN-03 | Create run | All sessions bound to r1 rows; microcycles reference r1; counts equal preview. |
 | T-INT-RUN-04 | **Source isolation** | After creation, PUT library draft (rename exercise, change sets, delete a day): run plan fingerprints, run overview and next-prescription plan sets unchanged; the library save succeeds (no FK error). |
-| T-INT-RUN-05 | **Source isolation (reverse)** | PUT run-plan draft + Apply: library draft fingerprint and `updated_at` unchanged. |
-| T-INT-RUN-06 | **Run-to-run isolation** | Two runs from one library plan; modify + apply run A: run B fingerprints, sessions and prescriptions unchanged (`snapshot_tables` filtered by run B). |
+| T-INT-RUN-05 | **Source isolation (reverse)** | PUT run-plan draft + Apply: library draft fingerprint and `updated_at` unchanged. T2.2 tests the run-plan draft half; the Apply half lands with T3.3. |
+| T-INT-RUN-06 | **Run-to-run isolation** | Two runs from one library plan; modify + apply run A: run B fingerprints, sessions and prescriptions unchanged (`snapshot_tables` filtered by run B). T2.2 tests the run-plan draft half; the Apply half lands with T3.3. |
 | T-INT-RUN-07 | Delete run | Run plan, its revisions and children gone; library plan intact; promoted plans keep `source_plan_id = NULL`. |
 | T-INT-RUN-08 | Create from run-plan revision | 422 `plan_revision_not_library`. |
+| T-INT-RUN-09 | Create from a non-executable library revision (Q1) | 422 `plan_not_executable`; one issue per problem with `code`, `path`, ordinals; no plan, run, track or session row created (`snapshot_tables`). `day_count_changed` never reported. |
 | T-INT-ID-01 | Reordered slots (synthetic second revision) | Each exercise track resolves to the same exercise. |
 | T-INT-ID-02 | Inserted slot at position 0 | Existing tracks keep their exercises; the new slot maps to no existing track. |
 | T-INT-ID-03 | Track absent from current revision | Overview 200; trace `retired: true`; excluded from analysis queue. |
@@ -81,6 +82,8 @@ Common assertion helper: `snapshot_tables()` (T0.1) hashes ordered rows of the n
 | T-INT-RX-08 | Reorder with rebased rows | Two-phase ordinal update succeeds (no unique violation). |
 | T-INT-RX-09 | Dry run | Same impact as real Apply; `snapshot_tables` of `plans.*` and `exec.*` unchanged. |
 | T-INT-RX-10 | **Completed workout preservation** | Hash of the completed session's prescription and performance rows identical before/after three successive Applies. |
+| T-INT-RX-11 | Save for an exercise removed from a kept workout (session rebound) | 409 `not_next_session`, `current_target_session_id: null` (as `…/next`: `none`); nothing written; a kept exercise still saves. |
+| T-INT-RX-12 | Save for a retired exercise on a session bound to an older revision (removed workout, retained missed) | Same 409; nothing written. |
 | T-INT-AN-01 | Replaced exercise defaults | `GET …/next` defaults `null`. |
 | T-INT-AN-02 | Load series after replacement | Two segments; delta over the new exercise only. |
 | T-INT-AN-03 | **Historical analytics** | Exercise trace of a past exposure shows its own revision's plan sets (old), while `next` shows the current ones. |
@@ -88,6 +91,7 @@ Common assertion helper: `snapshot_tables()` (T0.1) hashes ordered rows of the n
 | T-INT-AN-05 | Attendance | Past `attendance` numbers identical before/after Apply. |
 | T-INT-AN-06 | Substituted points | Load-series values for Atlas substitutions still `null` (no regression). |
 | T-INT-AN-07 | Timeline date shared by a retained cancellation and another session | `days[].session` is the non-cancelled session. |
+| T-INT-AN-08 | Analysis queue after a replacement | The row has the new name and `last_summary: null`, other rows keep theirs; after the new exercise is performed, its own summary (a substitution of it included). |
 | T-INT-PR-01 | **Save Run Plan to My Plans** (applied revision) | New plan `scope='library'`, listed in `/api/plans`, fingerprint equals the revision (ignoring progression ids), progression ids fresh, image copied, `source_plan_id` = run plan. |
 | T-INT-PR-02 | Promote working copy | Same with the draft as source. |
 | T-INT-PR-03 | **Create another run from the promoted plan** | Succeeds; the new run's run plan is independent of both the promoted plan and the original run (modify + apply each; no cross effects). |
@@ -241,7 +245,8 @@ Before enabling the UI (step #12 in `06`):
 - `test_execution_domain.py` (`resolve_next`) — unchanged semantics.
 - `test_mobile_execution.py` startability, completeness and prescription-version tests (fixtures
   updated for lineage only).
-- `live_mobile_execution_api_scenarios.py` against a converted backup (T6.2).
+- `live_mobile_execution_api_scenarios.py` against a converted backup (T6.2; fixed in T6.1, run it
+  with `MOBILE_TEST_PREPARE_PRESCRIPTIONS=1` on real data).
 - Library PlanCreator flows: create, import, duplicate, save, analysis, export, cover image.
 
 ## 9. Coverage of the required areas
@@ -252,7 +257,7 @@ Before enabling the UI (step #12 in `06`):
 | 2 | Run-to-run isolation | T-INT-RUN-06, T-MIG-05, E2E-05 |
 | 3 | Structural modifications | T-INT-AP-04…10, T-INT-ID-01…03 |
 | 4 | Adding/removing sets | T-INT-AP-02, T-INT-AP-03, T-INT-RX-04 |
-| 5 | Exercise replacement | T-INT-AP-04, T-INT-RX-03, T-INT-AN-01/02, T-UNIT-DEF-01 |
+| 5 | Exercise replacement | T-INT-AP-04, T-INT-RX-03, T-INT-AN-01/02/08, T-UNIT-DEF-01 |
 | 6 | Completed workout preservation | T-INT-RX-10, T-INT-AP-01, E2E-02 |
 | 7 | In-progress session protection | T-CONC-03, T-INT-AP-01 (in-progress fixture), matrix row tests in T-INT-AP-11 |
 | 8 | Existing future prescriptions | T-INT-RX-01…08 |

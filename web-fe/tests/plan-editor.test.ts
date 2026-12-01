@@ -95,6 +95,19 @@ describe('PlanEditor', () => {
     expect(editor.days[0]?.ordinal).toBe(0)
   })
 
+  it('keeps every day control in the library, where the day structure is not locked', () => {
+    const editor = toPlanEditorState(planArtifact())
+    const wrapper = mount(PlanEditor, {
+      props: { modelValue: editor, exercises: [exercise], muscles: [muscle], issues: [] },
+    })
+
+    expect(wrapper.findAll('button').map((button) => button.text())).toContain('+ Add training day')
+    expect(wrapper.findAll('.day-header .ordered-actions button').map((button) => button.text()))
+      .toEqual(['⧉', '↑', '↓', '×'])
+    expect(wrapper.find('.day-count-locked').exists()).toBe(false)
+    expect(wrapper.find('.identity-immediate').exists()).toBe(false)
+  })
+
   it('deep-copies a day with fresh nested identities and an independent name', async () => {
     const editor = toPlanEditorState(planArtifact())
     const source = editor.days[0]!
@@ -703,7 +716,7 @@ describe('PlanEditor', () => {
     expect(payload.days[0]?.workout_unit?.exercise_slots[0]?.variants[0]?.sets[0]?.id).toBe(71)
     expect(payload.days[0]?.workout_unit?.exercise_slots[0]?.variants[0]?.sets[0]?.reps).toEqual({ min: 6, max: 8, semantics: 'undefined' })
 
-    const roundTripped = toPlanDraftUpdate(toPlanEditorState({ ...payload, image_url: null }))
+    const roundTripped = toPlanDraftUpdate(toPlanEditorState({ ...payload, image_url: null, scope: 'library', source_plan_id: null, plan_run_id: null }))
     expect(roundTripped).toEqual(payload)
   })
 

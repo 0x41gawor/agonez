@@ -1,5 +1,22 @@
 export default {
   plans: {
+    runContext: {
+      eyebrow: 'Uygulama planı · {run}',
+      back: 'Uygulama planı',
+      loadError: 'Uygulama planı yüklenemedi',
+      saveDraft: 'Taslağı kaydet',
+      apply: 'Uygulamaya uygula…',
+      notApplied: 'Kaydedildi · uygulanmadı',
+      revisions: 'r{current} uygulandı · taslak r{draft}',
+      ownership: 'Bu uygulamanın kendi planını düzenliyorsunuz. Günler, antrenmanlar, egzersizler ve setlerdeki değişiklikler uygulamaya yalnızca siz uyguladığınızda yansır; ad, açıklama, renk ve kapak kaydeder kaydetmez güncellenir. Planlarım içindeki {source} etkilenmez.',
+      ownershipNoSource: 'Bu uygulamanın kendi planını düzenliyorsunuz. Günler, antrenmanlar, egzersizler ve setlerdeki değişiklikler uygulamaya yalnızca siz uyguladığınızda yansır; ad, açıklama, renk ve kapak kaydeder kaydetmez güncellenir. Kopyalandığı plan silindi.',
+      endedOwnership: 'Bu uygulama sona erdi. Buradaki değişiklikler yalnızca Yeni plan olarak kaydet için işe yarar.',
+      identityImmediate: 'Hemen güncellenir — uygulamaya gerek yok.',
+      dayCountLocked: 'Yürüyen bir plan {count} günlük mikro döngüsünü korur. Günlerin sırasını değiştirebilir, dinlenme günlerini antrenman gününe (veya tersine) çevirebilir ve bir günün içindeki her şeyi düzenleyebilirsiniz.',
+      viewRunPlan: 'Uygulama planını görüntüle',
+      refreshFailed: 'Uygulamanın plan durumu yenilenemedi: {message}',
+      saveFirst: 'Önce değişikliklerinizi kaydedin.',
+    },
     accents: { amber: 'Kehribar', clay: 'Kil', rust: 'Pas', olive: 'Zeytin', sage: 'Adaçayı', teal: 'Teal', ocean: 'Okyanus', indigo: 'Çivit', violet: 'Mor', plum: 'Erik', rose: 'Gül', slate: 'Arduvaz' },
     title: 'Planlarım',
     creator: 'Plan Oluşturucu',

@@ -28,6 +28,8 @@ from agonez_api.modules.atlas.service import AtlasService
 from agonez_api.modules.execution.errors import ExecutionAPIError
 from agonez_api.modules.execution.repository import ExecutionRepository
 from agonez_api.modules.execution.router import router as execution_router
+from agonez_api.modules.execution.run_plan import RunPlanService
+from agonez_api.modules.execution.run_plan_repository import RunPlanRepository
 from agonez_api.modules.execution.service import ExecutionService
 from agonez_api.modules.mobile_execution.repository import MobileExecutionRepository
 from agonez_api.modules.mobile_execution.router import router as mobile_execution_router
@@ -38,7 +40,10 @@ from agonez_api.modules.plans.exceptions import (
     PlanDomainValidationError,
     PlanDraftNotFoundError,
     PlanImageNotFoundError,
+    PlanInUseError,
     PlanNotFoundError,
+    PlanRevisionNotFoundError,
+    PlanScopeError,
 )
 from agonez_api.modules.plans.repository import PlanRepository
 from agonez_api.modules.plans.router import router as plans_router
@@ -72,6 +77,7 @@ def create_app(
     plan_service = PlanService(plan_repository)
     plan_analysis_service = PlanAnalysisService(plan_repository)
     execution_service = ExecutionService(execution_repository)
+    run_plan_service = RunPlanService(RunPlanRepository(database_pool), execution_repository)
     mobile_execution_service = MobileExecutionService(mobile_execution_repository)
     waitlist_store = WaitlistStore(settings.waitlist_path)
 
@@ -107,6 +113,7 @@ def create_app(
     app.state.plan_analysis_service = plan_analysis_service
     app.state.execution_repository = execution_repository
     app.state.execution_service = execution_service
+    app.state.run_plan_service = run_plan_service
     app.state.mobile_execution_repository = mobile_execution_repository
     app.state.mobile_execution_service = mobile_execution_service
     app.state.waitlist_store = waitlist_store
@@ -171,6 +178,17 @@ def create_app(
     app.add_exception_handler(PlanNotFoundError, handle_plan_not_found)
     app.add_exception_handler(PlanDraftNotFoundError, handle_plan_not_found)
     app.add_exception_handler(PlanImageNotFoundError, handle_plan_not_found)
+    app.add_exception_handler(PlanRevisionNotFoundError, handle_plan_not_found)
+
+    async def handle_plan_state_conflict(
+        request: Request,
+        exc: Exception,
+    ) -> JSONResponse:
+        del request
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    app.add_exception_handler(PlanScopeError, handle_plan_state_conflict)
+    app.add_exception_handler(PlanInUseError, handle_plan_state_conflict)
 
     @app.exception_handler(PlanConflictError)
     async def handle_plan_conflict(

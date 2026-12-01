@@ -1,10 +1,13 @@
-import { deleteRequest, getJson, patchJson, postJson, putJson } from './client'
+import { ApiError, deleteRequest, getJson, patchJson, postJson, putJson } from './client'
 import type {
   AnalysisQueue, CalendarResponse, EventDTO, EventListResponse, ExerciseTraceResponse,
   LoadSeriesResponse, MicrocycleClassification, MicrocycleTimeline, PlanRunListResponse,
   PlanRunOverview, PlanRunPreview, PlanRunStatus, PrescriptionPut, PrescriptionWriteResponse,
-  SessionStatus, SetupNotePut, SetupNoteWritten, WorkoutTraceList, WorkoutTraceResponse,
+  RunPlanApplyRequest, RunPlanApplyResult, RunPlanDiscardRequest, RunPlanErrorCode,
+  RunPlanErrorDetails, RunPlanState, SessionStatus, SetupNotePut, SetupNoteWritten,
+  WorkoutTraceList, WorkoutTraceResponse,
 } from './execution-types'
+import type { PlanRevisionArtifact } from './plan-types'
 
 const root = '/api/v1/exec/plan-runs'
 
@@ -30,5 +33,23 @@ export const executionApi = {
   createEvent: (runId: number, payload: { event_type: string; date: string; body: string | null; session_id: number | null; exercise_trace_id: number | null; metadata: Record<string, unknown> }, signal?: AbortSignal) => postJson<EventDTO>(`${root}/${runId}/events`, payload, signal),
   updateEvent: (runId: number, eventId: number, payload: { date?: string; body?: string | null }, signal?: AbortSignal) => patchJson<EventDTO>(`${root}/${runId}/events/${eventId}`, payload, signal),
   deleteEvent: (runId: number, eventId: number, signal?: AbortSignal) => deleteRequest(`${root}/${runId}/events/${eventId}`, signal),
-  loadSeries: (runId: number, metric: string, signal?: AbortSignal) => getJson<LoadSeriesResponse>(`${root}/${runId}/load-series`, { metric }, signal),
+  loadSeries: (runId: number, metric: string, signal?: AbortSignal, filters: { workout_trace_id?: number; include_draft?: boolean } = {}) => getJson<LoadSeriesResponse>(`${root}/${runId}/load-series`, { metric, ...filters }, signal),
+
+  // Run plan (`04` §1). The working copy itself is edited with `plansApi.draft/saveDraft(run_plan.plan_id)`.
+  runPlan: (runId: number, signal?: AbortSignal) => getJson<RunPlanState>(`${root}/${runId}/run-plan`, undefined, signal),
+  /** One applied revision, or the draft read-only. */
+  runPlanRevision: (runId: number, revisionId: number, signal?: AbortSignal) => getJson<PlanRevisionArtifact>(`${root}/${runId}/run-plan/revisions/${revisionId}`, undefined, signal),
+  /** Send `dry_run: true` first to preview the impact; confirm with the same versions. */
+  applyRunPlan: (runId: number, body: RunPlanApplyRequest, signal?: AbortSignal) => postJson<RunPlanApplyResult>(`${root}/${runId}/run-plan/apply`, body, signal),
+  /** Resets the working copy to the current revision; its row ids change, so reload the editor. */
+  discardRunPlan: (runId: number, body: RunPlanDiscardRequest, signal?: AbortSignal) => postJson<RunPlanState>(`${root}/${runId}/run-plan/discard`, body, signal),
+}
+
+/**
+ * The typed `details` of a run-plan error with this `code`, or `null` when `error` is anything
+ * else. Example: `runPlanError(caught, 'draft_version_conflict')?.current_lock_version`.
+ */
+export function runPlanError<C extends RunPlanErrorCode>(error: unknown, code: C): RunPlanErrorDetails[C] | null {
+  if (!(error instanceof ApiError) || error.code !== code) return null
+  return error.errorDetails as RunPlanErrorDetails[C]
 }

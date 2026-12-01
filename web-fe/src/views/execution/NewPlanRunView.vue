@@ -3,15 +3,18 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
+import { isApiErrorCode } from '@/api/client'
 import { executionApi } from '@/api/execution'
-import type { PlanRunPreview } from '@/api/execution-types'
+import type { PlanRunPreview, RunPlanIssue } from '@/api/execution-types'
 import type { PlanDetail, PlanSummary, RevisionSummary } from '@/api/plan-types'
 import { plansApi } from '@/api/plans'
 import ErrorState from '@/components/common/ErrorState.vue'
 import ExecutionSkeleton from '@/components/execution/ExecutionSkeleton.vue'
 import { useExecutionCycleLabels } from '@/features/execution/cycle-labels'
 import { executionDate } from '@/features/execution/format'
+import { RUN_PLAN_UI_ENABLED } from '@/features/execution/run-plan-flag'
 
+const runPlanUi = RUN_PLAN_UI_ENABLED
 const router = useRouter()
 const { t } = useI18n()
 const plans = ref<PlanSummary[]>([])
@@ -22,6 +25,8 @@ const preview = ref<PlanRunPreview | null>(null)
 const cycle = useExecutionCycleLabels(() => preview.value?.microcycle_duration_days)
 const previewError = ref<string | null>(null)
 const creating = ref(false)
+/** Why the server refused to start a run from this plan (422 `plan_not_executable`). */
+const refusal = ref<{ planId: number; issues: RunPlanIssue[] } | null>(null)
 const planId = ref<number | null>(null)
 const revisionId = ref<number | null>(null)
 const name = ref('')
@@ -45,6 +50,11 @@ async function load(): Promise<void> {
   } catch (caught) { error.value = caught instanceof Error ? caught.message : null }
   finally { loading.value = false }
 }
+function notExecutableIssues(caught: unknown): RunPlanIssue[] {
+  if (!runPlanUi || !isApiErrorCode(caught, 'plan_not_executable')) return []
+  const issues = caught.errorDetails?.issues
+  return Array.isArray(issues) ? issues as RunPlanIssue[] : []
+}
 function selectDefaultRevision(): void { const candidates = revisions.value; revisionId.value = candidates.find((item) => item.status === 'RELEASED')?.id ?? candidates.find((item) => item.status === 'DRAFT')?.id ?? candidates[0]?.id ?? null }
 function changePlan(): void { selectDefaultRevision(); if (plan.value) name.value = t('execution.newRun.defaultName', { plan: plan.value.name }) }
 async function loadPreview(): Promise<void> {
@@ -56,13 +66,19 @@ async function loadPreview(): Promise<void> {
 function schedulePreview(): void { if (timer) clearTimeout(timer); timer = setTimeout(() => void loadPreview(), 300) }
 async function create(): Promise<void> {
   if (!valid.value || !revisionId.value || creating.value) return
-  creating.value = true; error.value = null
+  creating.value = true; error.value = null; refusal.value = null
+  const requestedPlanId = planId.value!
   try { const created = await executionApi.createRun({ plan_revision_id: revisionId.value, name: name.value.trim(), starts_on: startsOn.value, microcycle_count: count.value }); await router.push({ name: 'execution-overview', params: { runId: created.run.plan_run_id } }) }
-  catch (caught) { error.value = caught instanceof Error ? caught.message : null }
+  catch (caught) {
+    const issues = notExecutableIssues(caught)
+    if (issues.length) refusal.value = { planId: requestedPlanId, issues }
+    else error.value = caught instanceof Error ? caught.message : null
+  }
   finally { creating.value = false }
 }
 
 watch([revisionId, startsOn, count], schedulePreview)
+watch([planId, revisionId], () => { refusal.value = null })
 onMounted(() => void load())
 onBeforeUnmount(() => { if (timer) clearTimeout(timer) })
 </script>
@@ -77,11 +93,17 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer) })
       <div v-else class="new-run-grid">
         <form class="panel new-run-form" @submit.prevent="create">
           <label>{{ $t('execution.newRun.plan') }}<select v-model="planId" class="exec-select" @change="changePlan"><option v-for="item in plans" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
-          <label>{{ $t('execution.newRun.revision') }}<select v-model="revisionId" class="exec-select"><option v-for="item in revisions" :key="item.id" :value="item.id">r{{ item.revision_no }} · {{ $t(`execution.newRun.revisionStatus.${item.status.toLowerCase()}`) }}</option></select></label>
-          <p v-if="revision?.status === 'DRAFT'" class="exec-warning">{{ $t('execution.newRun.draftWarning') }}</p>
+          <label v-if="!runPlanUi || revisions.length > 1" class="new-run-revision">{{ $t('execution.newRun.revision') }}<select v-model="revisionId" class="exec-select"><option v-for="item in revisions" :key="item.id" :value="item.id">r{{ item.revision_no }} · {{ $t(`execution.newRun.revisionStatus.${item.status.toLowerCase()}`) }}</option></select></label>
+          <p v-if="runPlanUi" class="exec-note new-run-copy-notice">{{ $t('execution.newRun.copyNotice') }}</p>
+          <p v-else-if="revision?.status === 'DRAFT'" class="exec-warning">{{ $t('execution.newRun.draftWarning') }}</p>
           <label>{{ $t('execution.newRun.name') }}<input v-model="name" class="exec-input" maxlength="200" /></label>
           <div class="new-run-fields"><label>{{ $t('execution.newRun.start') }}<input v-model="startsOn" class="exec-input" type="date" /></label><label>{{ $t(cycle.routeCopy('execution.newRun.count')) }}<input v-model.number="count" class="exec-input mono" type="number" min="1" max="52" /></label></div>
           <label>{{ $t('execution.newRun.end') }}<output class="exec-output mono">{{ preview ? executionDate(preview.ends_on, { day: '2-digit', month: 'short', year: 'numeric' }) : '—' }}</output></label>
+          <div v-if="refusal" class="exec-inline-error new-run-issues" role="alert">
+            <p>{{ $t('execution.newRun.notExecutable') }}</p>
+            <ul><li v-for="issue in refusal.issues" :key="`${issue.code}-${issue.path}`">{{ issue.message }}</li></ul>
+            <RouterLink :to="{ name: 'plan-editor', params: { planId: refusal.planId } }">{{ $t('execution.newRun.openPlan') }}</RouterLink>
+          </div>
           <p v-if="error" class="exec-inline-error" role="alert">{{ error }}</p><p v-if="previewError" class="exec-inline-error" role="alert">{{ previewError }}</p>
           <footer><RouterLink class="button ghost" :to="{ name: 'execution' }">{{ $t('execution.common.cancel') }}</RouterLink><button class="button primary" type="submit" :disabled="!valid || !preview || creating">{{ creating ? $t('execution.newRun.creating') : $t('execution.newRun.create') }}</button></footer>
         </form>

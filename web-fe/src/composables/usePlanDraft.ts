@@ -3,6 +3,7 @@ import { computed, ref, type Ref } from 'vue'
 import { ApiError } from '@/api/client'
 import { i18n } from '@/i18n'
 import { plansApi } from '@/api/plans'
+import type { PlanDraftArtifact } from '@/api/plan-types'
 import {
   toPlanDraftUpdate,
   toPlanEditorState,
@@ -13,6 +14,8 @@ import {
 
 export function usePlanDraft(planId: Ref<number>) {
   const draft = ref<PlanEditorState | null>(null)
+  /** Who owns the plan; the editor state leaves it out, as the draft update does not carry it. */
+  const ownership = ref<Pick<PlanDraftArtifact, 'scope' | 'plan_run_id'> | null>(null)
   const baseline = ref('')
   const loading = ref(true)
   const saving = ref(false)
@@ -27,7 +30,8 @@ export function usePlanDraft(planId: Ref<number>) {
   )
   const dirty = computed(() => Boolean(draft.value) && serialized.value !== baseline.value)
 
-  function acceptServerDraft(artifact: Parameters<typeof toPlanEditorState>[0]): void {
+  function acceptServerDraft(artifact: PlanDraftArtifact): void {
+    ownership.value = { scope: artifact.scope, plan_run_id: artifact.plan_run_id }
     draft.value = toPlanEditorState(artifact)
     baseline.value = JSON.stringify(toPlanDraftUpdate(draft.value))
     validationIssues.value = []
@@ -87,6 +91,7 @@ export function usePlanDraft(planId: Ref<number>) {
 
   return {
     draft,
+    ownership,
     loading,
     saving,
     loadError,

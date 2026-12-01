@@ -33,7 +33,8 @@ and PlanCreator visual language (`exec-*` classes, `panel`, `button`/`button pri
 `src/features/execution/run-plan-flag.ts` → `export const RUN_PLAN_UI_ENABLED = false` (added by T4.1;
 flipped to `true` in one commit once T6.1 and RD-01 pass, `06` step #12). When `false`: the two routes
 below are not registered, the Run plan tab is not rendered, and `PlanCreatorView` does not redirect
-run plans. No other screen changes behaviour based on the flag.
+run plans. The other screen changes of this document (§2.2, §8) are behind the flag too (T4.5), so
+the app stays as before until it is flipped.
 
 Router changes (`src/router/index.ts`, only when `RUN_PLAN_UI_ENABLED`):
 
@@ -63,6 +64,7 @@ Replace `execution.run.from` ("From P006 · plan") with:
 - `Run plan: {name} · source plan deleted` otherwise.
 
 `{name}` = `run.plan.name` (the run plan), `{source}` = `run.source_plan.code · run.source_plan.name`.
+The run manager (`RunManagerDialog.vue`) names each run's plan with the same line (T4.5).
 
 ---
 
@@ -101,7 +103,7 @@ Components (new, under `src/components/execution/run-plan/`):
 
 | Component | Responsibility | Reuses |
 | --- | --- | --- |
-| `RunPlanDefinition.vue` | Read-only day list of a `PlanRevisionArtifact`: day label (`D{n}`, weekday), `DayIconMark`, workout name, exercise chips with role colour and compact set summary (`3 × 6–8 @RIR2`, ramp-up sets prefixed `+1 ramp`). Rest days collapsed. | `DayIconMark.vue`, `roleLabel` + role palette from `features/plans/editor.ts`, catalog names. |
+| `RunPlanDefinition.vue` | Read-only view of a `PlanRevisionArtifact` as the plan at a glance: day label (`D{n}`, weekday), `DayIconMark`, workout name, per slot a role dot, name, exercise and compact set summary (`3 × 6–8 @RIR2`, ramp-up sets prefixed `+1 ramp`). Rest days are narrow columns. Slots are coloured by the glance's classification lens (T4.2). | `PlanGlance.vue` with `readonly` (no editing or links to the editor), `toPlanEditorState`, catalog names. |
 | `RunPlanHistory.vue` | History list from `state.history`; "View" opens `RunPlanRevisionDrawer`. | `executionDate` formatter. |
 | `RunPlanRevisionDrawer.vue` | Side drawer (`exec-modal` styling) rendering `RunPlanDefinition` for a historical revision (`runPlanRevision`). | — |
 | `RunPlanApplyDialog.vue` | Dry run + confirmation + apply (§5). | `exec-modal` markup/ESC handling from `RunManagerDialog.vue`. |
@@ -256,11 +258,12 @@ Save as a new plan in My Plans
 
 | Screen | Change |
 | --- | --- |
-| `NewPlanRunView.vue` | Replace `execution.newRun.draftWarning` with info text `execution.newRun.copyNotice`: "The run gets its own copy of this plan. Later edits in My Plans won't change it; adjust the run from Execution → Run plan." Hide the revision selector when the plan has a single revision. |
+| `NewPlanRunView.vue` | Replace `execution.newRun.draftWarning` with info text `execution.newRun.copyNotice`: "The run gets its own copy of this plan. Later edits in My Plans won't change it; adjust the run from Execution → Run plan." Hide the revision selector when the plan has a single revision. On 422 `plan_not_executable`, list the issues (workout/exercise names from the paths) with a link to the plan in My Plans (Q1). |
 | `PlanListView.vue` | No change (backend filters run plans). |
 | Overview / Timeline | Microcycle revision tick already exists (`revision_changed_here`, `r{plan_revision_no}`); label the `plan_revision_changed` event "Run plan modified" and link it to the Run Plan tab. When un-cancelling a session returns 409 `session_workout_removed`, show `execution.runPlan.cannotUncancel` inline. |
 | `LoadsChart.vue` / `LoadPerSetStrip.vue` | Break the line where `point.exercise_id` changes; tooltip shows the exercise name; legend shows the latest exercise. |
 | `ExerciseTraceTable.vue`, `WorkoutTraceView.vue`, `AnalysisQueue.vue` | Chip "Removed from plan" when `retired`; retired exercises sorted after active ones; retired workouts absent from the queue. |
+| `PrescriptionEditor.vue` | The note under the sets shows `execution.editor.planSource` ("Set count, rep range and RIR come from plan revision r{revision}.") always, followed by `planOwned` / `planOwnedWeek` ("To change them for future microcycles/weeks, edit the run plan and apply the changes.") only when the flag is on (T4.6). |
 
 ---
 
@@ -277,7 +280,8 @@ the tab dot and the run bar. Editor state stays in `usePlanDraft` (unchanged).
 All new strings go to the 11 locales (`en, pl, fr, es, de, it, nl, sv, pt-BR, uk, tr`) in
 `src/i18n/locales/<locale>/execution.ts` (`execution.runPlan.*`, `execution.tabs.runPlan`,
 `execution.newRun.copyNotice`, `execution.run.runPlanFrom`, `execution.run.sourceDeleted`) and
-`plans.ts` (`plans.runContext.*`). English source keys:
+`plans.ts` (`plans.runContext.*`). Plural messages have three forms (`one | few | many`) in `pl` and
+`uk`, selected by `pluralRules` in `src/i18n/index.ts` (T4.6). English source keys:
 
 ```ts
 // execution.ts

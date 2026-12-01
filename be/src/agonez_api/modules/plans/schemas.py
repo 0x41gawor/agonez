@@ -17,6 +17,13 @@ class PlanRevisionStatus(str, Enum):
     ARCHIVED = "ARCHIVED"
 
 
+class PlanScope(str, Enum):
+    """Who owns a plan: My Plans (``library``) or one plan run (``run``)."""
+
+    LIBRARY = "library"
+    RUN = "run"
+
+
 class ExerciseSlotRole(str, Enum):
     PRIMARY_PROGRESSIVE = "PRIMARY_PROGRESSIVE"
     SECONDARY_PROGRESSIVE = "SECONDARY_PROGRESSIVE"
@@ -94,7 +101,9 @@ WORKING_SET_ROLES = frozenset(SetRole) - {SetRole.RAMPUP}
 
 
 def _validate_load_step_precision(value: float) -> float:
-    if Decimal(str(value)).as_tuple().exponent < -2:
+    # NaN and infinities have a letter exponent; Field(gt=0, le=1000) rejects them first.
+    exponent = Decimal(str(value)).as_tuple().exponent
+    if not isinstance(exponent, int) or exponent < -2:
         raise ValueError("load_step_kg must have at most 2 decimal places")
     return value
 
@@ -341,6 +350,11 @@ class PlanDraftUpdate(APIModel):
     # ignoring it, keeps a GET-then-PUT round trip of a draft valid; the cover itself is
     # only ever replaced through PUT /plans/{plan_id}/image.
     image_url: str | None = None
+    # Read-only artifact fields, accepted and ignored for the same reason: a plan's scope,
+    # origin and owning run never change through the draft.
+    scope: PlanScope | None = None
+    source_plan_id: int | None = None
+    plan_run_id: int | None = None
     days: list[DayDraft] = Field(default_factory=list)
 
     @field_validator("name")
@@ -427,7 +441,21 @@ class PlanDraftArtifact(APIModel):
     description: str | None
     accent: PlanAccent | None
     image_url: str | None
+    scope: PlanScope
+    source_plan_id: int | None
+    plan_run_id: int | None
     days: list[DayArtifact]
+
+
+class PlanRevisionArtifact(PlanDraftArtifact):
+    """One revision of a run plan, read-only (``04`` §1.2).
+
+    The identity fields are the plan's current ones; ``lock_version`` is informational for an
+    applied revision.
+    """
+
+    status: PlanRevisionStatus
+    released_at: datetime | None
 
 
 class PlanCreate(APIModel):
@@ -440,12 +468,28 @@ class PlanCreate(APIModel):
         return _require_non_blank(value)
 
 
+class PlanDuplicateRequest(APIModel):
+    """Optional body of the duplicate endpoint; ``{}`` and no body mean the same."""
+
+    # Used as given (no uniqueness rule). Default: "<source plan name> copy".
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    # A revision of the duplicated plan, draft or applied. Default: its draft.
+    source_revision_id: int | None = Field(default=None, ge=1)
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str | None) -> str | None:
+        return None if value is None else _require_non_blank(value)
+
+
 class PlanSummary(APIModel):
     id: int
     name: str
     description: str | None
     accent: PlanAccent | None
     image_url: str | None
+    scope: PlanScope
+    source_plan_id: int | None
     created_at: datetime
     updated_at: datetime
     draft_revision_id: int | None
@@ -487,6 +531,9 @@ class PlanDetail(APIModel):
     description: str | None
     accent: PlanAccent | None
     image_url: str | None
+    scope: PlanScope
+    source_plan_id: int | None
+    plan_run_id: int | None
     created_at: datetime
     updated_at: datetime
     revisions: list[RevisionSummary]

@@ -70,6 +70,13 @@ function interpolationTokens(value: string): string[] {
   return [...value.matchAll(/\{[A-Za-z_][A-Za-z0-9_]*\}/g)].map((match) => match[0]).sort()
 }
 
+function pluralForms(value: string): string[] {
+  return value.split(' | ')
+}
+
+/** Locales whose plural messages need more forms than the English `one | other`. */
+const PLURAL_FORM_COUNTS: Partial<Record<(typeof SUPPORTED_LOCALES)[number], number>> = { pl: 3, uk: 3 }
+
 describe('frontend locale runtime', () => {
   it('provides complete native Execution copy with aligned placeholders in every locale', async () => {
     const rawExecution = {
@@ -107,8 +114,16 @@ describe('frontend locale runtime', () => {
       for (const [path, englishMessage] of englishStrings) {
         const localized = messageAt(raw, path)
         expect(localized, `${locale}: ${path}`).toBeTypeOf('string')
-        expect(interpolationTokens(String(localized)), `${locale}: ${path}`)
-          .toEqual(interpolationTokens(englishMessage))
+        const englishForms = pluralForms(englishMessage)
+        const localizedForms = pluralForms(String(localized))
+        expect(localizedForms, `${locale}: ${path}`).toHaveLength(
+          englishForms.length === 1 ? 1 : PLURAL_FORM_COUNTS[locale] ?? englishForms.length,
+        )
+        // Every plural form carries the same placeholders as the first English one.
+        for (const form of localizedForms) {
+          expect(interpolationTokens(form), `${locale}: ${path}`)
+            .toEqual(interpolationTokens(englishForms[0]!))
+        }
       }
 
       if (locale !== 'en') {
@@ -123,6 +138,25 @@ describe('frontend locale runtime', () => {
         expect(() => i18n.global.t(path, interpolationValues), `${locale}: ${path}`).not.toThrow()
       }
     }
+  })
+
+  it.each([
+    ['pl', [[1, 'sesję'], [2, 'sesje'], [4, 'sesje'], [5, 'sesji'], [12, 'sesji'], [21, 'sesji'], [22, 'sesje']]],
+    ['uk', [[1, 'сесію'], [2, 'сесії'], [4, 'сесії'], [5, 'сесій'], [11, 'сесій'], [21, 'сесію'], [22, 'сесії']]],
+  ] as const)('picks the %s plural form for a count', async (locale, cases) => {
+    await setActiveLocale(locale, { persist: false })
+
+    for (const [count, noun] of cases) {
+      expect(i18n.global.t('execution.runPlan.historyImpact', { count }, count), String(count))
+        .toMatch(new RegExp(`${count} ${noun}$`))
+    }
+  })
+
+  it('keeps the two-form plural rule for the other locales', async () => {
+    await setActiveLocale('de', { persist: false })
+
+    expect([1, 2].map((count) => i18n.global.t('execution.runPlan.historyImpact', { count }, count)))
+      .toEqual(['1 Einheit aktualisiert', '2 Einheiten aktualisiert'])
   })
 
   it('defines native PlanCreator prescription-metadata copy in every locale pack', () => {

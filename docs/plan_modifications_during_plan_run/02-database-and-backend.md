@@ -197,7 +197,7 @@ Rules:
 | Fingerprint | new `modules/plans/fingerprint.py` | `definition_fingerprint(rows: DraftRows) -> str`: sha256 of canonical JSON of the revision-scoped tree, ordered by ordinals, **excluding** row ids, revision ids, lock versions and plan-level identity fields; **including** lineage keys. Pure function; unit-tested. |
 | Scope guards | `repository.py`, `service.py`, `exceptions.py`, `app.py` | `list_plans` filters `scope = 'library'`. `delete_plan` on a run plan raises `PlanScopeError` → HTTP 409 `{"detail": "Run plans are deleted together with their plan run"}`. `import_plan`/`create_plan` always create `library`. |
 | Artifact fields | `schemas.py`, `service.assemble_draft` | `PlanDraftArtifact`, `PlanSummary`, `PlanDetail` gain `scope: "library" \| "run"`, `source_plan_id: int \| null`; `PlanDraftArtifact` and `PlanDetail` gain `plan_run_id: int \| null`. Additive. `PlanDraftUpdate` accepts and ignores these three fields (GET→PUT round trip, same pattern as `image_url`). |
-| Duplicate / promotion | `router.py`, `service.py`, `repository.py`, `schemas.py` | `POST /api/plans/{id}/duplicate` accepts optional body `PlanDuplicateRequest {name?: str (1..200, non-blank), source_revision_id?: int}`. Source revision defaults to the DRAFT; when given it must belong to the plan (else 422). Result: `scope='library'`, `source_plan_id = id`, `based_on_revision_id = source revision`, image copied, `regenerate_progression_ids = true`. Name defaults to the existing `_duplicate_plan_name` rule. |
+| Duplicate / promotion | `router.py`, `service.py`, `repository.py`, `schemas.py` | `POST /api/plans/{id}/duplicate` accepts optional body `PlanDuplicateRequest {name?: str (1..200, non-blank), source_revision_id?: int}`. Source revision defaults to the DRAFT; when given it must belong to the plan (else 422). Result: `scope='library'`, `source_plan_id = id` when plan `id` is a run plan (a library→library duplicate keeps it NULL, as today), `based_on_revision_id = source revision`, image copied, `regenerate_progression_ids = true`. Name defaults to the existing `_duplicate_plan_name` rule. |
 | Save draft | unchanged | Works for run plans. `_delete_omitted` is safe because no `exec` row references a DRAFT (I1/D4). The identity fields it writes (`name`, `description`, `accent` on `workout_plans`) take effect for the run plan immediately; they are not revision-scoped (D14). |
 
 ### 3.2 New run-plan service (`modules/execution/run_plan.py`, `modules/execution/run_plan_repository.py`)
@@ -225,6 +225,8 @@ Inside the existing transaction, before inserting the run:
 1. Load the source revision; require its plan `scope = 'library'` → else 422
    `plan_revision_not_library`. Lock the source plan `FOR SHARE` (as `duplicate_plan` does) for a
    consistent snapshot.
+   Then `validate_executable(load_revision_rows(source))` (`03` §3, without the day-count rule) →
+   any issue: 422 `plan_not_executable` `{issues}`, nothing created (Q1, decided 2026-11-25).
 2. `RunPlanRepository.create_run_plan`:
    - `INSERT workout_plans (scope='run', name, description, accent, source_plan_id = source plan)`;
      copy `plan_images` row.
@@ -331,7 +333,9 @@ Ship as `be/scripts/run_plans_preflight.sql` and embed the same checks at the st
    handle by a follow-up Apply instead of in SQL).
 5. Two tracks mapping to the same unit/slot within one revision.
 
-Live data (2026-11-22) passes all five (Audit §4.1).
+The checks cover only runs with `run_plan_id IS NULL` (the set 0019 converts), so runs created by
+T2.2 never block a deploy. Live data (2026-11-22) passes all five (Audit §4.1); so does the
+2026-11-25 dump (T0.2).
 
 ### 4.2 Algorithm (per run with `run_plan_id IS NULL`, ordered by `id`)
 
@@ -439,7 +443,7 @@ transaction; nothing partial is visible. `dry_run=true` uses `connection.transac
   sessions may change or disappear (existing error paths), sessions of removed workouts stop being
   startable, new workouts appear.
 - `migrations/seeds/0001_execution_demo.sql` binds a run directly to library revisions and must not be
-  run after 0019 (add a guard or retire it — open question Q5). `live_*_scenarios.py` scripts that
+  run after 0019 (Q5, decided 2026-11-25: guard it so it refuses to run once 0019 is applied). `live_*_scenarios.py` scripts that
   look up the demo run by name still work on a converted backup.
 
 ---

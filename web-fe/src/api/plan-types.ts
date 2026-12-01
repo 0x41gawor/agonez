@@ -1,4 +1,6 @@
 export type PlanRevisionStatus = 'DRAFT' | 'RELEASED' | 'ARCHIVED'
+/** `library`: a plan in My Plans; `run`: a plan run's own copy (`04` §2). */
+export type PlanScope = 'library' | 'run'
 export type ExerciseSlotRole =
   | 'PRIMARY_PROGRESSIVE'
   | 'SECONDARY_PROGRESSIVE'
@@ -124,9 +126,29 @@ export interface PlanDraftUpdate {
   days: DayDraft[]
 }
 
-/** The artifact adds the cover image, which is uploaded separately, not saved with the draft. */
+/**
+ * The artifact adds the cover image, which is uploaded separately, not saved with the draft, and
+ * the plan's scope. `PUT …/draft` accepts and ignores the scope fields (`04` §2).
+ */
 export type PlanDraftArtifact = PlanDraftUpdate & {
   image_url: string | null
+  scope: PlanScope
+  /** The run plan a promoted library plan was copied from; `null` otherwise. */
+  source_plan_id: number | null
+  /** The plan run that owns a run plan; `null` for library plans. */
+  plan_run_id: number | null
+}
+
+/** One revision of a run plan, read-only (`GET …/run-plan/revisions/{id}`, `04` §1.2). */
+export type PlanRevisionArtifact = PlanDraftArtifact & {
+  status: PlanRevisionStatus
+  released_at: string | null
+}
+
+/** Optional body of `POST /api/plans/{id}/duplicate` (`04` §4). */
+export interface PlanDuplicateRequest {
+  name?: string
+  source_revision_id?: number
 }
 
 export interface PlanCreate {
@@ -140,6 +162,8 @@ export interface PlanSummary {
   description: string | null
   accent: PlanAccent | null
   image_url: string | null
+  scope: PlanScope
+  source_plan_id: number | null
   created_at: string
   updated_at: string
   draft_revision_id: number | null
@@ -175,6 +199,9 @@ export interface PlanDetail {
   description: string | null
   accent: PlanAccent | null
   image_url: string | null
+  scope: PlanScope
+  source_plan_id: number | null
+  plan_run_id: number | null
   created_at: string
   updated_at: string
   revisions: RevisionSummary[]

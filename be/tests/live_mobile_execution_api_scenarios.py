@@ -1,12 +1,22 @@
 """Destructive mobile Execution acceptance test for a disposable deployed API.
 
-This intentionally finalizes real demo sessions and cannot clean them back to their original
-state. Run it only against a disposable database restored from the Execution demo backup:
+This intentionally finalizes real sessions and cannot clean them back to their original
+state. Run it only against a disposable database restored from a backup:
 
     MOBILE_API_ALLOW_DESTRUCTIVE_TEST=1 \
     MOBILE_API_BASE_URL=http://127.0.0.1:38000 \
     MOBILE_TEST_DATE=2026-10-08 \
+    MOBILE_TEST_PLAN_RUN="<run name>" \
+    MOBILE_TEST_PREPARE_PRESCRIPTIONS=1 \
     .venv/bin/python tests/live_mobile_execution_api_scenarios.py
+
+The scenario needs a ``ready`` session: one whose every exercise has a saved analysis
+prescription. Real runs rarely have one, so ``MOBILE_TEST_PREPARE_PRESCRIPTIONS=1`` first
+saves the next prescription of every exercise trace of the run through the desktop API, as a
+coach does in the analysis queue (default loads: previous prescription, else previous
+performance, else 20 kg). ``MOBILE_TEST_DATE`` is the first day searched for that session; use
+the run's first scheduled date, not a later one: reading the context with ``?date=`` reconciles
+and marks every earlier session ``missed``.
 """
 
 from __future__ import annotations
@@ -138,6 +148,52 @@ def complete_existing_active(run_id: int) -> None:
     )
 
 
+def prepare_prescriptions(run_id: int) -> None:
+    """Save the next prescription of every exercise trace that has none yet (desktop API)."""
+    base = f"/api/v1/exec/plan-runs/{run_id}"
+    queue, _ = expect("GET", f"{base}/analysis/queue", 200, device_id=DEVICE_A)
+    traces = sorted(
+        {
+            item["exercise_trace_id"]
+            for workout in queue["workouts"]
+            for item in workout["exercises"]
+        }
+    )
+    saved = 0
+    for trace in traces:
+        target, _ = expect("GET", f"{base}/exercise-traces/{trace}/next", 200, device_id=DEVICE_A)
+        if target["state"] != "editable" or target["prescription"] is not None:
+            continue
+        defaults = target["defaults"]
+
+        def load(index: int, defaults: dict[str, Any] = defaults) -> float:
+            for source in ("from_previous_prescription", "from_previous_performance"):
+                values = defaults.get(source) or []
+                if index < len(values) and values[index] is not None:
+                    return float(values[index])
+            return 20.0
+
+        expect(
+            "PUT",
+            f"{base}/sessions/{target['target']['session_id']}/exercise-prescriptions/{trace}",
+            200,
+            device_id=DEVICE_A,
+            payload={
+                "based_on_exercise_performance_id": (target["basis"] or {}).get(
+                    "exercise_performance_id"
+                ),
+                "sets": [
+                    {"ordinal": item["ordinal"], "load_kg": load(index), "comment": None}
+                    for index, item in enumerate(target["plan_sets"])
+                ],
+                "prescription_comment": "live mobile acceptance",
+                "expected_version": None,
+            },
+        )
+        saved += 1
+    print(f"prescriptions prepared: {saved} of {len(traces)} exercise traces saved")
+
+
 def find_ready_session(run_id: int) -> tuple[date, dict[str, Any]]:
     for offset in range(15):
         candidate = START_DATE + timedelta(days=offset)
@@ -195,7 +251,8 @@ def main() -> None:
     run = next(item for item in runs if item["name"] == DEMO_RUN)
     run_id = run["id"]
     complete_existing_active(run_id)
-    assert_readiness_implies_startable(run_id)
+    if os.getenv("MOBILE_TEST_PREPARE_PRESCRIPTIONS") == "1":
+        prepare_prescriptions(run_id)
 
     workout_date, expected = find_ready_session(run_id)
     session_id = expected["session_id"]
@@ -539,7 +596,9 @@ def main() -> None:
     # conflict. See mobile-api-contract.md § 6.5 rule 6.
     before = {
         item["exercise_performance_id"]: item["rev"]
-        for item in expect("GET", workout_path, 200, device_id=DEVICE_B)[0]["exercises"]
+        for item in expect("GET", workout_path, 200, device_id=DEVICE_B)[0]["performance"][
+            "exercises"
+        ]
     }
     expect(
         "POST",
@@ -554,7 +613,9 @@ def main() -> None:
     )
     after = {
         item["exercise_performance_id"]: item["rev"]
-        for item in expect("GET", workout_path, 200, device_id=DEVICE_B)[0]["exercises"]
+        for item in expect("GET", workout_path, 200, device_id=DEVICE_B)[0]["performance"][
+            "exercises"
+        ]
     }
     assert after == {key: value + 1 for key, value in before.items()}, (before, after)
 
@@ -617,6 +678,8 @@ def main() -> None:
     assert exposure["session"]["status"] == "completed"
     assert exposure["performance"]["status"] == "finalized"
     assert any(item["status"] == "performed" for item in exposure["performance"]["sets"])
+    # T6.2: moved here; reading 15 days ahead with ?date= marks those sessions missed.
+    assert_readiness_implies_startable(run_id)
     print("Mobile Execution offline/retry/resume/multi-device acceptance scenario passed")
 
 

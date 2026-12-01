@@ -25,7 +25,7 @@ Canonical merge order:
 | 8 | T3.5, T3.2 (any order) | Additive analytics fields; new endpoints that no client calls. | — |
 | 9 | T3.3 | Apply service and the un-cancel guard (which only triggers after an Apply); the Apply route is not registered yet. | — |
 | 10 | T3.4 | Registers the Apply route; no client calls it while the UI is hidden. | — |
-| — | T5.1 | Additive; may merge any time after #4. | — |
+| — | T5.1 | Additive; may merge any time after #5 (its promotion and deletion tests need runs that own their plans). | — |
 | 11 | T4.1 … T4.5, T5.2, T4.6 | All run-plan UI is behind `RUN_PLAN_UI_ENABLED = false` (added by T4.1). | — |
 | 12 | Enable the UI (one-line commit: `RUN_PLAN_UI_ENABLED = true`) | — | **T6.1** and **RD-01** pass. |
 
@@ -52,14 +52,14 @@ Each gate uses only functionality that is already on `master` or on the branch b
 T0.1 ─┬─ T0.2 ─────────────────────────┐
       └─ T1.1 ─┬─ T1.2 ─ T2.2 ─ T2.1 ─ T2.3 ─► [T6.2] ─► merge #6 ─ T3.1 ─┬─ T3.5
                │                                                         ├─ T3.2 ─ T3.3 ─ T3.4 ─┐
-               └─ T5.1 (any time after T1.2) ────────────────────────────┘                       │
+               └─ T5.1 (after T2.2 merges) ──────────────────────────────┘                       │
 docs (04) ─ T4.1 ─┬─ T4.2 ─┬─ T4.5 ─ T4.6                                                         │
                   ├─ T4.3 ─┤                                                                       │
                   └─ T4.4 ─┴─ T5.2 ─────────────────────────────► [T6.1 + RD-01] ─► enable UI ◄────┘
 ```
 
 Parallel-safe pairs (no shared files): T0.2 ∥ T1.1 · T1.2 ∥ T2.1 development (SQL only; merges after
-T2.2) · T3.2 ∥ T3.5 · T5.1 ∥ Phase 3 · all of Phase 4 ∥ Phase 3 (against contract `04`, mocked API) ·
+T2.2) · T3.2 ∥ T3.5 · T5.1 (after T2.2) ∥ Phase 3 · all of Phase 4 ∥ Phase 3 (against contract `04`, mocked API) ·
 T4.2 ∥ T4.3 ∥ T4.4 (T4.1 owns `router/index.ts`, the API client and the UI flag). Not parallel:
 T3.1 → T3.5 (both edit `execution/service.py`), T3.3 → T3.4 (same new files).
 
@@ -119,7 +119,8 @@ non-English files) so `tests/i18n.test.ts` stays green; T4.6 translates.
 - **Modules/files:** new `be/tests/integration/test_lifecycle_characterization.py`,
   `be/scripts/run_plans_preflight.sql`, `be/tests/integration/test_preflight.py`.
 - **Exact expected changes:** tests written as **target behaviour** marked
-  `@pytest.mark.xfail(strict=True, reason="fixed by T2.2/T3.1")`:
+  `@pytest.mark.xfail(strict=True, reason="fixed by T2.2")` (all six edit the library plan, so run
+  isolation fixes them; see `handoff/T0.2.md`):
   - editing a library plan after run creation does not change the run's overview/plan sets (R1);
   - removing a training day from a library plan that has a run returns 2xx (R2);
   - deleting a library plan that has runs returns 204 (R2);
@@ -234,8 +235,10 @@ non-English files) so `tests/i18n.test.ts` stays green; T4.6 translates.
   0018 alone, with the current (positional) read code.
 - **Dependencies:** T1.2.
 - **Modules/files:** `modules/execution/repository.py` (`create_plan_run`, `delete_plan_run`), new
-  `modules/execution/run_plan_repository.py` (`create_run_plan`); tests
-  `tests/integration/test_run_creation.py`, `tests/test_execution_service.py`.
+  `modules/execution/run_plan_repository.py` (`create_run_plan`), new
+  `modules/plans/executability.py` (`validate_executable`, `03` §3; Q1); tests
+  `tests/integration/test_run_creation.py`, `tests/test_execution_service.py`,
+  `tests/test_run_plan_validation.py`.
 - **Exact expected changes:** `02` §3.3 and §3.6. Tracks get `plan_lineage_key` **and keep the
   positional `day:N`/`slot:N` labels**. `delete_plan_run` deletes the run plan when `run_plan_id` is
   set (legacy runs have none until 0019). No run-header or mobile-context changes (they move to T3.1);
@@ -246,10 +249,13 @@ non-English files) so `tests/i18n.test.ts` stays green; T4.6 translates.
   fingerprints equal to the library draft; tracks carry the copied lineage keys; sessions bound to r1;
   setup notes seeded as before; editing/deleting the library plan afterwards changes nothing in the run;
   two runs from one library plan are independent; deleting a run removes its run plan and leaves the
-  library plan; creating from a run-plan revision → 422 `plan_revision_not_library`; overview,
+  library plan; creating from a run-plan revision → 422 `plan_revision_not_library`; creating from a
+  non-executable revision → 422 `plan_not_executable` with issue paths and nothing created; overview,
   analysis queue, timeline, mobile context and fallback/start work for a new run with the unchanged
-  read code. T0.2 tests for R1/R2 now XPASS → remove their xfail markers.
-- **Required tests:** T-INT-RUN-01…08, T-DEL-01, T-DEL-02, T-IMM-04 (`07`); extend the T-IMM-03
+  read code. All six T0.2 tests (T-REG-01…06) now XPASS → remove every xfail marker and check each passes for
+  the intended reason.
+- **Required tests:** T-INT-RUN-01…09 (for 05/06 only the run-plan draft half; their Apply half
+  belongs to T3.3), T-UNIT-VAL-01…06, T-DEL-01, T-DEL-02, T-IMM-04 (`07`); extend the T-IMM-03
   allow-list with the run-plan delete in `delete_plan_run`.
 - **Potential regressions:** preview vs creation counts; mobile context plan name; `RunManagerDialog`
   delete flow (still single call).
@@ -343,8 +349,8 @@ non-English files) so `tests/i18n.test.ts` stays green; T4.6 translates.
 - **Modules/files:** `modules/execution/run_plan.py`, `run_plan_repository.py`,
   `run_plan_schemas.py` (the Apply **route** is registered by T3.4, so `master` never exposes a partial
   Apply; T3.3 tests call the service); tests `tests/integration/test_apply_sessions.py`,
-  `tests/integration/test_apply_concurrency.py`, `tests/test_run_plan_validation.py` (pure
-  `validate_executable`).
+  `tests/integration/test_apply_concurrency.py` (`validate_executable` and its unit tests exist since
+  T2.2; Apply passes the run's day count).
 - **Exact expected changes:** cancellation rules of `03` §5.1–§5.3 (never delete, re-date or change
   the status of a `cancelled` session); un-cancel guard in `execution/repository.py:update_session_status`
   (`02` §3.4, 409 `session_workout_removed`); pseudocode `03` §2 (steps 0–4 except `rebase_prescription`, which is a
@@ -356,7 +362,7 @@ non-English files) so `tests/i18n.test.ts` stays green; T4.6 translates.
   post-apply invariants 1, 2, 4, 5, 6, 7 (`03` §12); idempotent replay returns `already_applied`;
   two concurrent Applies → exactly one new revision; Apply and mobile start interleaved → consistent
   outcome either way.
-- **Required tests:** T-INT-AP-01…17, T-CONC-01…05, T-API-AP-01, T-API-AP-02; extend the T-IMM-03 allow-list with Apply's draft
+- **Required tests:** T-INT-AP-01…17, the Apply half of T-INT-RUN-05/06, T-CONC-01…05, T-API-AP-01, T-API-AP-02; extend the T-IMM-03 allow-list with Apply's draft
   renumbering.
 - **Potential regressions:** advisory-lock contention with mobile start (short transactions);
   timeline display for re-dated sessions.
@@ -506,7 +512,8 @@ non-English files) so `tests/i18n.test.ts` stays green; T4.6 translates.
 ### T5.1 — Backend: duplicate with name and source revision
 
 - **Objective:** promotion via `POST /api/plans/{id}/duplicate` (`04` §4).
-- **Dependencies:** T1.2.
+- **Dependencies:** T1.2, and T2.2 merged: T-INT-PR-03, T-INT-PR-06 and T-DEL-03/04 need runs that
+  own their plans. The Apply half of T-INT-PR-03 needs T3.3 and is covered by E2E-05 (T6.1).
 - **Modules/files:** `modules/plans/router.py`, `service.py`, `repository.py`, `schemas.py`
   (`PlanDuplicateRequest`); tests `tests/integration/test_promotion.py`, `tests/test_plan_schemas.py`,
   `tests/test_openapi.py`.

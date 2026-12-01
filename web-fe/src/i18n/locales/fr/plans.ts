@@ -1,5 +1,22 @@
 export default {
   plans: {
+    runContext: {
+      eyebrow: 'Plan de l’exécution · {run}',
+      back: 'Plan de l’exécution',
+      loadError: 'Impossible de charger le plan de l’exécution',
+      saveDraft: 'Enregistrer le brouillon',
+      apply: 'Appliquer à l’exécution…',
+      notApplied: 'Enregistré · non appliqué',
+      revisions: 'r{current} appliquée · brouillon r{draft}',
+      ownership: 'Vous modifiez le plan propre à cette exécution. Les changements de jours, séances, exercices et séries n’atteignent l’exécution qu’une fois appliqués ; le nom, la description, la couleur et la couverture sont mis à jour dès l’enregistrement. {source} dans Mes plans n’est pas affecté.',
+      ownershipNoSource: 'Vous modifiez le plan propre à cette exécution. Les changements de jours, séances, exercices et séries n’atteignent l’exécution qu’une fois appliqués ; le nom, la description, la couleur et la couverture sont mis à jour dès l’enregistrement. Le plan d’origine a été supprimé.',
+      endedOwnership: 'Cette exécution est terminée. Les modifications faites ici ne servent qu’à Enregistrer comme nouveau plan.',
+      identityImmediate: 'Mise à jour immédiate — aucune application nécessaire.',
+      dayCountLocked: 'Un plan en cours d’exécution conserve son microcycle de {count} jours. Vous pouvez réordonner les jours, transformer des jours de repos en jours d’entraînement et inversement, et modifier tout le contenu d’une journée.',
+      viewRunPlan: 'Voir le plan de l’exécution',
+      refreshFailed: 'Impossible d’actualiser l’état du plan de l’exécution : {message}',
+      saveFirst: 'Enregistrez d’abord vos modifications.',
+    },
     accents: { amber: 'Ambre', clay: 'Argile', rust: 'Rouille', olive: 'Olive', sage: 'Sauge', teal: 'Sarcelle', ocean: 'Océan', indigo: 'Indigo', violet: 'Violet', plum: 'Prune', rose: 'Rose', slate: 'Ardoise' },
     title: 'Mes plans', creator: 'Créateur de plan',
     list: {

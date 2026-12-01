@@ -1,5 +1,22 @@
 export default {
   plans: {
+    runContext: {
+      eyebrow: 'Körningsplan · {run}',
+      back: 'Körningsplan',
+      loadError: 'Körningsplanen kunde inte läsas in',
+      saveDraft: 'Spara utkast',
+      apply: 'Tillämpa på körningen…',
+      notApplied: 'Sparad · ej tillämpad',
+      revisions: 'r{current} tillämpad · utkast r{draft}',
+      ownership: 'Du redigerar den här körningens egen plan. Ändringar av dagar, pass, övningar och set når körningen först när du tillämpar dem; namn, beskrivning, färg och omslag uppdateras så snart du sparar. {source} i Mina planer påverkas inte.',
+      ownershipNoSource: 'Du redigerar den här körningens egen plan. Ändringar av dagar, pass, övningar och set når körningen först när du tillämpar dem; namn, beskrivning, färg och omslag uppdateras så snart du sparar. Planen den kopierades från har tagits bort.',
+      endedOwnership: 'Den här körningen har avslutats. Ändringar här är bara användbara för Spara som ny plan.',
+      identityImmediate: 'Uppdateras direkt — du behöver inte tillämpa.',
+      dayCountLocked: 'En pågående plan behåller sin mikrocykel på {count} dagar. Du kan ändra ordningen på dagar, göra vilodagar till träningsdagar och tvärtom samt redigera allt inom en dag.',
+      viewRunPlan: 'Visa körningsplanen',
+      refreshFailed: 'Körningens planstatus kunde inte uppdateras: {message}',
+      saveFirst: 'Spara dina ändringar först.',
+    },
     accents: { amber: 'Bärnsten', clay: 'Lera', rust: 'Rost', olive: 'Oliv', sage: 'Salvia', teal: 'Blågrön', ocean: 'Ocean', indigo: 'Indigo', violet: 'Violett', plum: 'Plommon', rose: 'Rosa', slate: 'Skiffer' },
     title: 'Mina planer',
     creator: 'Planskapare',

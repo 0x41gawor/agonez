@@ -15,6 +15,12 @@ from agonez_api.modules.execution.domain import (
     version_of,
 )
 from agonez_api.modules.execution.errors import conflict, invalid, not_found
+from agonez_api.modules.execution.lifecycle import reconcile_run_dates
+from agonez_api.modules.execution.run_plan_repository import (
+    RUN_PLAN_HEADER_COLUMNS,
+    RUN_PLAN_HEADER_JOINS,
+    RunPlanRepository,
+)
 from agonez_api.modules.execution.schemas import (
     EventCreate,
     EventPatch,
@@ -60,45 +66,92 @@ class RunBundle:
     plan_sets: list[Row]
     setup_notes: list[Row]
 
+    def workout_track_of(self, exercise_track: Row) -> Row:
+        return next(
+            item
+            for item in self.workout_tracks
+            if item["id"] == exercise_track["workout_unit_track_id"]
+        )
+
+    def workout_unit(self, workout_track: Row, revision_id: int) -> Row | None:
+        return next(
+            (
+                item
+                for item in self.plan_workouts
+                if item["revision_id"] == revision_id
+                and item["lineage_key"] == workout_track["plan_lineage_key"]
+            ),
+            None,
+        )
+
+    def slot(self, exercise_track: Row, workout_unit: Row) -> Row | None:
+        return next(
+            (
+                item
+                for item in self.plan_slots
+                if item["workout_unit_id"] == workout_unit["id"]
+                and item["lineage_key"] == exercise_track["plan_lineage_key"]
+            ),
+            None,
+        )
+
+    def exercise_placement(
+        self, exercise_track: Row, revision_id: int
+    ) -> tuple[Row, Row, Row] | None:
+        """``(workout unit, slot, default variant)`` of the track in a revision.
+
+        ``None`` when that revision does not hold the track (its workout or its slot is gone).
+        """
+        workout_unit = self.workout_unit(self.workout_track_of(exercise_track), revision_id)
+        if workout_unit is None:
+            return None
+        slot = self.slot(exercise_track, workout_unit)
+        if slot is None:
+            return None
+        variant = next(
+            (
+                item
+                for item in self.plan_variants
+                if item["slot_id"] == slot["id"] and item["variant_type"] == "DEFAULT"
+            ),
+            None,
+        )
+        return None if variant is None else (workout_unit, slot, variant)
+
+    def prescription_of(self, exercise_performance: Row) -> Row:
+        """The prescription the exercise performance was done against.
+
+        A performance belongs to its ``prescribed_exercise_id`` (D9), also after a
+        substitution. The one rule of the load series' segments and of the analysis
+        queue's last summary.
+        """
+        return next(
+            item
+            for item in self.exercise_prescriptions
+            if item["id"] == exercise_performance["prescribed_exercise_unit_id"]
+        )
+
+    def is_retired(self, exercise_track: Row) -> bool:
+        """Whether the run's current revision no longer holds the exercise track.
+
+        The one rule of the reads (no next exposure) and of the prescription write.
+        """
+        current = cast(int, self.run["current_plan_revision_id"])
+        return self.exercise_placement(exercise_track, current) is None
+
 
 class ExecutionRepository:
     """Bulk read-model loading and transactional Execution persistence."""
 
     def __init__(self, pool: DatabasePool) -> None:
         self._pool = pool
+        self._run_plans = RunPlanRepository(pool)
 
     async def reconcile(self, plan_run_id: int | None, as_of: date) -> None:
         """Apply date-owned lifecycle transitions without background infrastructure."""
         async with self._pool.connection() as connection:
             async with connection.transaction():
-                await self._execute(
-                    connection,
-                    """
-                    UPDATE exec.plan_runs
-                    SET status = 'active', updated_at = clock_timestamp()
-                    WHERE (%s::integer IS NULL OR id = %s)
-                      AND status = 'scheduled' AND starts_on <= %s
-                    """,
-                    (plan_run_id, plan_run_id, as_of),
-                )
-                await self._execute(
-                    connection,
-                    """
-                    UPDATE exec.workout_sessions AS session
-                    SET status = 'missed', updated_at = clock_timestamp()
-                    WHERE (%s::integer IS NULL OR session.plan_run_id = %s)
-                      AND session.status = 'scheduled'
-                      AND session.scheduled_date < %s
-                      AND NOT EXISTS (
-                          SELECT 1
-                          FROM exec.workout_unit_prescriptions AS prescription
-                          JOIN exec.workout_unit_performances AS performance
-                            ON performance.workout_unit_prescription_id = prescription.id
-                          WHERE prescription.workout_session_id = session.id
-                      )
-                    """,
-                    (plan_run_id, plan_run_id, as_of),
-                )
+                await reconcile_run_dates(connection, plan_run_id, as_of)
 
     async def list_plan_runs(
         self,
@@ -108,19 +161,16 @@ class ExecutionRepository:
         as_of: date,
     ) -> list[Row]:
         async with self._pool.connection() as connection:
-            return await self._fetch_all(
+            rows = await self._fetch_all(
                 connection,
-                """
+                f"""
                 SELECT run.id AS plan_run_id, run.name, run.status::text AS status,
-                       plan.id AS plan_id,
-                       'P' || lpad(plan.id::text, 3, '0') AS plan_code,
-                       plan.name AS plan_name, run.starts_on, run.ends_on,
+                       {RUN_PLAN_HEADER_COLUMNS},
+                       run.starts_on, run.ends_on,
                        run.microcycle_count, run.microcycle_duration_days,
                        current_mc.ordinal AS current_microcycle_ordinal
                 FROM exec.plan_runs AS run
-                JOIN plans.plan_revisions AS revision
-                  ON revision.id = run.initial_plan_revision_id
-                JOIN plans.workout_plans AS plan ON plan.id = revision.plan_id
+                {RUN_PLAN_HEADER_JOINS}
                 LEFT JOIN exec.microcycles AS current_mc
                   ON current_mc.plan_run_id = run.id
                  AND %s BETWEEN current_mc.starts_on AND current_mc.ends_on
@@ -129,6 +179,22 @@ class ExecutionRepository:
                 LIMIT %s
                 """,
                 (as_of, list(statuses), list(statuses), limit),
+            )
+            for row in rows:
+                row["has_unapplied_changes"] = await self._run_plans.has_unapplied_changes(
+                    connection,
+                    run_plan_id=cast(int, row["plan_id"]),
+                    current_revision_id=cast(int, row["current_plan_revision_id"]),
+                )
+            return rows
+
+    async def has_unapplied_changes(self, run: Row) -> bool:
+        """Whether the run plan's working copy differs from the current revision (04 §1.1)."""
+        async with self._pool.connection() as connection:
+            return await self._run_plans.has_unapplied_changes(
+                connection,
+                run_plan_id=cast(int, run["run_plan_id"]),
+                current_revision_id=cast(int, run["current_plan_revision_id"]),
             )
 
     async def get_revision_tree(self, revision_id: int) -> RevisionTree:
@@ -167,8 +233,8 @@ class ExecutionRepository:
             connection,
             """
             SELECT workout.id, workout.day_id, day.ordinal AS day_ordinal,
-                   workout.name, workout.description, workout.warmup_notes,
-                   workout.stretch_notes
+                   workout.lineage_key, workout.name, workout.description,
+                   workout.warmup_notes, workout.stretch_notes
             FROM plans.workout_unit_prescriptions AS workout
             JOIN plans.day_prescriptions AS day ON day.id = workout.day_id
             WHERE day.revision_id = %s
@@ -179,8 +245,8 @@ class ExecutionRepository:
         slots = await self._fetch_all(
             connection,
             """
-            SELECT slot.id, slot.workout_unit_id, slot.ordinal, slot.name,
-                   slot.description, slot.goal, slot.role::text AS role,
+            SELECT slot.id, slot.workout_unit_id, slot.lineage_key, slot.ordinal,
+                   slot.name, slot.description, slot.goal, slot.role::text AS role,
                    slot.volume_axis
             FROM plans.exercise_slots AS slot
             JOIN plans.workout_unit_prescriptions AS workout
@@ -268,21 +334,30 @@ class ExecutionRepository:
             )
         async with self._pool.connection() as connection:
             async with connection.transaction():
-                tree = await self._load_revision_tree(connection, payload.plan_revision_id)
+                # The run executes its own copy of the plan (02 §3.3): r1 RELEASED is what
+                # it trains, r2 DRAFT its working copy. Everything below binds to r1; the
+                # tracks keep their positional labels for the current read code (T3.1).
+                source = await self._run_plans.lock_library_source(
+                    connection, payload.plan_revision_id
+                )
+                run_plan = await self._run_plans.create_run_plan(connection, source=source)
+                revision_id = run_plan.released_revision_id
+                tree = await self._load_revision_tree(connection, revision_id)
                 duration = len(tree.days)
                 run = await self._fetch_one(
                     connection,
                     """
                     INSERT INTO exec.plan_runs (
-                        name, initial_plan_revision_id, starts_on,
+                        name, initial_plan_revision_id, run_plan_id, starts_on,
                         microcycle_count, microcycle_duration_days, status
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
                     RETURNING id
                     """,
                     (
                         payload.name.strip(),
-                        payload.plan_revision_id,
+                        revision_id,
+                        run_plan.plan_id,
                         payload.starts_on,
                         payload.microcycle_count,
                         duration,
@@ -308,7 +383,7 @@ class ExecutionRepository:
                             ordinal,
                             starts,
                             starts + (projection_end(starts, 1, duration) - starts),
-                            payload.plan_revision_id,
+                            revision_id,
                         ),
                     )
                     microcycle_ids[ordinal] = cast(int, inserted["id"])
@@ -335,13 +410,14 @@ class ExecutionRepository:
                         connection,
                         """
                         INSERT INTO exec.workout_unit_tracks (
-                            plan_run_id, logical_key, name, description
-                        ) VALUES (%s, %s, %s, %s)
+                            plan_run_id, logical_key, plan_lineage_key, name, description
+                        ) VALUES (%s, %s, %s, %s, %s)
                         RETURNING id
                         """,
                         (
                             run_id,
                             f"day:{workout['day_ordinal']}",
+                            workout["lineage_key"],
                             workout["name"],
                             workout["description"],
                         ),
@@ -358,14 +434,15 @@ class ExecutionRepository:
                             """
                             INSERT INTO exec.exercise_unit_tracks (
                                 plan_run_id, workout_unit_track_id, logical_key,
-                                name, source_progression_id
-                            ) VALUES (%s, %s, %s, %s, %s)
+                                plan_lineage_key, name, source_progression_id
+                            ) VALUES (%s, %s, %s, %s, %s, %s)
                             RETURNING id
                             """,
                             (
                                 run_id,
                                 workout_track_id,
                                 f"slot:{slot['ordinal']}",
+                                slot["lineage_key"],
                                 slot["name"] or variant["exercise_name"],
                                 variant["progression_id"],
                             ),
@@ -441,16 +518,15 @@ class ExecutionRepository:
     async def _load_bundle(self, connection: Any, plan_run_id: int) -> RunBundle:
         run = await self._fetch_optional(
             connection,
-            """
+            f"""
             SELECT run.*, run.status::text AS status,
-                   plan.id AS plan_id, plan.name AS plan_name,
-                   'P' || lpad(plan.id::text, 3, '0') AS plan_code,
+                   {RUN_PLAN_HEADER_COLUMNS},
                    revision.revision_no AS initial_revision_no,
                    lower(revision.status::text) AS initial_revision_status
             FROM exec.plan_runs AS run
             JOIN plans.plan_revisions AS revision
               ON revision.id = run.initial_plan_revision_id
-            JOIN plans.workout_plans AS plan ON plan.id = revision.plan_id
+            {RUN_PLAN_HEADER_JOINS}
             WHERE run.id = %s
             """,
             (plan_run_id,),
@@ -489,17 +565,19 @@ class ExecutionRepository:
                    session.completion_mode::text AS completion_mode,
                    session.start_mode::text AS start_mode,
                    mc.ordinal AS microcycle_ordinal,
-                   mc.plan_revision_id, revision.revision_no AS plan_revision_no,
-                   track.name AS workout_name, track.logical_key AS workout_logical_key,
+                   source_day.revision_id AS plan_revision_id,
+                   revision.revision_no AS plan_revision_no,
+                   track.name AS workout_name,
                    source_day.ordinal AS day_ordinal,
                    fallback.name AS fallback_workout_name
             FROM exec.workout_sessions AS session
             JOIN exec.microcycles AS mc ON mc.id = session.microcycle_id
-            JOIN plans.plan_revisions AS revision ON revision.id = mc.plan_revision_id
             JOIN exec.workout_unit_tracks AS track
               ON track.id = session.workout_unit_track_id
             JOIN plans.day_prescriptions AS source_day
               ON source_day.id = session.source_plan_day_id
+            -- The session's bound revision (D6), not the microcycle's.
+            JOIN plans.plan_revisions AS revision ON revision.id = source_day.revision_id
             LEFT JOIN plans.workout_unit_prescriptions AS fallback
               ON fallback.id = session.fallback_source_plan_workout_unit_id
             WHERE session.plan_run_id = %s
@@ -639,7 +717,23 @@ class ExecutionRepository:
             """,
             (plan_run_id,),
         )
-        revision_ids = [cast(int, item["plan_revision_id"]) for item in microcycles]
+        # Every applied revision of the run plan, so the current one and the last revision
+        # that still holds a retired track are always loaded; plus whatever sessions and
+        # microcycles are bound to (applied revisions too, I1).
+        applied = await self._fetch_all(
+            connection,
+            """
+            SELECT id FROM plans.plan_revisions
+            WHERE plan_id = %s AND status = 'RELEASED'
+            ORDER BY revision_no
+            """,
+            (run["run_plan_id"],),
+        )
+        revision_ids = [
+            *(cast(int, item["id"]) for item in applied),
+            *(cast(int, item["plan_revision_id"]) for item in sessions),
+            *(cast(int, item["plan_revision_id"]) for item in microcycles),
+        ]
         plan_days, plan_workouts, plan_slots, plan_variants, plan_sets = (
             await self._load_plan_structures(connection, revision_ids)
         )
@@ -699,9 +793,11 @@ class ExecutionRepository:
         workouts = await self._fetch_all(
             connection,
             """
-            SELECT workout.*, day.revision_id, day.ordinal AS day_ordinal
+            SELECT workout.*, day.revision_id, day.ordinal AS day_ordinal,
+                   revision.revision_no
             FROM plans.workout_unit_prescriptions AS workout
             JOIN plans.day_prescriptions AS day ON day.id = workout.day_id
+            JOIN plans.plan_revisions AS revision ON revision.id = day.revision_id
             WHERE day.revision_id = ANY(%s)
             ORDER BY day.revision_id, day.ordinal
             """,
@@ -899,7 +995,7 @@ class ExecutionRepository:
             async with connection.transaction():
                 current = await self._fetch_optional(
                     connection,
-                    "SELECT id FROM exec.plan_runs WHERE id = %s FOR UPDATE",
+                    "SELECT id, run_plan_id FROM exec.plan_runs WHERE id = %s FOR UPDATE",
                     (plan_run_id,),
                 )
                 if current is None:
@@ -935,6 +1031,16 @@ class ExecutionRepository:
                     "DELETE FROM exec.plan_runs WHERE id = %s",
                     (plan_run_id,),
                 )
+                # The run owned its run plan (02 §3.6); no exec row references it any more.
+                # Its revisions and child rows cascade; plans promoted from it keep their
+                # rows and lose only source_plan_id (SET NULL). Legacy runs have none until
+                # migration 0019 converts them.
+                if current["run_plan_id"] is not None:
+                    await self._execute(
+                        connection,
+                        "DELETE FROM plans.workout_plans WHERE id = %s AND scope = 'run'",
+                        (current["run_plan_id"],),
+                    )
 
     async def save_exercise_prescription(
         self,
@@ -967,6 +1073,14 @@ class ExecutionRepository:
                 )
                 if exercise_track is None:
                     raise not_found("exercise_trace_not_found", "Exercise trace was not found")
+                # Like ``…/next`` (``none``, ``no_future_session``): a retired exercise has
+                # no target, whatever revision the selected session is still bound to.
+                if bundle.is_retired(exercise_track):
+                    raise conflict(
+                        "not_next_session",
+                        "The exercise is no longer part of the run plan",
+                        {"current_target_session_id": None},
+                    )
                 resolution = resolve_next(
                     run=bundle.run,
                     sessions=bundle.sessions,
@@ -1009,14 +1123,14 @@ class ExecutionRepository:
                         {"current_basis": self._basis_detail(resolution.basis_performance)},
                     )
 
-                slot_ordinal = self._logical_ordinal(cast(str, exercise_track["logical_key"]))
+                # The track's slot is the one with its lineage key in the target's workout.
                 target_slot = next(
                     (
                         item
                         for item in bundle.plan_slots
                         if item["workout_unit_id"]
                         == resolution.target["source_plan_workout_unit_id"]
-                        and item["ordinal"] == slot_ordinal
+                        and item["lineage_key"] == exercise_track["plan_lineage_key"]
                     ),
                     None,
                 )
@@ -1260,7 +1374,8 @@ class ExecutionRepository:
                             prescribed_load_kg, prescription_comment, load_source
                         ) VALUES (
                             %s, %s, %s, %s, %s, %s, %s, %s, %s,
-                            CASE WHEN %s IS NULL THEN NULL
+                            -- Typed: a bare NULL parameter has no type here.
+                            CASE WHEN %s::numeric IS NULL THEN NULL
                                  ELSE 'analysis'::exec.prescribed_load_source END
                         )
                         """,
@@ -1524,6 +1639,34 @@ class ExecutionRepository:
                         "invalid_status_transition",
                         "A past cancelled session cannot be rescheduled",
                     )
+                if old == "cancelled" and new == "scheduled":
+                    # A cancellation that an Apply retained when it removed the workout keeps
+                    # its old binding; the workout is no longer planned (02 §3.4, 03 §5.2).
+                    binding = await self._fetch_one(
+                        connection,
+                        """
+                        SELECT source_day.revision_id = (
+                                   SELECT applied.id FROM plans.plan_revisions AS applied
+                                   WHERE applied.plan_id = run.run_plan_id
+                                     AND applied.status = 'RELEASED'
+                                   ORDER BY applied.revision_no DESC
+                                   LIMIT 1
+                               ) AS bound_to_current_revision
+                        FROM exec.workout_sessions AS session
+                        JOIN exec.plan_runs AS run ON run.id = session.plan_run_id
+                        JOIN plans.day_prescriptions AS source_day
+                          ON source_day.id = session.source_plan_day_id
+                        WHERE session.id = %s
+                        """,
+                        (session_id,),
+                    )
+                    if not binding["bound_to_current_revision"]:
+                        raise conflict(
+                            "session_workout_removed",
+                            "This workout is no longer in the run plan, so its cancellation "
+                            "cannot be undone",
+                            {"session_id": session_id},
+                        )
                 has_performance = await self._fetch_optional(
                     connection,
                     """
@@ -1816,16 +1959,6 @@ class ExecutionRepository:
             "deload_started": "Deload started",
             "reload_started": "Reload started",
         }[event_type]
-
-    @staticmethod
-    def _logical_ordinal(logical_key: str) -> int:
-        try:
-            prefix, value = logical_key.split(":", 1)
-            if prefix != "slot":
-                raise ValueError
-            return int(value)
-        except ValueError as exc:
-            raise RuntimeError(f"Invalid exercise track logical key: {logical_key}") from exc
 
     @staticmethod
     def _invalid_load_ordinals(payload: ExercisePrescriptionPut) -> list[int]:

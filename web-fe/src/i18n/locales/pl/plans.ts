@@ -1,5 +1,22 @@
 export default {
   plans: {
+    runContext: {
+      eyebrow: 'Plan realizacji · {run}',
+      back: 'Plan realizacji',
+      loadError: 'Nie udało się załadować planu realizacji',
+      saveDraft: 'Zapisz szkic',
+      apply: 'Zastosuj w realizacji…',
+      notApplied: 'Zapisano · niezastosowane',
+      revisions: 'zastosowana r{current} · szkic r{draft}',
+      ownership: 'Edytujesz własny plan tej realizacji. Zmiany dni, treningów, ćwiczeń i serii trafią do realizacji dopiero po ich zastosowaniu; nazwa, opis, kolor i okładka aktualizują się od razu po zapisaniu. Nie ma to wpływu na {source} w sekcji Moje plany.',
+      ownershipNoSource: 'Edytujesz własny plan tej realizacji. Zmiany dni, treningów, ćwiczeń i serii trafią do realizacji dopiero po ich zastosowaniu; nazwa, opis, kolor i okładka aktualizują się od razu po zapisaniu. Plan, z którego go skopiowano, został usunięty.',
+      endedOwnership: 'Ta realizacja się zakończyła. Zmiany tutaj przydadzą się tylko do opcji Zapisz jako nowy plan.',
+      identityImmediate: 'Aktualizuje się od razu — bez stosowania zmian.',
+      dayCountLocked: 'Plan w trakcie realizacji zachowuje {count}-dniowy mikrocykl. Możesz zmieniać kolejność dni, zamieniać dni odpoczynku w treningowe i odwrotnie oraz edytować całą zawartość dnia.',
+      viewRunPlan: 'Zobacz plan realizacji',
+      refreshFailed: 'Nie udało się odświeżyć stanu planu realizacji: {message}',
+      saveFirst: 'Najpierw zapisz zmiany.',
+    },
     accents: { amber: 'Bursztyn', clay: 'Glina', rust: 'Rdza', olive: 'Oliwka', sage: 'Szałwia', teal: 'Morski', ocean: 'Ocean', indigo: 'Indygo', violet: 'Fiolet', plum: 'Śliwka', rose: 'Róż', slate: 'Łupek' },
     title: 'Moje plany',
     creator: 'Kreator planu',

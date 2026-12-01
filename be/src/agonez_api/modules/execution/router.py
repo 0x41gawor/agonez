@@ -3,6 +3,13 @@ from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, Body, Depends, Path, Query, Request, Response, status
 
+from agonez_api.modules.execution.run_plan import RunPlanService
+from agonez_api.modules.execution.run_plan_schemas import (
+    RunPlanApply,
+    RunPlanApplyResult,
+    RunPlanDiscard,
+    RunPlanState,
+)
 from agonez_api.modules.execution.schemas import (
     AnalysisQueue,
     CalendarResponse,
@@ -35,6 +42,7 @@ from agonez_api.modules.execution.schemas import (
     WorkoutTraceResponse,
 )
 from agonez_api.modules.execution.service import ExecutionService
+from agonez_api.modules.plans.schemas import PlanRevisionArtifact
 
 router = APIRouter(prefix="/api/v1/exec", tags=["Execution"])
 Identifier = Annotated[int, Path(ge=1)]
@@ -47,6 +55,10 @@ ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
 
 def get_execution_service(request: Request) -> ExecutionService:
     return cast(ExecutionService, request.app.state.execution_service)
+
+
+def get_run_plan_service(request: Request) -> RunPlanService:
+    return cast(RunPlanService, request.app.state.run_plan_service)
 
 
 @router.get("/plan-runs", response_model=PlanRunListResponse, responses=ERROR_RESPONSES)
@@ -132,6 +144,65 @@ async def delete_plan_run(
 ) -> Response:
     await service.delete_plan_run(plan_run_id, force=force)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
+    "/plan-runs/{plan_run_id}/run-plan",
+    response_model=RunPlanState,
+    responses=ERROR_RESPONSES,
+)
+async def get_run_plan(
+    plan_run_id: Identifier,
+    service: Annotated[RunPlanService, Depends(get_run_plan_service)],
+) -> RunPlanState:
+    """The run plan, its current revision, the working copy and the history."""
+    return await service.get_state(plan_run_id)
+
+
+@router.get(
+    "/plan-runs/{plan_run_id}/run-plan/revisions/{plan_revision_id}",
+    response_model=PlanRevisionArtifact,
+    responses=ERROR_RESPONSES,
+)
+async def get_run_plan_revision(
+    plan_run_id: Identifier,
+    plan_revision_id: Identifier,
+    service: Annotated[RunPlanService, Depends(get_run_plan_service)],
+) -> PlanRevisionArtifact:
+    """Read one revision of the run plan: an applied one, or the working copy."""
+    return await service.get_revision(plan_run_id, plan_revision_id)
+
+
+@router.post(
+    "/plan-runs/{plan_run_id}/run-plan/discard",
+    response_model=RunPlanState,
+    responses=ERROR_RESPONSES,
+)
+async def discard_run_plan_changes(
+    plan_run_id: Identifier,
+    payload: Annotated[RunPlanDiscard, Body()],
+    service: Annotated[RunPlanService, Depends(get_run_plan_service)],
+) -> RunPlanState:
+    """Reset the working copy to the current applied revision."""
+    return await service.discard(plan_run_id, payload)
+
+
+@router.post(
+    "/plan-runs/{plan_run_id}/run-plan/apply",
+    response_model=RunPlanApplyResult,
+    responses=ERROR_RESPONSES,
+)
+async def apply_run_plan_changes(
+    plan_run_id: Identifier,
+    payload: Annotated[RunPlanApply, Body()],
+    service: Annotated[RunPlanService, Depends(get_run_plan_service)],
+) -> RunPlanApplyResult:
+    """Apply the working copy to the run from today on; ``dry_run`` reports the impact only.
+
+    Executed and settled sessions never change. Pending sessions follow the new revision;
+    saved analysis prescriptions are rebased or discarded and reported (``04`` §1.3).
+    """
+    return await service.apply(plan_run_id, payload)
 
 
 @router.get(

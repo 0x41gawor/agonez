@@ -35,7 +35,7 @@ const trace: ExerciseTraceResponse = {
   trace: {
     exercise_trace_id: 41,
     workout_trace: { workout_trace_id: 2, workout_name: 'Push A' },
-    slot_ordinal: 0, display_name: 'Bench Press',
+    slot_ordinal: 0, display_name: 'Bench Press', retired: false,
     current_plan: { plan_revision_no: 2, slot_role: 'Primary progressive', exercise: { exercise_id: 1, slug: 'bench_press', name: 'Bench Press', variant_label: 'Flat Bench' }, sets: next.plan_sets, plan_comment: null, progression_model: null, load_step_kg: null },
     setup_notes: [
       { exercise_id: 1, exercise: { slug: 'bench_press', name: 'Bench Press' }, text: 'Rack 3 · safeties 8', rev: 2, updated_at: '2026-10-08T12:00:00Z' },
@@ -77,8 +77,8 @@ const queue: AnalysisQueueDTO = {
 }
 
 const runList: PlanRunListItem[] = [
-  { plan_run_id: 3, name: 'Test a', status: 'active', plan: { plan_id: 6, code: 'P006', name: 'PPL' }, starts_on: '2026-10-25', ends_on: '2026-12-19', microcycle_count: 8, microcycle_duration_days: 7, current_microcycle_ordinal: 1 },
-  { plan_run_id: 4, name: 'Logged run', status: 'active', plan: { plan_id: 6, code: 'P006', name: 'PPL' }, starts_on: '2026-09-01', ends_on: '2026-10-26', microcycle_count: 8, microcycle_duration_days: 7, current_microcycle_ordinal: 8 },
+  { plan_run_id: 3, name: 'Test a', status: 'active', plan: { plan_id: 6, code: 'P006', name: 'PPL' }, source_plan: { plan_id: 2, code: 'P002', name: 'PPL' }, current_revision: { plan_revision_id: 25, revision_no: 1 }, has_unapplied_changes: false, starts_on: '2026-10-25', ends_on: '2026-12-19', microcycle_count: 8, microcycle_duration_days: 7, current_microcycle_ordinal: 1 },
+  { plan_run_id: 4, name: 'Logged run', status: 'active', plan: { plan_id: 6, code: 'P006', name: 'PPL' }, source_plan: { plan_id: 2, code: 'P002', name: 'PPL' }, current_revision: { plan_revision_id: 25, revision_no: 1 }, has_unapplied_changes: false, starts_on: '2026-09-01', ends_on: '2026-10-26', microcycle_count: 8, microcycle_duration_days: 7, current_microcycle_ordinal: 8 },
 ]
 
 function overviewWithSessions(runId: number, statuses: SessionStatus[]): PlanRunOverview {
@@ -292,9 +292,9 @@ describe('Execution critical workflows', () => {
       as_of: '2026-10-08', metric: 'top_set_load',
       x_domain: [1, 2, 3].map((ordinal) => ({ microcycle_ordinal: ordinal, starts_on: `2026-09-${String(ordinal).padStart(2, '0')}`, classification: 'normal', plan_revision_no: 1 })),
       series: [{ exercise_trace_id: 41, display_name: 'Bench Press', workout_trace_id: 2, workout_name: 'Push A', points: [
-        { microcycle_ordinal: 1, date: '2026-09-01', value: 65, set_count: 3, reps: [7, 6, 5], status: 'finalized', execution_mode: 'as_prescribed' },
-        { microcycle_ordinal: 2, date: '2026-09-08', value: null, set_count: 3, reps: [8, 8, 8], status: 'finalized', execution_mode: 'substituted' },
-        { microcycle_ordinal: 3, date: '2026-09-15', value: 67.5, set_count: 3, reps: [7, 5, 5], status: 'finalized', execution_mode: 'as_prescribed' },
+        { exercise_id: 1, exercise_name: 'Bench Press', microcycle_ordinal: 1, date: '2026-09-01', value: 65, set_count: 3, reps: [7, 6, 5], status: 'finalized', execution_mode: 'as_prescribed' },
+        { exercise_id: 1, exercise_name: 'Bench Press', microcycle_ordinal: 2, date: '2026-09-08', value: null, set_count: 3, reps: [8, 8, 8], status: 'finalized', execution_mode: 'substituted' },
+        { exercise_id: 1, exercise_name: 'Bench Press', microcycle_ordinal: 3, date: '2026-09-15', value: 67.5, set_count: 3, reps: [7, 5, 5], status: 'finalized', execution_mode: 'as_prescribed' },
       ], first_value: 65, latest_value: 67.5, delta_pct: 3.8 }], workout_summaries: [],
     }
     const wrapper = mount(LoadsChart, { props: { data, selected: [41], scale: 'kg', focused: null } })

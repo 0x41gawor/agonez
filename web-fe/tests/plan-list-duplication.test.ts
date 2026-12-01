@@ -22,6 +22,8 @@ const source: PlanSummary = {
   description: 'Five-day microcycle',
   accent: null,
   image_url: null,
+  scope: 'library',
+  source_plan_id: null,
   created_at: '2026-08-20T10:00:00Z',
   updated_at: '2026-08-21T10:00:00Z',
   draft_revision_id: 21,
@@ -77,5 +79,31 @@ describe('My Plans deep-copy interaction', () => {
     expect(wrapper.text()).toContain('PPLPP copy')
     expect(wrapper.get('[role="status"]').text()).toContain('independent deep copy')
     expect(wrapper.get('[role="status"] a').attributes('href')).toBe('/plans/12')
+  })
+
+  it('still sends an empty body, so the server copies the draft and names it', async () => {
+    const real = await vi.importActual<typeof import('@/api/plans')>('@/api/plans')
+    vi.mocked(plansApi.duplicate).mockImplementation(real.plansApi.duplicate)
+    vi.mocked(plansApi.list).mockResolvedValue({ items: [source] })
+    const fetch = vi.fn().mockResolvedValue(new Response(
+      JSON.stringify({ ...planArtifact(), id: duplicate.id, name: duplicate.name }),
+      { status: 201, headers: { 'Content-Type': 'application/json' } },
+    ))
+    vi.stubGlobal('fetch', fetch)
+    const router = testRouter()
+    await router.push('/plans')
+    const wrapper = mount(PlanListView, { global: { plugins: [router] } })
+    await flushPromises()
+
+    await wrapper.get('button[aria-label="Duplicate PPLPP"]').trigger('click')
+    await flushPromises()
+
+    expect(fetch).toHaveBeenCalledOnce()
+    const [url, request] = fetch.mock.calls[0] as [string, RequestInit]
+    expect(url).toMatch(/\/api\/plans\/11\/duplicate$/)
+    expect(request.method).toBe('POST')
+    expect(request.body).toBe('{}')
+    expect(wrapper.get('[role="status"] a').attributes('href')).toBe('/plans/12')
+    vi.unstubAllGlobals()
   })
 })

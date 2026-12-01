@@ -1,5 +1,22 @@
 export default {
   plans: {
+    runContext: {
+      eyebrow: 'Durchlaufplan · {run}',
+      back: 'Durchlaufplan',
+      loadError: 'Der Durchlaufplan konnte nicht geladen werden',
+      saveDraft: 'Entwurf speichern',
+      apply: 'Auf Durchlauf anwenden…',
+      notApplied: 'Gespeichert · nicht angewendet',
+      revisions: 'r{current} angewendet · Entwurf r{draft}',
+      ownership: 'Du bearbeitest den eigenen Plan dieses Durchlaufs. Änderungen an Tagen, Trainings, Übungen und Sätzen erreichen den Durchlauf erst, wenn du sie anwendest; Name, Beschreibung, Farbe und Titelbild werden beim Speichern sofort aktualisiert. {source} in Meine Pläne bleibt unberührt.',
+      ownershipNoSource: 'Du bearbeitest den eigenen Plan dieses Durchlaufs. Änderungen an Tagen, Trainings, Übungen und Sätzen erreichen den Durchlauf erst, wenn du sie anwendest; Name, Beschreibung, Farbe und Titelbild werden beim Speichern sofort aktualisiert. Der Plan, von dem er kopiert wurde, wurde gelöscht.',
+      endedOwnership: 'Dieser Durchlauf ist beendet. Änderungen hier nützen nur für Als neuen Plan speichern.',
+      identityImmediate: 'Wird sofort aktualisiert — kein Anwenden nötig.',
+      dayCountLocked: 'Ein laufender Plan behält seinen {count}-tägigen Mikrozyklus. Du kannst Tage umordnen, Ruhetage in Trainingstage umwandeln und umgekehrt und alles innerhalb eines Tages bearbeiten.',
+      viewRunPlan: 'Durchlaufplan ansehen',
+      refreshFailed: 'Der Planstatus des Durchlaufs konnte nicht aktualisiert werden: {message}',
+      saveFirst: 'Speichere zuerst deine Änderungen.',
+    },
     accents: { amber: 'Bernstein', clay: 'Ton', rust: 'Rost', olive: 'Oliv', sage: 'Salbei', teal: 'Petrol', ocean: 'Ozean', indigo: 'Indigo', violet: 'Violett', plum: 'Pflaume', rose: 'Rosé', slate: 'Schiefer' },
     title: 'Meine Pläne', creator: 'Planersteller',
     list: {

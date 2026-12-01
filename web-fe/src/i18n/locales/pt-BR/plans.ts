@@ -1,5 +1,22 @@
 export default {
   plans: {
+    runContext: {
+      eyebrow: 'Plano da execução · {run}',
+      back: 'Plano da execução',
+      loadError: 'Não foi possível carregar o plano da execução',
+      saveDraft: 'Salvar rascunho',
+      apply: 'Aplicar à execução…',
+      notApplied: 'Salvo · não aplicado',
+      revisions: 'r{current} aplicada · rascunho r{draft}',
+      ownership: 'Você está editando o plano próprio desta execução. Alterações em dias, treinos, exercícios e séries só chegam à execução quando você as aplica; nome, descrição, cor e capa são atualizados assim que você salva. {source} em Meus planos não é afetado.',
+      ownershipNoSource: 'Você está editando o plano próprio desta execução. Alterações em dias, treinos, exercícios e séries só chegam à execução quando você as aplica; nome, descrição, cor e capa são atualizados assim que você salva. O plano do qual ele foi copiado foi excluído.',
+      endedOwnership: 'Esta execução terminou. As alterações aqui só servem para Salvar como novo plano.',
+      identityImmediate: 'Atualiza imediatamente — não é preciso aplicar.',
+      dayCountLocked: 'Um plano em execução mantém o microciclo de {count} dias. Você pode reordenar os dias, transformar dias de descanso em dias de treino e vice-versa, e editar tudo dentro de um dia.',
+      viewRunPlan: 'Ver plano da execução',
+      refreshFailed: 'Não foi possível atualizar o estado do plano da execução: {message}',
+      saveFirst: 'Salve suas alterações primeiro.',
+    },
     accents: { amber: 'Âmbar', clay: 'Argila', rust: 'Ferrugem', olive: 'Oliva', sage: 'Sálvia', teal: 'Verde-azulado', ocean: 'Oceano', indigo: 'Índigo', violet: 'Violeta', plum: 'Ameixa', rose: 'Rosa', slate: 'Ardósia' },
     title: 'Meus planos',
     creator: 'Criador de planos',

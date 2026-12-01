@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { ProgressionModelCatalogItem } from '@/api/plan-types'
@@ -13,10 +13,11 @@ import {
   type ExerciseUnitOption,
   type PlanValidationIssue,
 } from '@/features/plans/editor'
+import type { GlanceEditorTarget } from '@/features/plans/glance'
 
 const model = defineModel<EditorDay>({ required: true })
 const { t } = useI18n()
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   index: number
   count: number
   exercises: ExerciseCatalogItem[]
@@ -25,9 +26,14 @@ withDefaults(defineProps<{
   exerciseUnits?: ExerciseUnitOption[]
   path: string
   issues: PlanValidationIssue[]
+  openTarget?: GlanceEditorTarget | null
+  /** Days can be reordered and switched to rest, but not duplicated or removed. */
+  structureLocked?: boolean
 }>(), {
   progressionModels: () => [],
   exerciseUnits: () => [],
+  openTarget: null,
+  structureLocked: false,
 })
 defineEmits<{
   move: [direction: -1 | 1]
@@ -43,6 +49,11 @@ const weekdayLabel = computed(() =>
     ? t('plans.day.flexible')
     : weekdays.value[model.value.weekday - 1],
 )
+const isOpenTarget = computed(() => props.openTarget?.dayKey === model.value.clientKey)
+
+watch(() => props.openTarget, (target) => {
+  if (target?.dayKey === model.value.clientKey) expanded.value = true
+}, { immediate: true, flush: 'sync' })
 
 function addWorkout(): void {
   model.value.workout_unit = createWorkout(model.value.name)
@@ -64,7 +75,12 @@ function handleShortcut(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <article class="day-editor panel" @keydown="handleShortcut">
+  <article
+    class="day-editor panel"
+    :class="{ 'editor-focus-target': isOpenTarget && !openTarget?.slotKey }"
+    :data-editor-day-key="model.clientKey"
+    @keydown="handleShortcut"
+  >
     <header class="day-header">
       <button class="day-toggle" type="button" :aria-expanded="expanded" @click="expanded = !expanded">
         <span class="day-number" :class="{ 'has-icon': model.icon }">
@@ -78,10 +94,10 @@ function handleShortcut(event: KeyboardEvent): void {
         <span aria-hidden="true">{{ expanded ? '−' : '+' }}</span>
       </button>
       <div class="ordered-actions">
-        <button type="button" :title="$t('plans.day.duplicate')" :aria-label="$t('plans.day.duplicate')" @click="$emit('duplicate')">⧉</button>
+        <button v-if="!structureLocked" type="button" :title="$t('plans.day.duplicate')" :aria-label="$t('plans.day.duplicate')" @click="$emit('duplicate')">⧉</button>
         <button type="button" :disabled="index === 0" :title="$t('plans.day.moveUp')" @click="$emit('move', -1)">↑</button>
         <button type="button" :disabled="index === count - 1" :title="$t('plans.day.moveDown')" @click="$emit('move', 1)">↓</button>
-        <button class="danger-action" type="button" :title="$t('plans.day.remove')" @click="$emit('remove')">×</button>
+        <button v-if="!structureLocked" class="danger-action" type="button" :title="$t('plans.day.remove')" @click="$emit('remove')">×</button>
       </div>
     </header>
 
@@ -123,6 +139,7 @@ function handleShortcut(event: KeyboardEvent): void {
         :exercise-units="exerciseUnits"
         :path="`${path}.workout`"
         :issues="issues"
+        :open-target="openTarget"
         @remove="model.workout_unit = null"
       />
       <div v-else class="rest-day-state">
