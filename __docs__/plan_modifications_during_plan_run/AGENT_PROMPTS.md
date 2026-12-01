@@ -45,12 +45,12 @@ Replace `{TASK}`, `{SLUG}` and `{BASE}`. Add the task-specific notes from §4 at
 Implement task {TASK} of the "Plan modifications during plan run" feature in this repository.
 
 READ FIRST, in this order:
-1. docs/plan_modifications_during_plan_run/IMPLEMENTATION_STATUS.md — board, decisions (Q1–Q5),
+1. __docs__/plan_modifications_during_plan_run/IMPLEMENTATION_STATUS.md — board, decisions (Q1–Q5),
    deviations, environment facts.
-2. The handoff files in docs/plan_modifications_during_plan_run/handoff/ for every task {TASK}
+2. The handoff files in __docs__/plan_modifications_during_plan_run/handoff/ for every task {TASK}
    depends on.
-3. docs/plan_modifications_during_plan_run/README.md.
-4. docs/plan_modifications_during_plan_run/06-implementation-roadmap.md, section {TASK} — this is
+3. __docs__/plan_modifications_during_plan_run/README.md.
+4. __docs__/plan_modifications_during_plan_run/06-implementation-roadmap.md, section {TASK} — this is
    your specification: objective, files, expected changes, acceptance criteria, required tests.
 5. Every document section that {TASK} references (01/02/03/04/05) and the test IDs it lists in
    07-test-matrix.md.
@@ -89,7 +89,7 @@ DEFINITION OF DONE:
 - Report the exact commands and results. If anything fails, say so; do not claim success.
 
 FINISH:
-1. Write docs/plan_modifications_during_plan_run/handoff/{TASK}.md from handoff/TEMPLATE.md.
+1. Write __docs__/plan_modifications_during_plan_run/handoff/{TASK}.md from handoff/TEMPLATE.md.
 2. In IMPLEMENTATION_STATUS.md: update your task row (status `review`, branch, commit, date), the
    "Next up" table, the finished-tasks list, the Decisions log and the Deviations table if they apply.
    If you changed a contract, update the affected section of 02/03/04/05 too.
@@ -110,7 +110,7 @@ checklist below.
 Review branch impl/{TASK}-{SLUG} against {BASE} (git diff {BASE}...impl/{TASK}-{SLUG}) for task {TASK}
 of the "Plan modifications during plan run" feature.
 
-Specification: docs/plan_modifications_during_plan_run/06-implementation-roadmap.md section {TASK},
+Specification: __docs__/plan_modifications_during_plan_run/06-implementation-roadmap.md section {TASK},
 the document sections it references, and the test IDs it lists in 07-test-matrix.md. Context:
 IMPLEMENTATION_STATUS.md and handoff/{TASK}.md.
 
@@ -171,12 +171,12 @@ Start by summarising what is already done and what remains.
 Implement task T0.1 of the "Plan modifications during plan run" feature in this repository.
 
 READ FIRST, in this order:
-1. docs/plan_modifications_during_plan_run/IMPLEMENTATION_STATUS.md — board, decisions,
+1. __docs__/plan_modifications_during_plan_run/IMPLEMENTATION_STATUS.md — board, decisions,
    environment facts.
-2. docs/plan_modifications_during_plan_run/README.md.
-3. docs/plan_modifications_during_plan_run/06-implementation-roadmap.md, section T0.1 — your
+2. __docs__/plan_modifications_during_plan_run/README.md.
+3. __docs__/plan_modifications_during_plan_run/06-implementation-roadmap.md, section T0.1 — your
    specification.
-4. docs/plan_modifications_during_plan_run/07-test-matrix.md (intro and §2) for how later tasks will
+4. __docs__/plan_modifications_during_plan_run/07-test-matrix.md (intro and §2) for how later tasks will
    use the harness (snapshot_tables, builders, frozen clock).
 Then inspect be/src/agonez_api/migrations/runner.py, core/config.py, core/database.py, app.py,
 modules/execution/service.py (injectable `today`), and
@@ -209,7 +209,7 @@ DEFINITION OF DONE (from <worktree>/be): /home/agonez/be/.venv/bin/ruff check . 
 scripts/test_db.sh then AGONEZ_TEST_DATABASE_URL=… /home/agonez/be/.venv/bin/python -m pytest -m
 integration. Report exact commands and results; stop the disposable container afterwards.
 
-FINISH: write docs/plan_modifications_during_plan_run/handoff/T0.1.md from handoff/TEMPLATE.md;
+FINISH: write __docs__/plan_modifications_during_plan_run/handoff/T0.1.md from handoff/TEMPLATE.md;
 update IMPLEMENTATION_STATUS.md (T0.1 row → review with branch/commit/date, "Next up", finished
 tasks); commit everything together as "test(be): add DB-backed integration test harness" with
 "T0.1" in the body. Final reply: summary, test results, deviations, next task.

@@ -73,6 +73,10 @@ Evidence labels used in these documents:
 - [Repeatable Unit Identity](execution/repeatable-unit-identity.md) — trace continuity across plan revisions.
 - [Execution mock dataset](execution/mock-data.md) and [read queries](execution/queries.md).
 
+### Feature designs
+
+- [Plan modifications during a plan run](plan_modifications_during_plan_run/README.md) — run plans: each run's own copy of its plan, the editor in run context, Apply to run, promotion to My Plans. Design (`00`–`07`), the implementation record ([IMPLEMENTATION_STATUS.md](plan_modifications_during_plan_run/IMPLEMENTATION_STATUS.md)) and the per-task handoffs. Live since 2026-11-29.
+
 ### Findings
 
 - [Ambiguities](findings/ambiguities.md) — schema drift, ungoverned JSON, missing relationships, and unresolved semantics.

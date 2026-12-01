@@ -3,8 +3,22 @@
 Architecture and implementation handoff for letting an athlete change the training definition of an
 **active plan run** without starting a new run, while keeping training history intact.
 
-Status: design complete, nothing implemented. Audit baseline: commit `f5b1960`, schema `0017`,
-live data checked read-only on 2026-11-22.
+Status: **implemented and live.** The backend shipped with migrations `0018` and `0019`; the UI was
+switched on in step #12 on 2026-11-29 (`RUN_PLAN_UI_ENABLED = true`, commit `9bbcdf5`). The design
+documents below describe the feature as built; where the implementation differs, the
+[deviations log](IMPLEMENTATION_STATUS.md) and the [task handoffs](handoff/) say how and why.
+Audit baseline of the design: commit `f5b1960`, schema `0017`, live data checked read-only on
+2026-11-22.
+
+Location: this folder was `docs/plan_modifications_during_plan_run/` until 2026-12-01. Migrations
+`0018`/`0019` and seed `0001` still name the old path in their comments; they are not edited because
+the migration runner checksums migration files.
+
+When a bug shows up in this area, start with [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)
+(follow-ups, deviations, known gaps), then the handoff of the task that built the screen or endpoint.
+The live lifecycle check is `be/tests/live_run_plan_scenarios.py`; run it with
+[`handoff/T6.1-scripts/gate.sh`](handoff/T6.1-scripts/gate.sh) against a restored backup
+([handoff/T6.1.md](handoff/T6.1.md)).
 
 ## The feature in one paragraph
 

@@ -4,7 +4,7 @@
 -- a legacy run whose positional identity cannot be converted safely. Do not change a check to
 -- make it pass; report the rows.
 --
--- Design: docs/plan_modifications_during_plan_run/02-database-and-backend.md, sections 4.1
+-- Design: __docs__/plan_modifications_during_plan_run/02-database-and-backend.md, sections 4.1
 -- (the checks) and 4.2 (the mapping they protect). Works on the schema before and after 0018.
 --
 -- Run it with psql in a read-only session:

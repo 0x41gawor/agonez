@@ -1,7 +1,7 @@
 """Characterisation of the run lifecycle defects R1-R5 (T-REG-01..06).
 
 Each test states the behaviour we want for one defect of
-``docs/plan_modifications_during_plan_run/00-current-state-audit.md`` section 6. They were
+``__docs__/plan_modifications_during_plan_run/00-current-state-audit.md`` section 6. They were
 strict xfails (T0.2) until T2.2 gave every new run its own copy of the plan: each edits the
 library plan, so run isolation fixes all of them. They now guard against a regression.
 
