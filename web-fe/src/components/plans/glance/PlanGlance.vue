@@ -87,11 +87,6 @@ const selectedCategorySummary = computed(() => ({
   slots: selectedCategories.value.reduce((total, item) => total + item.slots, 0),
   sets: selectedCategories.value.reduce((total, item) => total + item.sets, 0),
 }))
-const maxSlotCount = computed(() => Math.max(1, ...model.value.days.map((day) => day.slots.length)))
-const boardStyle = computed(() => ({
-  '--glance-max-slots': maxSlotCount.value,
-  '--glance-slot-row-height': showReps.value ? '58px' : '47px',
-}) as CSSProperties)
 const matrixStyle = computed(() => ({
   '--glance-matrix-rows': Math.max(1, model.value.groups.length),
 }) as CSSProperties)
@@ -345,7 +340,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', clearSelection))
       <button type="button" class="glance-clear" @click="clearSelection()">{{ $t('plans.glance.clear') }} <kbd>Esc</kbd></button>
     </div>
 
-    <div v-if="mode === 'days'" class="glance-board" :style="boardStyle" :aria-label="$t('plans.glance.daysBoard')">
+    <div v-if="mode === 'days'" class="glance-board" :aria-label="$t('plans.glance.daysBoard')">
       <section
         v-for="day in model.days"
         :key="day.key"
