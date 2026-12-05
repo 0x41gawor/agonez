@@ -43,9 +43,6 @@ function detailRows(exposure: ExerciseExposure): DetailRow[] {
   })
   return [...rows, ...performed.filter((item) => !matched.has(item)).map((item) => ({ key: `a${item.ordinal}`, ordinal: item.ordinal, prescribed: undefined, performed: item }))]
 }
-// Expanding a week is otherwise a lottery: this is what says there is something inside it.
-function setComments(exposure: ExerciseExposure): number { return detailRows(exposure).filter((row) => row.prescribed?.comment || row.performed?.comment).length }
-
 // The coach's note is the one prescription field a historical exposure still accepts: the
 // loads an athlete trained against are frozen, what you thought of them is not.
 async function startEditing(exposure: ExerciseExposure): Promise<void> {
@@ -74,7 +71,7 @@ watch(() => props.commentSaving, (now, before) => { if (before != null && now ==
           <template v-for="transition in trace.revision_transitions.filter((item) => item.before_microcycle_ordinal === exposure.microcycle.ordinal)" :key="transition.to_revision_no"><b class="mono">{{ $t('execution.analysis.revision', { from: transition.from_revision_no, to: transition.to_revision_no }) }}</b><span>{{ cycle.text('execution.analysis.revisionBody', transition.before_microcycle_ordinal, { date: executionDate(transition.effective_on), changes: transition.slot_changes.join(', ') || '—' }) }}</span></template>
         </div>
         <div class="trace-exposure-label" role="rowheader">
-          <button type="button" :aria-label="cycle.text(expanded.has(exposure.session.session_id) ? 'execution.analysis.collapse' : 'execution.analysis.expand', exposure.microcycle.ordinal)" @click="toggle(exposure.session.session_id)">{{ expanded.has(exposure.session.session_id) ? '▾' : '▸' }}<em v-if="setComments(exposure)" class="set-comment-count">{{ setComments(exposure) }}</em></button>
+          <button type="button" :aria-label="cycle.text(expanded.has(exposure.session.session_id) ? 'execution.analysis.collapse' : 'execution.analysis.expand', exposure.microcycle.ordinal)" @click="toggle(exposure.session.session_id)">{{ expanded.has(exposure.session.session_id) ? '▾' : '▸' }}</button>
           <span><b class="mono">{{ cycle.shortLabel(exposure.microcycle.ordinal) }}</b><small class="mono">{{ executionDate(exposure.session.scheduled_date, { weekday: 'short', day: '2-digit', month: 'short' }) }}</small><ClassificationTag :classification="exposure.microcycle.classification" /></span>
         </div>
         <span class="trace-row-label prescribed mono">{{ $t('execution.analysis.prescription') }}</span>

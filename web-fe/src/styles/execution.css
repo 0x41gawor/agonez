@@ -203,8 +203,6 @@
 /* The set carries a note; the note itself stays in the expander. `currentColor` keeps the dot
    on the prescription hue in the PRESCR row and on the divergence colour in the ACTUAL one. */
 .trace-set-cell .set-comment-dot { width: 5px; height: 5px; flex: none; margin-bottom: 8px; border-radius: 50%; background: currentColor; opacity: .7; }
-.trace-exposure-label > button { position: relative; }
-.set-comment-count { position: absolute; top: -2px; right: -3px; min-width: 11px; padding: 0 2px; border-radius: 6px; background: var(--execPrescription); color: var(--bg); font-family: 'Geist Mono', monospace; font-size: 7.5px; font-style: normal; line-height: 11px; text-align: center; }
 .trace-comment-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 5px 10px; font-size: 11.5px; }
 .trace-comment-cell .comment-open { width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: text; }
 .trace-comment-cell .comment-open:hover, .trace-comment-cell .comment-open:focus-visible { text-decoration: underline dotted; text-underline-offset: 3px; }

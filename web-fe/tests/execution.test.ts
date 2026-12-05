@@ -339,8 +339,9 @@ describe('Execution critical workflows', () => {
     annotated.exposures.push(exposure(2, 'missed', 70, null))
 
     const wrapper = mount(ExerciseTraceTable, { props: { trace: annotated, draft: undefined } })
+    // The dots sit in the row itself; the expander stays a plain triangle.
     expect(wrapper.findAll('.set-comment-dot')).toHaveLength(2)
-    expect(wrapper.get('.set-comment-count').text()).toBe('2')
+    expect(wrapper.findAll('.trace-exposure-label > button')[0]!.text()).toBe('▸')
 
     await wrapper.findAll('.trace-exposure-label > button')[0]!.trigger('click')
     const rows = wrapper.findAll('.trace-exposure-detail tbody tr')
