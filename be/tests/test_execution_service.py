@@ -517,19 +517,24 @@ def test_not_executable_error_carries_a_summary_and_every_issue() -> None:
 
 
 def test_unit_img_01_exercise_ref_carries_the_catalog_illustration(tmp_path: Path) -> None:
-    (tmp_path / "exercises").mkdir()
-    (tmp_path / "exercises" / "bench_press.webp").write_bytes(b"")
+    (tmp_path / "exercises" / "shrunk").mkdir(parents=True)
+    (tmp_path / "exercises" / "bench_press.png").write_bytes(b"")
+    (tmp_path / "exercises" / "shrunk" / "bench_press.webp").write_bytes(b"")
+    (tmp_path / "exercises" / "incline_press.png").write_bytes(b"")
     service = ExecutionService(
         cast(Any, None),
         media=MediaResolver(root=tmp_path, url_prefix="/media"),
     )
 
-    found = service._exercise_ref(1, "bench_press", "Bench Press", "Flat Bench")
-    missing = service._exercise_ref(2, "incline_press", "Incline Press", "Incline")
+    # A thumbnail takes the generated preview, never the multi-megabyte original.
+    preview = service._exercise_ref(1, "bench_press", "Bench Press", "Flat Bench")
+    original = service._exercise_ref(2, "incline_press", "Incline Press", "Incline")
+    missing = service._exercise_ref(3, "front_lever", "Front Lever", "Front Lever")
     # An unsafe slug is a gap in the picture, not a failed trace read.
-    unsafe = service._exercise_ref(3, "../secrets", "Odd", "Odd")
+    unsafe = service._exercise_ref(4, "../secrets", "Odd", "Odd")
 
-    assert found["image_url"] == "/media/exercises/bench_press.webp"
+    assert preview["image_url"] == "/media/exercises/shrunk/bench_press.webp"
+    assert original["image_url"] == "/media/exercises/incline_press.png"
     assert missing["image_url"] is None
     assert unsafe["image_url"] is None
 

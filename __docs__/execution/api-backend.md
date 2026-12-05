@@ -134,6 +134,13 @@ and automated progression remain `null`/unimplemented.
   movement next to its name without a second round trip to the catalog. It is `null` when no
   image file exists for the slug, and a slug the resolver rejects yields `null` rather than
   failing the read — a trace still has to render every load the athlete worked against.
+
+  It resolves through `MediaResolver.preview_url`, not `image_url`: this field is read for
+  thumbnails, and the originals in `media/exercises` run to two megabytes each, so one walk
+  of a fifty-exercise analysis queue would pull hundreds of megabytes. `preview_url` prefers
+  the WebP written to `media/exercises/shrunk/` by `media/maintain_shrunk_exercises.py` —
+  roughly a fiftieth of the size — and falls back to the original for a slug the last
+  generator run did not cover. Detail views keep calling `image_url` for the full picture.
 - Obvious resource-not-found and malformed-filter failures add stable codes such as
   `plan_run_not_found`, `workout_trace_not_found`, `microcycle_not_found`, `event_not_found`,
   `invalid_limit`, `plan_run_session_in_progress`, and `request_validation`; documented contract

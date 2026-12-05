@@ -1,4 +1,5 @@
 import logging
+import mimetypes
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -286,6 +287,10 @@ def create_app(
     app.include_router(execution_router)
     app.include_router(mobile_execution_router)
     app.include_router(waitlist_router)
+    # This image's type is missing from the interpreter's table in some builds, and the
+    # generated exercise previews are all WebP, so the mount would label them as a
+    # download rather than a picture.
+    mimetypes.add_type("image/webp", ".webp")
     app.mount(
         settings.media_url_prefix,
         StaticFiles(directory=settings.media_root, check_dir=False),

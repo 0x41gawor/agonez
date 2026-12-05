@@ -1561,6 +1561,9 @@ class ExecutionService:
     def _exercise_image(self, slug: str) -> str | None:
         """The catalog illustration for a slug, or ``None`` when there is none.
 
+        The preview, not the original: this is read for thumbnails beside an exercise
+        name, and one analysis queue walk would otherwise pull hundreds of megabytes.
+
         A missing or oddly named image is a gap in the picture, never a failed read:
         the resolver rejects a slug it considers unsafe, and a trace that mentions one
         still has to render every load the athlete worked against.
@@ -1568,7 +1571,7 @@ class ExecutionService:
         if self._media is None:
             return None
         try:
-            return self._media.image_url("exercises", slug)
+            return self._media.preview_url("exercises", slug)
         except ValueError:
             return None
 

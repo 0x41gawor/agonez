@@ -4,6 +4,8 @@ from urllib.parse import quote
 
 SUPPORTED_IMAGE_EXTENSIONS = (".avif", ".webp", ".png", ".jpg", ".jpeg")
 SAFE_SLUG = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*$")
+PREVIEW_DIRECTORY = "shrunk"
+PREVIEW_EXTENSION = ".webp"
 
 
 class MediaResolver:
@@ -26,6 +28,21 @@ class MediaResolver:
             if candidate.is_file():
                 return self._url(f"{collection}/{candidate.name}")
         return None
+
+    def preview_url(self, collection: str, slug: str) -> str | None:
+        """The small derived preview for a slug, falling back to the full image.
+
+        ``media/maintain_shrunk_exercises.py`` writes these beside the originals at
+        roughly a fiftieth of the size, which is the difference between a 54px
+        thumbnail costing 40 KB and costing 2 MB. A collection with no generated
+        previews, or a slug the last run did not cover, still gets its original: a
+        heavy picture beats no picture.
+        """
+        self._validate(collection, slug)
+        candidate = self._root / collection / PREVIEW_DIRECTORY / f"{slug}{PREVIEW_EXTENSION}"
+        if candidate.is_file():
+            return self._url(f"{collection}/{PREVIEW_DIRECTORY}/{candidate.name}")
+        return self.image_url(collection, slug)
 
     def gallery_urls(self, collection: str, slug: str) -> list[str]:
         self._validate(collection, slug)

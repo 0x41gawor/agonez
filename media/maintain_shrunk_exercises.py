@@ -229,6 +229,10 @@ def write_atomically(destination: Path, data: bytes) -> None:
             temporary.flush()
             os.fsync(temporary.fileno())
             temporary_name = temporary.name
+        # NamedTemporaryFile creates 0600 and os.replace keeps it, which leaves the
+        # previews unreadable by the API container's own user. They are derived from
+        # images already served publicly, so they get the originals' mode.
+        os.chmod(temporary_name, 0o644)
         os.replace(temporary_name, destination)
     finally:
         if temporary_name is not None:
