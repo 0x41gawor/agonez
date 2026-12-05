@@ -138,7 +138,7 @@ and automated progression remain `null`/unimplemented.
   It resolves through `MediaResolver.preview_url`, not `image_url`: this field is read for
   thumbnails, and the originals in `media/exercises` run to two megabytes each, so one walk
   of a fifty-exercise analysis queue would pull hundreds of megabytes. `preview_url` prefers
-  the WebP written to `media/exercises/shrunk/` by `media/maintain_shrunk_exercises.py` —
+  the WebP written to `media/exercises/shrunk/` by `media/maintain_shrunk_media.py` —
   roughly a fiftieth of the size — and falls back to the original for a slug the last
   generator run did not cover. Detail views keep calling `image_url` for the full picture.
 - Obvious resource-not-found and malformed-filter failures add stable codes such as

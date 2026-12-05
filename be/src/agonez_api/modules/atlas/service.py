@@ -192,10 +192,12 @@ class AtlasService:
             offset=(page - 1) * per_page,
             locale=locale,
         )
+        # Card-size thumbnails, same as the exercise grid: the detail hero and its
+        # gallery below are where the full anatomy plates belong.
         items = [
             MuscleListItem(
                 **row,
-                image_url=self._media.image_url("muscles", row["slug"]),
+                image_url=self._media.preview_url("muscles", row["slug"]),
             )
             for row in rows
         ]

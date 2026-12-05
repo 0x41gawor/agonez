@@ -46,6 +46,26 @@ class FakeRepository:
             },
         )
 
+    async def list_muscles(self, **kwargs: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        del kwargs
+        return (
+            [
+                {
+                    "slug": "latissimus_dorsi",
+                    "name": "Latissimus Dorsi",
+                    "display_name": "Lats",
+                    "body_part": "Back",
+                    "complex": "Back",
+                    "mass_g": 550.0,
+                    "mv_cm3": 520.0,
+                    "fiber_bias_type_i": 0.5,
+                    "fiber_bias_type_ii": 0.5,
+                    "pcsa_projected_fcsa_cm2": 40.0,
+                }
+            ],
+            {"total": 1, "body_part": {"Back": 1}, "complex": {"Back": 1}},
+        )
+
     async def get_muscle(
         self,
         slug: str,
@@ -139,9 +159,13 @@ class FakeRepository:
 @pytest.fixture
 def service(tmp_path: Path) -> AtlasService:
     exercise_dir = tmp_path / "exercises"
+    muscle_dir = tmp_path / "muscles"
     (exercise_dir / "shrunk").mkdir(parents=True)
+    (muscle_dir / "shrunk").mkdir(parents=True)
     (exercise_dir / "dragon_flag.png").write_bytes(b"png")
     (exercise_dir / "shrunk" / "dragon_flag.webp").write_bytes(b"webp")
+    (muscle_dir / "latissimus_dorsi.png").write_bytes(b"png")
+    (muscle_dir / "shrunk" / "latissimus_dorsi.webp").write_bytes(b"webp")
     return AtlasService(  # type: ignore[arg-type]
         FakeRepository(),
         MediaResolver(root=tmp_path, url_prefix="/media"),
@@ -187,6 +211,22 @@ async def test_exercise_catalog_returns_all_editor_fields_without_pagination(
     assert response.items[0].default_load_step_kg == 2.5
     assert response.items[0].recommended_rep_profile.high_load is None
     assert response.items[0].image_url == "/media/exercises/shrunk/dragon_flag.webp"
+
+
+async def test_muscle_list_takes_the_preview_like_the_exercise_grid(
+    service: AtlasService,
+) -> None:
+    response = await service.list_muscles(
+        q=None,
+        body_parts=(),
+        complexes=(),
+        sort="name",
+        order="asc",
+        page=1,
+        per_page=50,
+    )
+
+    assert response.items[0].image_url == "/media/muscles/shrunk/latissimus_dorsi.webp"
 
 
 async def test_related_exercises_put_measured_values_first(service: AtlasService) -> None:

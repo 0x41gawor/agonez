@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Maintain a size-bounded set of exercise preview images.
+"""Maintain a size-bounded set of preview images.
 
-The source images live directly in ``media/exercises``. Generated previews are
-written to ``media/exercises/shrunk`` as WebP files with the same filename stem
-(the exercise slug). The generated directory is safe to recreate at any time.
+The source images live directly in ``media/exercises`` and ``media/muscles``.
+Generated previews are written to the ``shrunk`` directory inside each of those
+as WebP files with the same filename stem (the catalog slug). A generated
+directory is safe to recreate at any time.
+
+The budget applies to each collection separately, so adding muscle previews
+cannot squeeze the exercise ones.
 
 Requires Pillow::
 
@@ -11,9 +15,10 @@ Requires Pillow::
 
 Typical usage::
 
-    python3 media/maintain_shrunk_exercises.py
-    python3 media/maintain_shrunk_exercises.py --check
-    python3 media/maintain_shrunk_exercises.py --rebuild
+    python3 media/maintain_shrunk_media.py
+    python3 media/maintain_shrunk_media.py --check
+    python3 media/maintain_shrunk_media.py --rebuild
+    python3 media/maintain_shrunk_media.py --collection muscles
 """
 
 from __future__ import annotations
@@ -35,8 +40,10 @@ except ImportError as exc:  # pragma: no cover - depends on the local environmen
 
 
 MEDIA_DIR = Path(__file__).resolve().parent
-SOURCE_DIR = MEDIA_DIR / "exercises"
-OUTPUT_DIR = SOURCE_DIR / "shrunk"
+# Kept in step with MediaResolver: these are the collections it will serve a
+# preview for, and the directory name it looks inside.
+COLLECTIONS = ("exercises", "muscles")
+OUTPUT_DIRECTORY_NAME = "shrunk"
 
 SOURCE_EXTENSIONS = {".jpeg", ".jpg", ".png", ".webp"}
 OUTPUT_EXTENSION = ".webp"
@@ -57,6 +64,14 @@ class EncodedImage:
     width: int
     height: int
     quality: int
+
+
+def source_dir(collection: str) -> Path:
+    return MEDIA_DIR / collection
+
+
+def output_dir(collection: str) -> Path:
+    return source_dir(collection) / OUTPUT_DIRECTORY_NAME
 
 
 def parse_args() -> argparse.Namespace:
@@ -80,17 +95,27 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="regenerate every preview, even when the existing file is current",
     )
+    parser.add_argument(
+        "--collection",
+        choices=COLLECTIONS,
+        action="append",
+        help=(
+            "limit the run to one collection; repeatable "
+            f"(default: {', '.join(COLLECTIONS)})"
+        ),
+    )
     return parser.parse_args()
 
 
-def discover_sources() -> dict[str, Path]:
-    if not SOURCE_DIR.is_dir():
-        raise SystemExit(f"Source directory does not exist: {SOURCE_DIR}")
+def discover_sources(collection: str) -> dict[str, Path]:
+    directory = source_dir(collection)
+    if not directory.is_dir():
+        raise SystemExit(f"Source directory does not exist: {directory}")
 
     sources: dict[str, Path] = {}
     casefolded_slugs: dict[str, str] = {}
 
-    for path in sorted(SOURCE_DIR.iterdir(), key=lambda item: item.name.casefold()):
+    for path in sorted(directory.iterdir(), key=lambda item: item.name.casefold()):
         if not path.is_file() or path.suffix.lower() not in SOURCE_EXTENSIONS:
             continue
 
@@ -114,20 +139,21 @@ def discover_sources() -> dict[str, Path]:
         casefolded_slugs[folded] = slug
 
     if not sources:
-        raise SystemExit(f"No source images found in {SOURCE_DIR}")
+        raise SystemExit(f"No source images found in {directory}")
 
     return sources
 
 
-def discover_outputs() -> dict[str, Path]:
-    if not OUTPUT_DIR.exists():
+def discover_outputs(collection: str) -> dict[str, Path]:
+    directory = output_dir(collection)
+    if not directory.exists():
         return {}
-    if not OUTPUT_DIR.is_dir():
-        raise SystemExit(f"Output path is not a directory: {OUTPUT_DIR}")
+    if not directory.is_dir():
+        raise SystemExit(f"Output path is not a directory: {directory}")
 
     unexpected = [
         path
-        for path in OUTPUT_DIR.iterdir()
+        for path in directory.iterdir()
         if not path.is_file() or path.suffix.lower() != OUTPUT_EXTENSION
     ]
     if unexpected:
@@ -137,7 +163,7 @@ def discover_outputs() -> dict[str, Path]:
             "Move them elsewhere before running this script."
         )
 
-    return {path.stem: path for path in OUTPUT_DIR.iterdir()}
+    return {path.stem: path for path in directory.iterdir()}
 
 
 def is_valid_webp(path: Path) -> bool:
@@ -243,22 +269,18 @@ def human_size(byte_count: int) -> str:
     return f"{byte_count / 1_000_000:.2f} MB"
 
 
-def main() -> int:
-    args = parse_args()
-    if args.budget_mb <= 0:
-        raise SystemExit("--budget-mb must be greater than zero")
-
-    budget_bytes = int(args.budget_mb * 1_000_000)
-    sources = discover_sources()
-    outputs = discover_outputs()
+def maintain(collection: str, *, budget_bytes: int, check: bool, rebuild: bool) -> int:
+    """Bring one collection's previews up to date. Returns a process exit code."""
+    sources = discover_sources(collection)
+    outputs = discover_outputs(collection)
     per_image_budget = budget_bytes // len(sources)
     if per_image_budget < 1_024:
         raise SystemExit(
             f"The {human_size(budget_bytes)} budget allows less than 1 KB per "
-            f"image for {len(sources)} sources"
+            f"image for {len(sources)} {collection} sources"
         )
 
-    print(f"Source slugs ({len(sources)}):")
+    print(f"{collection}: source slugs ({len(sources)}):")
     for slug in sources:
         print(f"  {slug}")
 
@@ -280,34 +302,34 @@ def main() -> int:
         if not is_valid_webp(output):
             invalid.add(slug)
 
-    rebuild = set(sources) if args.rebuild else set()
-    work = missing | stale | oversized | invalid | rebuild
+    work = missing | stale | oversized | invalid | (source_slugs if rebuild else set())
 
     print(
-        "Maintenance: "
+        f"{collection}: maintenance: "
         f"{len(missing)} missing, {len(stale)} stale, "
         f"{len(oversized)} over per-image budget, {len(invalid)} invalid, "
         f"{len(orphaned)} orphaned"
     )
 
-    if args.check:
+    if check:
         if work or orphaned:
-            print("Shrunk exercise images need maintenance.")
+            print(f"Shrunk {collection} images need maintenance.")
             return 1
         total = sum(path.stat().st_size for path in outputs.values())
         if total > budget_bytes:
             print(
-                f"Generated images use {human_size(total)}, exceeding the "
-                f"{human_size(budget_bytes)} budget."
+                f"Generated {collection} images use {human_size(total)}, exceeding "
+                f"the {human_size(budget_bytes)} budget."
             )
             return 1
         print(
-            f"Shrunk exercise images are current: {len(outputs)} files, "
+            f"Shrunk {collection} images are current: {len(outputs)} files, "
             f"{human_size(total)}."
         )
         return 0
 
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    destination_dir = output_dir(collection)
+    destination_dir.mkdir(parents=True, exist_ok=True)
 
     for slug in sorted(orphaned):
         print(f"Removing orphan: {outputs[slug].name}")
@@ -315,8 +337,8 @@ def main() -> int:
 
     for index, slug in enumerate(sorted(work), start=1):
         source = sources[slug]
-        destination = OUTPUT_DIR / f"{slug}{OUTPUT_EXTENSION}"
-        print(f"[{index}/{len(work)}] Compressing {source.name} ...", flush=True)
+        destination = destination_dir / f"{slug}{OUTPUT_EXTENSION}"
+        print(f"[{collection} {index}/{len(work)}] Compressing {source.name} ...", flush=True)
         encoded = compress_to_budget(source, per_image_budget)
         write_atomically(destination, encoded.data)
         print(
@@ -324,27 +346,49 @@ def main() -> int:
             f"quality {encoded.quality}, {len(encoded.data):,} bytes"
         )
 
-    final_outputs = discover_outputs()
+    final_outputs = discover_outputs(collection)
     final_slugs = set(final_outputs)
     if final_slugs != source_slugs:
         missing_after = sorted(source_slugs - final_slugs)
         extra_after = sorted(final_slugs - source_slugs)
         raise RuntimeError(
-            f"Generated slug mismatch; missing={missing_after}, extra={extra_after}"
+            f"Generated slug mismatch in {collection}; "
+            f"missing={missing_after}, extra={extra_after}"
         )
 
     total = sum(path.stat().st_size for path in final_outputs.values())
     if total > budget_bytes:
         raise RuntimeError(
-            f"Generated images use {human_size(total)}, exceeding the "
+            f"Generated {collection} images use {human_size(total)}, exceeding the "
             f"{human_size(budget_bytes)} budget"
         )
 
     print(
-        f"Done: {len(final_outputs)} previews use {human_size(total)} of the "
-        f"{human_size(budget_bytes)} budget."
+        f"Done: {len(final_outputs)} {collection} previews use {human_size(total)} "
+        f"of the {human_size(budget_bytes)} budget."
     )
     return 0
+
+
+def main() -> int:
+    args = parse_args()
+    if args.budget_mb <= 0:
+        raise SystemExit("--budget-mb must be greater than zero")
+
+    budget_bytes = int(args.budget_mb * 1_000_000)
+    # The budget is per collection, so a new one never shrinks an existing one's
+    # previews, and --check keeps reporting on every collection rather than
+    # stopping at the first that needs work.
+    collections = tuple(args.collection) if args.collection else COLLECTIONS
+    return max(
+        maintain(
+            collection,
+            budget_bytes=budget_bytes,
+            check=args.check,
+            rebuild=args.rebuild,
+        )
+        for collection in collections
+    )
 
 
 if __name__ == "__main__":

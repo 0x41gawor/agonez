@@ -68,6 +68,21 @@ def test_media_resolver_prefers_the_generated_preview(tmp_path: Path) -> None:
     assert resolver.image_url("exercises", "dragon_flag") == "/media/exercises/dragon_flag.png"
 
 
+def test_media_resolver_previews_muscles_too(tmp_path: Path) -> None:
+    muscle_dir = tmp_path / "muscles"
+    (muscle_dir / "shrunk").mkdir(parents=True)
+    (muscle_dir / "latissimus_dorsi.png").write_bytes(b"png")
+    (muscle_dir / "shrunk" / "latissimus_dorsi.webp").write_bytes(b"webp")
+    resolver = MediaResolver(root=tmp_path, url_prefix="/media")
+
+    assert resolver.preview_url("muscles", "latissimus_dorsi") == (
+        "/media/muscles/shrunk/latissimus_dorsi.webp"
+    )
+    assert resolver.image_url("muscles", "latissimus_dorsi") == (
+        "/media/muscles/latissimus_dorsi.png"
+    )
+
+
 def test_media_resolver_rejects_path_traversal_in_previews(tmp_path: Path) -> None:
     resolver = MediaResolver(root=tmp_path, url_prefix="/media")
     with pytest.raises(ValueError, match="Invalid media slug"):
