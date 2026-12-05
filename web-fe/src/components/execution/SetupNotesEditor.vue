@@ -61,6 +61,15 @@ function save(): void {
   emit('save', { exerciseId: note.exercise_id, text: normalized(draft.value), expectedRev: note.rev })
 }
 
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') { event.stopPropagation(); close(); return }
+  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's') return
+  // Claimed even with nothing to save: otherwise the page takes the key, saves the
+  // prescription and moves to the next exercise, and this note goes with it.
+  event.preventDefault()
+  save()
+}
+
 watch(selectedExerciseId, syncDraft, { immediate: true })
 watch(() => props.notes, () => {
   if (!selectedNote.value) selectedExerciseId.value = props.notes.find((note) => note.exercise_id === props.currentExerciseId)?.exercise_id ?? props.notes[0]?.exercise_id ?? null
@@ -71,7 +80,7 @@ onBeforeUnmount(() => emit('dirty', false))
 </script>
 
 <template>
-  <section class="setup-note-panel" role="region" :aria-labelledby="`setup-note-title-${currentExerciseId}`" @keydown.esc.stop="close">
+  <section class="setup-note-panel" role="region" :aria-labelledby="`setup-note-title-${currentExerciseId}`" @keydown="onKeydown">
     <header>
       <div>
         <span class="eyebrow accent">{{ $t('execution.setup.eyebrow') }}</span>

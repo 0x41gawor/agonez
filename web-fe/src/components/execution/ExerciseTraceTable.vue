@@ -54,12 +54,21 @@ async function startEditing(exposure: ExerciseExposure): Promise<void> {
 }
 function cancelEditing(): void { editing.value = null; editorText.value = '' }
 function commitEditing(exposure: ExerciseExposure): void {
+  if (props.commentSaving != null) return
   const text = editorText.value.trim()
   if (text === (exposure.prescription.prescription_comment ?? '')) { cancelEditing(); return }
   emit('comment', { sessionId: exposure.session.session_id, version: exposure.prescription.version, text: text || null })
 }
 // A refused write keeps the editor open over the text the coach typed, so it is not lost.
 watch(() => props.commentSaving, (now, before) => { if (before != null && now == null && !props.commentError) cancelEditing() })
+
+function onEditorKeydown(event: KeyboardEvent, exposure: ExerciseExposure): void {
+  // Ctrl/Cmd+S belongs to the note being written, not to the prescription behind it.
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); commitEditing(exposure); return }
+  if (event.key === 'Escape') { event.preventDefault(); cancelEditing(); return }
+  // A bare Enter commits; Shift+Enter is left alone, so a note can still have two lines.
+  if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) { event.preventDefault(); commitEditing(exposure) }
+}
 </script>
 
 <template>
@@ -78,7 +87,7 @@ watch(() => props.commentSaving, (now, before) => { if (before != null && now ==
         <span v-for="index in columns" :key="`p-${index}`" class="trace-set-cell prescribed mono">{{ exposure.prescription.sets[index - 1] ? `${loadValue(exposure.prescription.sets[index - 1]?.load_kg ?? null)} × ${exposure.prescription.sets[index - 1]?.rep_min}–${exposure.prescription.sets[index - 1]?.rep_max} @${exposure.prescription.sets[index - 1]?.target_rir ?? '—'}` : '—' }}<i v-if="exposure.prescription.sets[index - 1]?.comment" class="set-comment-dot" :title="exposure.prescription.sets[index - 1]?.comment ?? undefined" :aria-label="$t('execution.analysis.hasSetComment')" /></span>
         <span class="trace-comment-cell prescribed">
           <template v-if="editing === exposure.session.session_id">
-            <textarea v-model="editorText" data-comment-editor class="exec-input comment-editor" rows="2" :disabled="commentSaving != null" :placeholder="$t('execution.analysis.commentPlaceholder')" :aria-label="$t('execution.analysis.commentLabel')" @keydown.enter.exact.prevent="commitEditing(exposure)" @keydown.esc.prevent="cancelEditing()" />
+            <textarea v-model="editorText" data-comment-editor class="exec-input comment-editor" rows="2" :disabled="commentSaving != null" :placeholder="$t('execution.analysis.commentPlaceholder')" :aria-label="$t('execution.analysis.commentLabel')" @keydown="onEditorKeydown($event, exposure)" />
             <span class="comment-editor-actions"><button type="button" :disabled="commentSaving != null" :title="$t('execution.analysis.commentAccept')" @click="commitEditing(exposure)">✓</button><button type="button" :disabled="commentSaving != null" :title="$t('execution.analysis.commentRevert')" @click="cancelEditing()">↺</button><em v-if="commentSaving === exposure.session.session_id">{{ $t('execution.analysis.commentSaving') }}</em><em v-else-if="commentError" class="comment-editor-error">{{ commentError }}</em></span>
           </template>
           <template v-else>

@@ -178,6 +178,12 @@ describe('Execution critical workflows', () => {
     expect([plain('j'), plain('k'), plain('Escape')]).toEqual(['next', 'previous', 'closeQueue'])
     // A letter typed into a comment is a letter, not a jump.
     expect([plain('j', true), plain('k', true)]).toEqual([null, null])
+
+    // An editor with its own save button claims the key by preventing the default.
+    const claimed = new KeyboardEvent('keydown', { key: 's', ctrlKey: true, cancelable: true })
+    Object.defineProperty(claimed, 'target', { value: document.body })
+    claimed.preventDefault()
+    expect(analysisShortcut(claimed)).toBeNull()
   })
 
   it('defaults each unsaved set to the latest performance with a prescription fallback', () => {
@@ -378,6 +384,51 @@ describe('Execution critical workflows', () => {
 
     await wrapper.findAll('.trace-exposure-label > button')[1]!.trigger('click')
     expect(wrapper.findAll('.trace-exposure-detail')[1]!.findAll('tbody tr')).toHaveLength(3)
+  })
+
+  it('saves the setup note on Ctrl+S instead of letting the page advance', async () => {
+    const wrapper = mount(SetupNotesEditor, {
+      props: { notes: trace.trace.setup_notes, currentExerciseId: 1, savingExerciseId: null, errorCode: null },
+    })
+    await wrapper.get('textarea').setValue('Rack 4 · safeties 9')
+
+    const event = new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true })
+    wrapper.get('textarea').element.dispatchEvent(event)
+    await nextTick()
+
+    expect(wrapper.emitted('save')).toEqual([[{ exerciseId: 1, text: 'Rack 4 · safeties 9', expectedRev: 2 }]])
+    // Claimed, so the page handler stands down and the note is not traded for the next exercise.
+    expect(event.defaultPrevented).toBe(true)
+
+    // Nothing to save is still a claim: the page must not take the key either way.
+    const clean = new KeyboardEvent('keydown', { key: 's', metaKey: true, bubbles: true, cancelable: true })
+    await wrapper.get('.button.ghost:not(.setup-note-clear)').trigger('click')
+    wrapper.get('textarea').element.dispatchEvent(clean)
+    expect([wrapper.emitted('save')?.length, clean.defaultPrevented]).toEqual([1, true])
+  })
+
+  it('saves an exposure note on Ctrl+S, and keeps Shift+Enter for a second line', async () => {
+    const annotated = structuredClone(trace)
+    annotated.exposures = [exposure(1, 'completed', 65, [65, 65, 65])]
+    const wrapper = mount(ExerciseTraceTable, { props: { trace: annotated, draft: undefined, commentSaving: null, commentError: null } })
+    await wrapper.get('.comment-open').trigger('dblclick')
+    await wrapper.get('textarea').setValue('Short on sleep')
+
+    const shifted = new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true })
+    wrapper.get('textarea').element.dispatchEvent(shifted)
+    expect([wrapper.emitted('comment'), shifted.defaultPrevented]).toEqual([undefined, false])
+
+    const event = new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true })
+    wrapper.get('textarea').element.dispatchEvent(event)
+    await nextTick()
+
+    expect(wrapper.emitted('comment')?.[0]).toEqual([{ sessionId: 1, version: '2026-10-01T09:00:00+00:00', text: 'Short on sleep' }])
+    expect(event.defaultPrevented).toBe(true)
+
+    // A write already in flight is not sent twice by an impatient second Ctrl+S.
+    await wrapper.setProps({ commentSaving: 1 })
+    wrapper.get('textarea').element.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }))
+    expect(wrapper.emitted('comment')).toHaveLength(1)
   })
 
   it('edits the current standing setup note with its revision', async () => {
