@@ -230,6 +230,7 @@ watch(selectedTraceId, () => void loadTrace(), { immediate: true })
       <template v-else>
         <header class="trace-header">
           <div class="trace-identity">
+            <span class="eyebrow">{{ $t('execution.analysis.traceEyebrow', { workout: trace.trace.workout_trace.workout_name, slot: trace.trace.slot_ordinal + 1 }) }}</span>
             <div class="trace-exercise-thumb">
               <MediaImage
                 :src="trace.trace.current_plan.exercise.image_url"
@@ -238,7 +239,7 @@ watch(selectedTraceId, () => void loadTrace(), { immediate: true })
                 loading="eager"
               />
             </div>
-            <div class="trace-identity-copy"><span class="eyebrow">{{ $t('execution.analysis.traceEyebrow', { workout: trace.trace.workout_trace.workout_name, slot: trace.trace.slot_ordinal + 1 }) }}</span><h1>{{ trace.trace.display_name }} <small>{{ trace.trace.current_plan.slot_role }}</small></h1><p>{{ trace.trace.current_plan.exercise.variant_label }} · <span class="mono">{{ $t('execution.analysis.plan', { sets: trace.trace.current_plan.sets.length, min: trace.trace.current_plan.sets[0]?.rep_min ?? '—', max: trace.trace.current_plan.sets[0]?.rep_max ?? '—', rir: trace.trace.current_plan.sets[0]?.target_rir ?? '—' }) }}</span></p><p v-if="trace.trace.current_plan.plan_comment" class="trace-plan-note"><b class="mono">{{ $t('execution.analysis.planNote') }}</b>{{ trace.trace.current_plan.plan_comment }}</p></div>
+            <div class="trace-identity-copy"><h1>{{ trace.trace.display_name }} <small>{{ trace.trace.current_plan.slot_role }}</small></h1><p>{{ trace.trace.current_plan.exercise.variant_label }} · <span class="mono">{{ $t('execution.analysis.plan', { sets: trace.trace.current_plan.sets.length, min: trace.trace.current_plan.sets[0]?.rep_min ?? '—', max: trace.trace.current_plan.sets[0]?.rep_max ?? '—', rir: trace.trace.current_plan.sets[0]?.target_rir ?? '—' }) }}</span></p><p v-if="trace.trace.current_plan.plan_comment" class="trace-plan-note"><b class="mono">{{ $t('execution.analysis.planNote') }}</b>{{ trace.trace.current_plan.plan_comment }}</p></div>
           </div>
           <div class="trace-header-actions">
             <button class="setup-note-trigger" :class="{ filled: !!currentSetupNote?.text }" type="button" :aria-expanded="setupOpen" aria-controls="trace-setup-notes" @click="setupOpen = true">
