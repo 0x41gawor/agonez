@@ -8,6 +8,7 @@ import { executionApi } from '@/api/execution'
 import type { AnalysisQueue as AnalysisQueueDTO, ExerciseTraceResponse } from '@/api/execution-types'
 import AnalysisQueue from '@/components/execution/AnalysisQueue.vue'
 import ErrorState from '@/components/common/ErrorState.vue'
+import MediaImage from '@/components/common/MediaImage.vue'
 import ExerciseTraceTable from '@/components/execution/ExerciseTraceTable.vue'
 import ExecutionSkeleton from '@/components/execution/ExecutionSkeleton.vue'
 import LoadPerSetStrip from '@/components/execution/LoadPerSetStrip.vue'
@@ -228,7 +229,17 @@ watch(selectedTraceId, () => void loadTrace(), { immediate: true })
       <ExecutionSkeleton v-else-if="loadingTrace || !trace" mode="analysis" :rows="12" />
       <template v-else>
         <header class="trace-header">
-          <div><span class="eyebrow">{{ $t('execution.analysis.traceEyebrow', { workout: trace.trace.workout_trace.workout_name, slot: trace.trace.slot_ordinal + 1 }) }}</span><h1>{{ trace.trace.display_name }} <small>{{ trace.trace.current_plan.slot_role }}</small></h1><p>{{ trace.trace.current_plan.exercise.variant_label }} · <span class="mono">{{ $t('execution.analysis.plan', { sets: trace.trace.current_plan.sets.length, min: trace.trace.current_plan.sets[0]?.rep_min ?? '—', max: trace.trace.current_plan.sets[0]?.rep_max ?? '—', rir: trace.trace.current_plan.sets[0]?.target_rir ?? '—' }) }}</span></p><p v-if="trace.trace.current_plan.plan_comment" class="trace-plan-note"><b class="mono">{{ $t('execution.analysis.planNote') }}</b>{{ trace.trace.current_plan.plan_comment }}</p></div>
+          <div class="trace-identity">
+            <div class="trace-exercise-thumb">
+              <MediaImage
+                :src="trace.trace.current_plan.exercise.image_url"
+                :alt="trace.trace.current_plan.exercise.variant_label || trace.trace.display_name"
+                :label="$t('execution.analysis.noImage')"
+                loading="eager"
+              />
+            </div>
+            <div class="trace-identity-copy"><span class="eyebrow">{{ $t('execution.analysis.traceEyebrow', { workout: trace.trace.workout_trace.workout_name, slot: trace.trace.slot_ordinal + 1 }) }}</span><h1>{{ trace.trace.display_name }} <small>{{ trace.trace.current_plan.slot_role }}</small></h1><p>{{ trace.trace.current_plan.exercise.variant_label }} · <span class="mono">{{ $t('execution.analysis.plan', { sets: trace.trace.current_plan.sets.length, min: trace.trace.current_plan.sets[0]?.rep_min ?? '—', max: trace.trace.current_plan.sets[0]?.rep_max ?? '—', rir: trace.trace.current_plan.sets[0]?.target_rir ?? '—' }) }}</span></p><p v-if="trace.trace.current_plan.plan_comment" class="trace-plan-note"><b class="mono">{{ $t('execution.analysis.planNote') }}</b>{{ trace.trace.current_plan.plan_comment }}</p></div>
+          </div>
           <div class="trace-header-actions">
             <button class="setup-note-trigger" :class="{ filled: !!currentSetupNote?.text }" type="button" :aria-expanded="setupOpen" aria-controls="trace-setup-notes" @click="setupOpen = true">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6" /></svg>

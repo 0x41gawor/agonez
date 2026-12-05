@@ -15,7 +15,7 @@ export interface PlanRef { plan_id: number; code: string; name: string }
 export interface RevisionRef { plan_revision_id: number; revision_no: number; status: string }
 export interface CurrentRevisionRef { plan_revision_id: number; revision_no: number }
 export interface MicrocycleRef { ordinal: number; starts_on: string; ends_on: string; classification: MicrocycleClassification; plan_revision_no: number }
-export interface ExerciseRef { exercise_id: number; slug: string; name: string; variant_label: string }
+export interface ExerciseRef { exercise_id: number; slug: string; name: string; variant_label: string; image_url: string | null }
 export interface SetPlan { ordinal: number; role: string; rep_min: number; rep_max: number; target_rir: number | null }
 export interface SetPrescription extends SetPlan { load_kg: number | null; comment: string | null }
 export interface Divergence { load: 'below' | 'equal' | 'above' | null; reps: 'below_range' | 'at_floor' | 'in_range' | 'top_of_range' | 'above_range' | null; rir: 'deeper' | 'on_target' | 'shallower' | null }

@@ -76,7 +76,7 @@ def create_app(
     service = AtlasService(repository, media)
     plan_service = PlanService(plan_repository)
     plan_analysis_service = PlanAnalysisService(plan_repository)
-    execution_service = ExecutionService(execution_repository)
+    execution_service = ExecutionService(execution_repository, media=media)
     run_plan_service = RunPlanService(RunPlanRepository(database_pool), execution_repository)
     mobile_execution_service = MobileExecutionService(mobile_execution_repository)
     waitlist_store = WaitlistStore(settings.waitlist_path)
@@ -106,6 +106,7 @@ def create_app(
     )
     app.state.settings = settings
     app.state.database_pool = database_pool
+    app.state.media = media
     app.state.atlas_repository = repository
     app.state.atlas_service = service
     app.state.plan_repository = plan_repository

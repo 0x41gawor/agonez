@@ -156,6 +156,7 @@ class ExerciseRef(APIModel):
     slug: str
     name: str
     variant_label: str
+    image_url: str | None = None
 
 
 class SetPlan(APIModel):

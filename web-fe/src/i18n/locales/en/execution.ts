@@ -100,7 +100,7 @@ export default {
       confirmLeave: 'You have unsaved prescriptions. Leave Analysis? The drafts remain in this browser session.',
       basedOn: 'Based on MC{mc} · {date}', noSummary: 'No performed exposure', loadError: 'Analysis could not be loaded.',
       traceEyebrow: '{workout} · slot {slot} · exercise trace', plan: "plan: {sets} × {min}–{max} {'@'}RIR {rir}",
-      continuity: 'one trace MC{from} across plan revisions {revisions}', planNote: 'Plan note', previous: 'Previous exercise', next: 'Next exercise', position: '{current} / {total}',
+      continuity: 'one trace MC{from} across plan revisions {revisions}', noImage: 'No image', planNote: 'Plan note', previous: 'Previous exercise', next: 'Next exercise', position: '{current} / {total}',
       loadStrip: 'Load per set · kg', prescribedLegend: 'prescribed', performedLegend: 'performed', nextLegend: 'next',
       exposure: 'Exposure', set: 'Set {set}', comments: 'Comments', prescription: 'Prescr', actual: 'Actual', draft: 'Draft',
       setSkipped: 'set skipped', notSynced: 'not synced', additional: '+ADD', missed: 'Missed', cancelled: 'Cancelled', scheduled: 'Scheduled', inProgress: 'In progress',

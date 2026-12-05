@@ -425,6 +425,7 @@ def app(settings: Settings, pool: DatabasePool, clock: FrozenClock) -> FastAPI:
     application.state.execution_service = ExecutionService(
         application.state.execution_repository,
         today=clock,
+        media=application.state.media,
     )
     application.state.run_plan_service = RunPlanService(
         RunPlanRepository(pool),

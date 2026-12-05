@@ -37,7 +37,7 @@ const trace: ExerciseTraceResponse = {
     exercise_trace_id: 41,
     workout_trace: { workout_trace_id: 2, workout_name: 'Push A' },
     slot_ordinal: 0, display_name: 'Bench Press', retired: false,
-    current_plan: { plan_revision_no: 2, slot_role: 'Primary progressive', exercise: { exercise_id: 1, slug: 'bench_press', name: 'Bench Press', variant_label: 'Flat Bench' }, sets: next.plan_sets, plan_comment: null, progression_model: null, load_step_kg: null },
+    current_plan: { plan_revision_no: 2, slot_role: 'Primary progressive', exercise: { exercise_id: 1, slug: 'bench_press', name: 'Bench Press', variant_label: 'Flat Bench', image_url: '/media/exercises/bench_press.png' }, sets: next.plan_sets, plan_comment: null, progression_model: null, load_step_kg: null },
     setup_notes: [
       { exercise_id: 1, exercise: { slug: 'bench_press', name: 'Bench Press' }, text: 'Rack 3 · safeties 8', rev: 2, updated_at: '2026-10-08T12:00:00Z' },
       { exercise_id: 2, exercise: { slug: 'dumbbell_press', name: 'Dumbbell Press' }, text: null, rev: 0, updated_at: null },

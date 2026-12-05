@@ -1,10 +1,12 @@
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 from typing import Any, cast
 from uuid import UUID
 
 import pytest
 
+from agonez_api.core.media import MediaResolver
 from agonez_api.modules.execution.errors import ExecutionAPIError
 from agonez_api.modules.execution.repository import ExecutionRepository, RevisionTree, RunBundle
 from agonez_api.modules.execution.run_plan_repository import not_executable
@@ -512,3 +514,27 @@ def test_not_executable_error_carries_a_summary_and_every_issue() -> None:
         'Day 1 "Upper", exercise 2: the exercise has no sets.'
     )
     assert error.details == {"issues": [issue.as_dict() for issue in issues]}
+
+
+def test_unit_img_01_exercise_ref_carries_the_catalog_illustration(tmp_path: Path) -> None:
+    (tmp_path / "exercises").mkdir()
+    (tmp_path / "exercises" / "bench_press.webp").write_bytes(b"")
+    service = ExecutionService(
+        cast(Any, None),
+        media=MediaResolver(root=tmp_path, url_prefix="/media"),
+    )
+
+    found = service._exercise_ref(1, "bench_press", "Bench Press", "Flat Bench")
+    missing = service._exercise_ref(2, "incline_press", "Incline Press", "Incline")
+    # An unsafe slug is a gap in the picture, not a failed trace read.
+    unsafe = service._exercise_ref(3, "../secrets", "Odd", "Odd")
+
+    assert found["image_url"] == "/media/exercises/bench_press.webp"
+    assert missing["image_url"] is None
+    assert unsafe["image_url"] is None
+
+
+def test_unit_img_02_exercise_ref_without_a_resolver_reports_no_image() -> None:
+    service = ExecutionService(cast(Any, None))
+
+    assert service._exercise_ref(1, "bench_press", "Bench Press", "Flat")["image_url"] is None

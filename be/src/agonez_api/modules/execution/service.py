@@ -8,6 +8,7 @@ from operator import itemgetter
 from statistics import mean
 from typing import Any, cast
 
+from agonez_api.core.media import MediaResolver
 from agonez_api.modules.execution.domain import (
     NextResolution,
     attendance_for,
@@ -68,9 +69,11 @@ class ExecutionService:
         repository: ExecutionRepository,
         *,
         today: Callable[[], date] = date.today,
+        media: MediaResolver | None = None,
     ) -> None:
         self._repository = repository
         self._today = today
+        self._media = media
 
     async def list_plan_runs(
         self,
@@ -1540,8 +1543,8 @@ class ExecutionService:
             "comment": item["prescription_comment"],
         }
 
-    @staticmethod
     def _exercise_ref(
+        self,
         exercise_id: int,
         slug: str,
         name: str,
@@ -1552,7 +1555,22 @@ class ExecutionService:
             "slug": slug,
             "name": name,
             "variant_label": name_full,
+            "image_url": self._exercise_image(slug),
         }
+
+    def _exercise_image(self, slug: str) -> str | None:
+        """The catalog illustration for a slug, or ``None`` when there is none.
+
+        A missing or oddly named image is a gap in the picture, never a failed read:
+        the resolver rejects a slug it considers unsafe, and a trace that mentions one
+        still has to render every load the athlete worked against.
+        """
+        if self._media is None:
+            return None
+        try:
+            return self._media.image_url("exercises", slug)
+        except ValueError:
+            return None
 
     def _variant_exercise_ref(self, variant: Row) -> dict[str, Any]:
         return self._exercise_ref(

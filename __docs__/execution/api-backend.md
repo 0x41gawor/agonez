@@ -129,6 +129,11 @@ and automated progression remain `null`/unimplemented.
   prescriptions snapshot the effective value for historical consistency.
 - `next.prescription.workout_prescription_version` is the concurrency extension described
   above.
+- `ExerciseRef.image_url` is an addition: the catalog illustration for the exercise's slug,
+  resolved by the same `MediaResolver` the Atlas uses, so the analysis screen can show the
+  movement next to its name without a second round trip to the catalog. It is `null` when no
+  image file exists for the slug, and a slug the resolver rejects yields `null` rather than
+  failing the read — a trace still has to render every load the athlete worked against.
 - Obvious resource-not-found and malformed-filter failures add stable codes such as
   `plan_run_not_found`, `workout_trace_not_found`, `microcycle_not_found`, `event_not_found`,
   `invalid_limit`, `plan_run_session_in_progress`, and `request_validation`; documented contract

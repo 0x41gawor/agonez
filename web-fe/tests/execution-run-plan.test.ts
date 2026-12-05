@@ -102,8 +102,8 @@ function event(overrides: Partial<EventDTO>): EventDTO {
   }
 }
 
-const bench = { exercise_id: 1, slug: 'bench_press', name: 'Bench Press', variant_label: 'Flat Bench' }
-const dumbbell = { exercise_id: 2, slug: 'dumbbell_press', name: 'Dumbbell Press', variant_label: 'Flat' }
+const bench = { exercise_id: 1, slug: 'bench_press', name: 'Bench Press', variant_label: 'Flat Bench', image_url: null }
+const dumbbell = { exercise_id: 2, slug: 'dumbbell_press', name: 'Dumbbell Press', variant_label: 'Flat', image_url: null }
 
 /** Microcycles 1-2 are Bench Press, 3-4 Dumbbell Press. */
 const replacedLoads = [100, 110, 30, 33]
