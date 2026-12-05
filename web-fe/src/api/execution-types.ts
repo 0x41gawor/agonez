@@ -15,6 +15,8 @@ export interface PlanRef { plan_id: number; code: string; name: string }
 export interface RevisionRef { plan_revision_id: number; revision_no: number; status: string }
 export interface CurrentRevisionRef { plan_revision_id: number; revision_no: number }
 export interface MicrocycleRef { ordinal: number; starts_on: string; ends_on: string; classification: MicrocycleClassification; plan_revision_no: number }
+/** How a session was opened on the phone; the calendar reports it alongside the clock. */
+export type WorkoutStartMode = 'on_schedule' | 'make_up' | 'ad_hoc'
 export interface ExerciseRef { exercise_id: number; slug: string; name: string; variant_label: string; image_url: string | null }
 export interface SetPlan { ordinal: number; role: string; rep_min: number; rep_max: number; target_rir: number | null }
 export interface SetPrescription extends SetPlan { load_kg: number | null; comment: string | null }
@@ -58,7 +60,7 @@ export interface WorkoutTraceResponse { as_of: string; workout: { workout_trace_
 export interface TimelineDay { day_ordinal: number; date: string; session: { session_id: number; workout_name: string; status: SessionStatus; completion_mode: CompletionMode | null } | null }
 export interface TimelineMicrocycle extends MicrocycleRef { revision_changed_here: boolean; is_current: boolean; notes: string | null; version: string; days: TimelineDay[]; attendance: Attendance; volume_load_kg: number | null; progress_marker: null; events: Array<{ event_id: number; event_type: EventType; title: string; occurred_at: string }> }
 export interface MicrocycleTimeline { as_of: string; day_columns: Array<{ day_ordinal: number; workout_trace_id: number | null; workout_name: string | null }>; microcycles: TimelineMicrocycle[] }
-export interface CalendarSession { session_id: number; scheduled_date: string; microcycle_ordinal: number; day_ordinal: number; workout_trace_id: number; workout_name: string; status: SessionStatus; completion_mode: CompletionMode | null; prescription_completeness: PrescriptionCompleteness; performance_status: PerformanceStatus | null; fallback_workout_name: string | null }
+export interface CalendarSession { session_id: number; scheduled_date: string; microcycle_ordinal: number; day_ordinal: number; workout_trace_id: number; workout_name: string; status: SessionStatus; completion_mode: CompletionMode | null; started_at: string | null; completed_at: string | null; start_mode: WorkoutStartMode | null; prescription_completeness: PrescriptionCompleteness; performance_status: PerformanceStatus | null; fallback_workout_name: string | null }
 export interface CalendarResponse { as_of: string; sessions: CalendarSession[]; microcycle_bounds: Array<{ ordinal: number; starts_on: string; ends_on: string; classification: MicrocycleClassification }> }
 export interface EventListResponse { items: EventDTO[]; next_cursor: string | null }
 

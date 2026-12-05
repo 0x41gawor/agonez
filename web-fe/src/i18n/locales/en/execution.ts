@@ -143,6 +143,7 @@ export default {
       eyebrow: 'Microcycle trace · calendar', eyebrowWeek: 'Training-week trace · calendar', title: '{count} microcycles · {start} → {end}', titleWeek: '{count} training weeks · {start} → {end}', microcycles: 'Microcycles', microcyclesWeek: 'Training weeks', weeks: 'Calendar weeks', axis: 'Time axis',
       helpMicrocycles: 'One row per microcycle, plan days left to right.', helpMicrocyclesWeek: 'One row per training week, plan days left to right.', helpWeeks: 'Calendar weeks, Monday through Sunday. Microcycle boundaries remain visible.', helpWeeksWeek: 'Calendar weeks, Monday through Sunday. Training-week boundaries remain visible.',
       attendance: 'Attend.', volume: 'Vol-load', note: '+ note', notePlaceholder: 'Observation for MC{mc}…', saveNote: 'Save note',
+      startedAt: 'Started', duration: 'Duration', endedAt: 'Ended', stillOpen: 'still open', trainedOn: "Trained on {date}, not on the scheduled day.",
       selectSession: 'Select a session for details.', session: 'Session · MC{mc} · D{day}', prescription: 'Prescription: {state}',
       cancelSession: 'Cancel session…', reclassify: 'Reclassify as cancelled…', restore: 'Restore to scheduled', restorePast: 'A past session cannot be rescheduled.',
       reason: 'Reason', reasonPlaceholder: 'e.g. Vacation', logEvent: 'Also log a journal event', confirm: 'Confirm',

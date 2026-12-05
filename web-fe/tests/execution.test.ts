@@ -16,6 +16,7 @@ import SessionStatusMark from '@/components/execution/SessionStatusMark.vue'
 import SetupNotesEditor from '@/components/execution/SetupNotesEditor.vue'
 import AppShell from '@/components/shell/AppShell.vue'
 import { useExecutionCycleLabels } from '@/features/execution/cycle-labels'
+import { executionLocalDate, sessionDuration } from '@/features/execution/format'
 import { analysisShortcut } from '@/features/execution/shortcuts'
 import { i18n, setActiveLocale } from '@/i18n'
 import router from '@/router'
@@ -584,5 +585,30 @@ it('deletes a plan run without recorded results after a single confirmation', as
     expect(String(fetchMock.mock.calls[1]?.[0])).toContain('/api/v1/exec/plan-runs/9?force=true')
     expect((fetchMock.mock.calls[0]?.[1] as RequestInit).method).toBe('DELETE')
     vi.unstubAllGlobals()
+  })
+})
+
+describe('session duration formatting (T-FE-EX-08)', () => {
+  it('reads as hours and minutes once past the hour, minutes alone below it', () => {
+    expect(sessionDuration('2026-11-24T16:47:00Z', '2026-11-24T18:10:00Z')).toBe('1h23min')
+    expect(sessionDuration('2026-11-24T16:47:00Z', '2026-11-24T17:33:00Z')).toBe('46min')
+    // Padded, so a column of these stays the same width.
+    expect(sessionDuration('2026-11-24T16:00:00Z', '2026-11-24T17:05:00Z')).toBe('1h05min')
+    expect(sessionDuration('2026-11-24T16:00:00Z', '2026-11-24T17:00:00Z')).toBe('1h00min')
+  })
+
+  it('gives nothing rather than a figure it cannot stand behind', () => {
+    // An open session would otherwise show a number that grows while you look at it.
+    expect(sessionDuration('2026-11-24T16:47:00Z', null)).toBeNull()
+    expect(sessionDuration(null, '2026-11-24T18:10:00Z')).toBeNull()
+    expect(sessionDuration('2026-11-24T18:10:00Z', '2026-11-24T16:47:00Z')).toBeNull()
+  })
+
+  it('takes the trained day from the reader’s clock, not from UTC', () => {
+    // The panel prints a local time, so the day it compares has to be the local one.
+    const instant = '2026-11-24T23:30:00Z'
+    const local = new Date(instant)
+    const expected = `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, '0')}-${String(local.getDate()).padStart(2, '0')}`
+    expect(executionLocalDate(instant)).toBe(expected)
   })
 })

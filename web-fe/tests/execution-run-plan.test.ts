@@ -580,3 +580,63 @@ describe('where the prescribed sets come from (prescription editor)', () => {
     expect(planNote(durationDays)).toBe(source)
   })
 })
+
+// --- Session clock on the timeline (T-FE-EX-07) ---------------------------------
+
+const timedSession = {
+  session_id: 7, scheduled_date: '2026-11-24', microcycle_ordinal: 5, day_ordinal: 1,
+  workout_trace_id: 2, workout_name: 'Push A', status: 'completed', completion_mode: null,
+  started_at: '2026-11-24T16:47:00Z', completed_at: '2026-11-24T18:10:00Z', start_mode: 'on_schedule',
+} as CalendarSession
+
+async function openTimedTimeline(session: CalendarSession = timedSession) {
+  vi.spyOn(executionApi, 'timeline').mockResolvedValue({
+    as_of: '2026-11-22',
+    day_columns: [{ day_ordinal: 0, workout_trace_id: 2, workout_name: 'Push A' }],
+    microcycles: [{
+      ordinal: 5, starts_on: '2026-11-23', ends_on: '2026-11-29', classification: 'normal', plan_revision_no: 1,
+      revision_changed_here: false, is_current: true, notes: null, version: '2026-11-22T10:00:00+00:00',
+      days: [{ day_ordinal: 0, date: session.scheduled_date, session: { session_id: session.session_id, workout_name: session.workout_name, status: session.status, completion_mode: null } }],
+      attendance: { microcycle_ordinal: 5, due: 1, completed: 1, missed: 0, cancelled: 0, in_progress: 0, ratio: 1 }, volume_load_kg: 1000, progress_marker: null, events: [],
+    }],
+  })
+  vi.spyOn(executionApi, 'calendar').mockResolvedValue({ as_of: '2026-11-22', microcycle_bounds: [], sessions: [session] })
+  vi.spyOn(executionApi, 'events').mockResolvedValue({ items: [], next_cursor: null })
+  const wrapper = mount(ExecutionTimelineView, {
+    global: { plugins: [await routerAt('/execution/runs/14/timeline?session=7')], provide: { [executionContextKey as symbol]: context() } },
+  })
+  await flushPromises()
+  return wrapper
+}
+
+describe('session clock on the timeline (T-FE-EX-07)', () => {
+  it('reports start, duration and end in the details panel', async () => {
+    const clock = (await openTimedTimeline()).get('.session-clock')
+
+    expect(clock.findAll('small').map((node) => node.text())).toEqual(['Started', 'Duration', 'Ended'])
+    expect(clock.findAll('b')[1]!.text()).toBe('1h23min')
+  })
+
+  it('puts the duration on the grid card in place of the date', async () => {
+    const card = (await openTimedTimeline()).get('.timeline-session-cell')
+
+    expect(card.get('small').text()).toBe('1h23min')
+  })
+
+  it('keeps the date on a session that has no clock yet', async () => {
+    const scheduled = { ...timedSession, status: 'scheduled', started_at: null, completed_at: null, start_mode: null } as CalendarSession
+    const wrapper = await openTimedTimeline(scheduled)
+
+    // A planned session has nothing to time, so the card keeps the only fact it has.
+    expect(wrapper.get('.timeline-session-cell').get('small').text()).toContain('24')
+    expect(wrapper.find('.session-clock').exists()).toBe(false)
+  })
+
+  it('says a session is still open when it has started but not finished', async () => {
+    const open = { ...timedSession, status: 'in_progress', completed_at: null } as CalendarSession
+    const clock = (await openTimedTimeline(open)).get('.session-clock')
+
+    expect(clock.findAll('small').map((node) => node.text())).toEqual(['Started', 'Duration'])
+    expect(clock.findAll('b')[1]!.text()).toBe('still open')
+  })
+})

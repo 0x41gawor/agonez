@@ -350,6 +350,13 @@
 .session-details h2 { margin-top: 2px; font-size: 16px; }
 .session-details p { color: var(--text2); font-size: 12px; }
 .session-close { position: absolute; top: 10px; right: 10px; border: 0; background: transparent; color: var(--text2); }
+/* Three labelled figures rather than a sentence: the panel is narrow, and a coach
+   scanning it wants the numbers to line up between one session and the next. */
+.session-clock { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 9px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg2); }
+.session-clock > span { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
+.session-clock small { color: var(--text3); font-size: 9px; letter-spacing: .07em; text-transform: uppercase; }
+.session-clock b { color: var(--text); font-size: 13px; font-weight: 600; }
+.session-clock-note { margin-top: -4px; color: var(--text3); font-size: 11px; }
 .session-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .session-confirm { margin-top: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg2); }
 .session-confirm label { display: flex; margin-bottom: 8px; flex-direction: column; gap: 4px; color: var(--text2); font-size: 11px; }
