@@ -19,6 +19,9 @@ function groupOf(traceId: number): number | undefined {
   return props.queue.workouts.find((workout) => workout.exercises.some((item) => item.exercise_trace_id === traceId))?.workout_trace_id
 }
 
+/** Rows of the queue left above the selection, so it reads as the top of what is still to do. */
+const LEAD_ROWS = 3
+
 // Keep the list under the selection: `Save & next exercise` and the arrow keys walk the whole queue,
 // which would otherwise run off the bottom of a sidebar that scrolls on its own.
 async function reveal(traceId: number | null, instant = false): Promise<void> {
@@ -26,9 +29,16 @@ async function reveal(traceId: number | null, instant = false): Promise<void> {
   const group = groupOf(traceId)
   if (group !== undefined && !open.value.has(group)) open.value = new Set(open.value).add(group)
   await nextTick()
-  const element = root.value?.querySelector<HTMLElement>(`[data-trace-id="${traceId}"]`)
+  const container = root.value
+  const element = container?.querySelector<HTMLElement>(`[data-trace-id="${traceId}"]`)
+  if (!container || !element) return
+  const view = container.getBoundingClientRect()
+  const row = element.getBoundingClientRect()
+  // A row already in full view stays where it is: clicking one should not shift the list under the pointer.
+  if (row.top >= view.top && row.bottom <= view.bottom) return
   const reduceMotion = instant || (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
-  element?.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' })
+  // The browser clamps the ends for us — the first exercises and the last workout simply sit as high as they can.
+  container.scrollTo?.({ top: container.scrollTop + (row.top - view.top) - row.height * LEAD_ROWS, behavior: reduceMotion ? 'auto' : 'smooth' })
 }
 
 // A deep link, or the drawer opening, lands on a selection that may already be far down the list.

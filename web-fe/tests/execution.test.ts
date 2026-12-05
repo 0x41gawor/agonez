@@ -171,9 +171,15 @@ describe('Execution critical workflows', () => {
     expect(wrapper.emitted('select')).toEqual([[41]])
   })
 
-  it('follows the selection into a collapsed group and scrolls it into view', async () => {
-    const scrollIntoView = vi.fn()
-    Object.defineProperty(Element.prototype, 'scrollIntoView', { value: scrollIntoView, writable: true, configurable: true })
+  it('follows the selection into a collapsed group and parks it three rows from the top', async () => {
+    const scrollTo = vi.fn()
+    Object.defineProperty(Element.prototype, 'scrollTo', { value: scrollTo, writable: true, configurable: true })
+    // jsdom lays nothing out, so the queue viewport and the off-screen row are measured for it.
+    const rect = (top: number, height: number) => ({ top, height, bottom: top + height }) as DOMRect
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      if (this.classList.contains('analysis-queue')) return rect(0, 600)
+      return (this as HTMLElement).dataset?.traceId === '42' ? rect(900, 56) : rect(0, 56)
+    })
     const store = useExecutionDraftsStore()
     const twoWorkouts = structuredClone(queue)
     twoWorkouts.workouts.push({
@@ -190,7 +196,13 @@ describe('Execution critical workflows', () => {
     await nextTick()
 
     expect(wrapper.find('[data-trace-id="42"]').attributes('aria-current')).toBe('true')
-    expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: 'nearest' }))
+    // 900 down the list, less three 56px rows of context above it.
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 732 }))
+
+    scrollTo.mockClear()
+    await wrapper.setProps({ selectedTraceId: 41 })
+    await nextTick()
+    expect(scrollTo).not.toHaveBeenCalled()
   })
 
   it('shows the backend-null load step as disabled while keeping direct inputs editable', () => {
