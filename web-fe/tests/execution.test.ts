@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent } from 'vue'
+import { defineComponent, nextTick } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { ApiError } from '@/api/client'
@@ -169,6 +169,28 @@ describe('Execution critical workflows', () => {
     expect(wrapper.get('.queue-state').text()).toBe('●')
     await wrapper.get('.queue-item').trigger('click')
     expect(wrapper.emitted('select')).toEqual([[41]])
+  })
+
+  it('follows the selection into a collapsed group and scrolls it into view', async () => {
+    const scrollIntoView = vi.fn()
+    Object.defineProperty(Element.prototype, 'scrollIntoView', { value: scrollIntoView, writable: true, configurable: true })
+    const store = useExecutionDraftsStore()
+    const twoWorkouts = structuredClone(queue)
+    twoWorkouts.workouts.push({
+      ...structuredClone(queue.workouts[0]!), workout_trace_id: 3, workout_name: 'Pull A', day_ordinal: 1,
+      state: 'blocked', blocked_reason: 'no_future_session', basis_session: null,
+      exercises: [{ exercise_trace_id: 42, slot_ordinal: 0, name: 'Barbell Row', prescription_saved: false, last_summary: null }],
+    })
+    const wrapper = mount(AnalysisQueue, { props: { queue: twoWorkouts, selectedTraceId: 41, drafts: store.drafts } })
+
+    // A blocked group starts collapsed, so the row the keyboard just moved to is not rendered yet.
+    expect(wrapper.find('[data-trace-id="42"]').exists()).toBe(false)
+
+    await wrapper.setProps({ selectedTraceId: 42 })
+    await nextTick()
+
+    expect(wrapper.find('[data-trace-id="42"]').attributes('aria-current')).toBe('true')
+    expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: 'nearest' }))
   })
 
   it('shows the backend-null load step as disabled while keeping direct inputs editable', () => {

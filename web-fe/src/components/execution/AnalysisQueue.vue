@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 
 import type { AnalysisQueue } from '@/api/execution-types'
 import type { PrescriptionDraft } from '@/stores/executionDrafts'
@@ -12,6 +12,29 @@ const cycle = useExecutionCycleLabels()
 const open = ref<Set<number>>(new Set(props.queue.workouts.filter((workout) => workout.state === 'editable').map((workout) => workout.workout_trace_id)))
 const totals = computed(() => props.queue.workouts.reduce((result, workout) => ({ total: result.total + workout.exercises.length, saved: result.saved + workout.exercises.filter((item) => item.prescription_saved).length, locked: result.locked + (workout.state === 'editable' ? 0 : workout.exercises.length) }), { total: 0, saved: 0, locked: 0 }))
 
+const root = ref<HTMLElement | null>(null)
+
+/** The group holding a trace, so a selection made with the keyboard is not hidden behind a collapsed one. */
+function groupOf(traceId: number): number | undefined {
+  return props.queue.workouts.find((workout) => workout.exercises.some((item) => item.exercise_trace_id === traceId))?.workout_trace_id
+}
+
+// Keep the list under the selection: `Save & next exercise` and the arrow keys walk the whole queue,
+// which would otherwise run off the bottom of a sidebar that scrolls on its own.
+async function reveal(traceId: number | null, instant = false): Promise<void> {
+  if (traceId == null) return
+  const group = groupOf(traceId)
+  if (group !== undefined && !open.value.has(group)) open.value = new Set(open.value).add(group)
+  await nextTick()
+  const element = root.value?.querySelector<HTMLElement>(`[data-trace-id="${traceId}"]`)
+  const reduceMotion = instant || (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+  element?.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' })
+}
+
+// A deep link, or the drawer opening, lands on a selection that may already be far down the list.
+onMounted(() => void reveal(props.selectedTraceId, true))
+watch(() => props.selectedTraceId, (traceId) => void reveal(traceId))
+
 function toggle(id: number): void {
   const next = new Set(open.value)
   if (next.has(id)) next.delete(id)
@@ -21,7 +44,7 @@ function toggle(id: number): void {
 </script>
 
 <template>
-  <aside class="analysis-queue">
+  <aside ref="root" class="analysis-queue">
     <header>
       <span class="eyebrow">{{ cycle.text('execution.analysis.queue', queue.target_microcycle?.ordinal ?? '—') }}</span>
       <p>{{ $t('execution.analysis.progress', totals) }} <kbd class="mono">{{ $t('execution.analysis.keyboard') }}</kbd></p>
@@ -38,7 +61,7 @@ function toggle(id: number): void {
         <button type="button" @click="emit('workout', workout.workout_trace_id)">{{ $t('execution.analysis.workoutTrace') }} →</button>
       </div>
       <div v-if="open.has(workout.workout_trace_id)">
-        <button v-for="exercise in workout.exercises" :key="exercise.exercise_trace_id" type="button" class="queue-item" :aria-current="selectedTraceId === exercise.exercise_trace_id ? 'true' : undefined" @click="emit('select', exercise.exercise_trace_id)">
+        <button v-for="exercise in workout.exercises" :key="exercise.exercise_trace_id" type="button" class="queue-item" :data-trace-id="exercise.exercise_trace_id" :aria-current="selectedTraceId === exercise.exercise_trace_id ? 'true' : undefined" @click="emit('select', exercise.exercise_trace_id)">
           <span class="queue-state" :class="{ dirty: drafts[exercise.exercise_trace_id]?.dirty, saved: exercise.prescription_saved, locked: workout.state !== 'editable' }">
             {{ workout.state !== 'editable' ? '–' : drafts[exercise.exercise_trace_id]?.dirty ? '●' : exercise.prescription_saved ? '✓' : '○' }}
           </span>
