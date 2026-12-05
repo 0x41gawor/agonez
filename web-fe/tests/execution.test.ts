@@ -16,6 +16,7 @@ import SessionStatusMark from '@/components/execution/SessionStatusMark.vue'
 import SetupNotesEditor from '@/components/execution/SetupNotesEditor.vue'
 import AppShell from '@/components/shell/AppShell.vue'
 import { useExecutionCycleLabels } from '@/features/execution/cycle-labels'
+import { analysisShortcut } from '@/features/execution/shortcuts'
 import { i18n, setActiveLocale } from '@/i18n'
 import router from '@/router'
 import { useExecutionDraftsStore } from '@/stores/executionDrafts'
@@ -151,6 +152,32 @@ describe('Execution critical workflows', () => {
     store.markDirty(41)
     expect(store.hasDirty).toBe(true)
     expect(store.initialize(41, next).loads[2]).toBe('65')
+  })
+
+  it('puts save-and-advance on the reflex key, and keeps both reachable while typing a load', () => {
+    const press = (key: string, inField = false) => {
+      const field = document.createElement('input')
+      const event = new KeyboardEvent('keydown', { key, ctrlKey: true })
+      Object.defineProperty(event, 'target', { value: inField ? field : document.body })
+      return analysisShortcut(event)
+    }
+
+    expect(press('s')).toBe('saveNext')
+    expect(press('Enter')).toBe('save')
+    // The hands are in a load input when the save happens, so the modifier keys must survive it.
+    expect(press('s', true)).toBe('saveNext')
+    expect(press('Enter', true)).toBe('save')
+
+    const plain = (key: string, inField = false) => {
+      const field = document.createElement('textarea')
+      const event = new KeyboardEvent('keydown', { key })
+      Object.defineProperty(event, 'target', { value: inField ? field : document.body })
+      return analysisShortcut(event)
+    }
+
+    expect([plain('j'), plain('k'), plain('Escape')]).toEqual(['next', 'previous', 'closeQueue'])
+    // A letter typed into a comment is a letter, not a jump.
+    expect([plain('j', true), plain('k', true)]).toEqual([null, null])
   })
 
   it('defaults each unsaved set to the latest performance with a prescription fallback', () => {

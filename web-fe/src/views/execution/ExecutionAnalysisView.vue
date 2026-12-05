@@ -16,6 +16,7 @@ import SetupNotesEditor from '@/components/execution/SetupNotesEditor.vue'
 import { executionContextKey } from '@/features/execution/context'
 import { useExecutionCycleLabels } from '@/features/execution/cycle-labels'
 import { parseLoad } from '@/features/execution/format'
+import { analysisShortcut } from '@/features/execution/shortcuts'
 import { useExecutionDraftsStore } from '@/stores/executionDrafts'
 
 const context = inject(executionContextKey)!
@@ -186,14 +187,14 @@ async function save(advance = false): Promise<void> {
 }
 
 function handleKey(event: KeyboardEvent): void {
-  const target = event.target as HTMLElement | null
-  const typing = !!target?.closest('input, textarea, select, [contenteditable="true"]')
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); void save(false); return }
-  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); void save(true); return }
-  if (typing) return
-  if (event.key.toLowerCase() === 'j') { event.preventDefault(); selectRelative(1) }
-  if (event.key.toLowerCase() === 'k') { event.preventDefault(); selectRelative(-1) }
-  if (event.key === 'Escape') queueOpen.value = false
+  const action = analysisShortcut(event)
+  if (!action) return
+  if (action !== 'closeQueue') event.preventDefault()
+  if (action === 'saveNext') void save(true)
+  else if (action === 'save') void save(false)
+  else if (action === 'next') selectRelative(1)
+  else if (action === 'previous') selectRelative(-1)
+  else queueOpen.value = false
 }
 
 onBeforeRouteLeave(() => (!drafts.hasDirty || window.confirm(t('execution.analysis.confirmLeave'))) && confirmSetupNavigation())
