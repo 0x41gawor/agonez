@@ -24,6 +24,7 @@ from agonez_api.modules.execution.run_plan_repository import (
 from agonez_api.modules.execution.schemas import (
     EventCreate,
     EventPatch,
+    ExercisePrescriptionCommentPatch,
     ExercisePrescriptionPut,
     MicrocyclePatch,
     PlanRunCreate,
@@ -1488,6 +1489,62 @@ class ExecutionRepository:
                     (payload.prescription_comment, row["id"]),
                 )
 
+    async def update_exercise_prescription_comment(
+        self,
+        *,
+        plan_run_id: int,
+        session_id: int,
+        exercise_track_id: int,
+        payload: ExercisePrescriptionCommentPatch,
+    ) -> Row:
+        """Annotate one exposure's prescription.
+
+        Deliberately free of the gates ``save_exercise_prescription`` applies. Those
+        protect the *numbers*: a historical exposure must keep the loads the athlete
+        actually trained against, and only the resolver's target may gain new ones.
+        A comment changes neither, and the exposure a coach most wants to annotate is
+        the one already behind them.
+        """
+        async with self._pool.connection() as connection:
+            async with connection.transaction():
+                row = await self._fetch_optional(
+                    connection,
+                    """
+                    SELECT exercise.id, exercise.prescription_comment, exercise.updated_at
+                    FROM exec.exercise_unit_prescriptions AS exercise
+                    JOIN exec.workout_unit_prescriptions AS workout
+                      ON workout.id = exercise.workout_unit_prescription_id
+                    JOIN exec.workout_sessions AS session
+                      ON session.id = workout.workout_session_id
+                    WHERE session.id = %s AND session.plan_run_id = %s
+                      AND exercise.exercise_unit_track_id = %s
+                    FOR UPDATE OF exercise
+                    """,
+                    (session_id, plan_run_id, exercise_track_id),
+                )
+                if row is None:
+                    raise not_found(
+                        "prescription_not_found",
+                        "No prescription of that exercise exists for the session",
+                    )
+                if version_of(row["updated_at"]) != payload.expected_version:
+                    raise conflict(
+                        "version_conflict",
+                        "Exercise prescription changed after it was loaded",
+                        {"current": self._public_exercise_prescription_version(row)},
+                    )
+                written = await self._fetch_optional(
+                    connection,
+                    """
+                    UPDATE exec.exercise_unit_prescriptions
+                    SET prescription_comment = %s, updated_at = clock_timestamp()
+                    WHERE id = %s
+                    RETURNING id, prescription_comment, updated_at
+                    """,
+                    (payload.prescription_comment, row["id"]),
+                )
+                return cast(Row, written)
+
     async def update_microcycle(
         self,
         *,
@@ -2015,6 +2072,14 @@ class ExecutionRepository:
     def _public_prescription_version(row: Row) -> dict[str, Any]:
         return {
             "exercise_prescription_id": row["id"],
+            "version": version_of(row["updated_at"]),
+        }
+
+    @staticmethod
+    def _public_exercise_prescription_version(row: Row) -> dict[str, Any]:
+        return {
+            "exercise_prescription_id": row["id"],
+            "prescription_comment": row["prescription_comment"],
             "version": version_of(row["updated_at"]),
         }
 

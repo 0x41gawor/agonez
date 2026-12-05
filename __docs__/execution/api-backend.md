@@ -55,6 +55,14 @@ and loads, lazily creates the workout snapshot, upserts the exercise snapshot, a
 its set rows from the target revision. Prescription mutations require the session to remain
 pending (`scheduled` or `missed`); they lock once execution starts.
 
+The comment-only `PATCH …/exercise-prescriptions/{trace}` is the one exception, and it is
+deliberate. The gates on the full `PUT` protect the *numbers*: a trained exposure must keep
+the loads the athlete worked against, and only the resolver's target may be given new ones.
+A note changes neither, and the exposure a coach most wants to annotate is one already
+behind them, so the PATCH is open on any exposure of the run. It touches
+`prescription_comment` alone and carries the usual `expected_version`; the version it checks
+is `exposures[].prescription.version`, which the exercise-trace read now exposes.
+
 ## Readiness resolver
 
 `domain.resolve_next()` is the sole implementation used by queue reads, exercise-trace
@@ -86,8 +94,9 @@ compare `expected_version`, and return `409 version_conflict` with `details.curr
 
 The supplied contract requires a version for the workout-comment PATCH but does not expose
 that resource's version in any read DTO. The implementation therefore adds the documented
-field `next.prescription.workout_prescription_version`. This is the only response-field
-extension. The PATCH response also returns its new version.
+field `next.prescription.workout_prescription_version`. The PATCH response also returns its
+new version. `exposures[].prescription.version` is the second such extension, added for the
+same reason: the exposure-comment PATCH needs a version its caller can have read.
 
 ## Missed sessions
 
@@ -141,6 +150,7 @@ and automated progression remain `null`/unimplemented.
 | `GET /plan-runs/{id}/exercise-traces/{trace}` | implemented |
 | `GET /plan-runs/{id}/exercise-traces/{trace}/next` | implemented |
 | `PUT /plan-runs/{id}/sessions/{session}/exercise-prescriptions/{trace}` | implemented |
+| `PATCH /plan-runs/{id}/sessions/{session}/exercise-prescriptions/{trace}` | addition: comment-only write, open on historical exposures |
 | `DELETE /plan-runs/{id}/sessions/{session}/exercise-prescriptions/{trace}` | implemented |
 | `PATCH /plan-runs/{id}/sessions/{session}/prescription` | implemented with documented version-field extension |
 | `GET /plan-runs/{id}/workout-traces` | implemented |

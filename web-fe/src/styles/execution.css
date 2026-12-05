@@ -200,7 +200,20 @@
 .trace-set-cell.actual.positive { color: var(--execPositive); }
 .trace-set-cell.draft { background: repeating-linear-gradient(135deg, var(--panel2) 0 6px, var(--panel) 6px 12px); }
 .trace-set-cell i { color: var(--accent); font-size: 8px; font-style: normal; }
+/* The set carries a note; the note itself stays in the expander. `currentColor` keeps the dot
+   on the prescription hue in the PRESCR row and on the divergence colour in the ACTUAL one. */
+.trace-set-cell .set-comment-dot { width: 5px; height: 5px; flex: none; margin-bottom: 8px; border-radius: 50%; background: currentColor; opacity: .7; }
+.trace-exposure-label > button { position: relative; }
+.set-comment-count { position: absolute; top: -2px; right: -3px; min-width: 11px; padding: 0 2px; border-radius: 6px; background: var(--execPrescription); color: var(--bg); font-family: 'Geist Mono', monospace; font-size: 7.5px; font-style: normal; line-height: 11px; text-align: center; }
 .trace-comment-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 5px 10px; font-size: 11.5px; }
+.trace-comment-cell .comment-open { width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: text; }
+.trace-comment-cell .comment-open:hover, .trace-comment-cell .comment-open:focus-visible { text-decoration: underline dotted; text-underline-offset: 3px; }
+.comment-editor { min-height: 46px; resize: vertical; font-family: inherit; }
+.comment-editor-actions { display: flex; align-items: center; gap: 4px; }
+.comment-editor-actions button { width: 22px; height: 22px; padding: 0; border: 1px solid var(--border2); border-radius: 5px; background: var(--inputBg); color: var(--text2); }
+.comment-editor-actions button:first-child { color: var(--execPositive); }
+.comment-editor-actions em { color: var(--text3); font-size: 10px; font-style: normal; }
+.comment-editor-actions em.comment-editor-error { color: var(--execNegative); }
 .trace-comment-cell small { color: var(--text3); font-family: 'Geist Mono', monospace; font-size: 8px; text-transform: uppercase; }
 .trace-span-state { display: flex; align-items: center; padding: 0 10px; color: var(--text3); font-size: 11.5px; }
 .trace-span-state.skipped, .trace-span-state.cancelled { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--text3) 10%, transparent) 6px 12px); }
@@ -213,6 +226,7 @@
 .trace-exposure-detail table { width: 100%; border-collapse: collapse; }
 .trace-exposure-detail th, .trace-exposure-detail td { padding: 4px 10px 4px 0; border-bottom: 1px solid var(--border); font-size: 10.5px; text-align: left; }
 .trace-exposure-detail th { color: var(--text3); font-family: 'Geist Mono', monospace; text-transform: uppercase; }
+.trace-exposure-detail td i { margin-left: 3px; color: var(--accent); font-size: 8px; font-style: normal; }
 .next-row { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); background: var(--accentDim); color: var(--accent2) !important; }
 .prescription-editor { position: sticky; top: 52px; display: flex; flex: 0 0 384px; max-height: calc(100vh - 52px); align-self: flex-start; flex-direction: column; overflow-y: auto; border-left: 1px solid var(--border); background: var(--bg2); }
 .editor-header { display: flex; justify-content: space-between; gap: 10px; padding: 14px 18px 12px; border-bottom: 1px solid var(--border); }

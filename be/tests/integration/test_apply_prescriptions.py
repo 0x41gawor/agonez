@@ -873,3 +873,64 @@ async def test_t_imm_02_released_revisions_stay_as_applied_through_a_lifecycle(
     )
     assert {row["status"] for row in statuses} == {"RELEASED"}
     assert len(statuses) == len(captured) - 1
+
+
+# --- T-INT-RX-13: annotating a historical exposure ------------------------------------------
+
+
+async def test_int_rx_13_a_comment_only_write_reaches_a_locked_exposure(
+    client: httpx.AsyncClient,
+    db: AsyncConnection,
+    clock: FrozenClock,
+    week: dict[str, Any],
+    slugs: list[str],
+) -> None:
+    """The loads of a trained exposure are frozen; the coach's note on it is not.
+
+    ``PUT`` refuses the session outright once it is no longer ``scheduled``/``missed``.
+    ``PATCH`` is the way back in, and it must leave every prescribed load alone.
+    """
+    run = await create_run(client, db, week["revision_id"], clock, 2)
+    bench = await exercise_track(db, run, "Push A", slugs[0])
+    saved = await save_analysis(client, run, bench, BENCH_LOADS, comment="Keep the bar slow")
+    session_id = saved["session_id"]
+    await perform(client, clock, run, (await sessions_of(db, run.run_id))[("Push A", 1)])
+    before = (await exercise_rows(db, session_id))[0]
+    patch = f"{RUNS}/{run.run_id}/sessions/{session_id}/exercise-prescriptions/{bench}"
+
+    # The full write is closed: that is what makes a comment-only route worth having.
+    refused = await client.put(
+        patch,
+        json={
+            "based_on_exercise_performance_id": None,
+            "prescription_comment": "Too late",
+            "sets": [{"ordinal": index, "load_kg": 60.0} for index in range(len(BENCH_LOADS))],
+        },
+    )
+    assert expect(refused, 409)["error"]["code"] == "session_locked"
+
+    written = expect(
+        await client.patch(
+            patch,
+            json={
+                "prescription_comment": "He was short on sleep",
+                "expected_version": saved["version"],
+            },
+        )
+    )
+
+    after = (await exercise_rows(db, session_id))[0]
+    assert written["prescription_comment"] == "He was short on sleep"
+    assert after["prescription_comment"] == "He was short on sleep"
+    assert [item["load"] for item in after["sets"]] == [item["load"] for item in before["sets"]]
+    assert after["updated_at"] > before["updated_at"]
+
+    # The version moved with the write, so the stale one the page still holds is refused.
+    stale = await client.patch(
+        patch, json={"prescription_comment": "Third", "expected_version": saved["version"]}
+    )
+    assert expect(stale, 409)["error"]["code"] == "version_conflict"
+    assert expect(stale, 409)["error"]["details"]["current"]["version"] == written["version"]
+    assert (await exercise_rows(db, session_id))[0]["prescription_comment"] == (
+        "He was short on sleep"
+    )

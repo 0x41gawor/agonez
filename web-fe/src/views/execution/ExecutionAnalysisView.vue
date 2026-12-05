@@ -33,6 +33,8 @@ const saving = ref(false)
 const saveErrorCode = ref<string | null>(null)
 const queueOpen = ref(false)
 const savedMessage = ref('')
+const commentSaving = ref<number | null>(null)
+const commentError = ref<string | null>(null)
 const setupOpen = ref(false)
 const setupDirty = ref(false)
 const setupSavingExerciseId = ref<number | null>(null)
@@ -136,6 +138,26 @@ function confirmSetupNavigation(): boolean {
   return !setupDirty.value || window.confirm(t('execution.setup.confirmDiscard'))
 }
 
+/** The exposure note, the one prescription write a historical session still accepts. */
+async function saveExposureComment(payload: { sessionId: number; version: string; text: string | null }): Promise<void> {
+  if (!trace.value || commentSaving.value != null) return
+  commentSaving.value = payload.sessionId
+  commentError.value = null
+  try {
+    await executionApi.savePrescriptionComment(context.runId.value, payload.sessionId, trace.value.trace.exercise_trace_id, {
+      prescription_comment: payload.text,
+      expected_version: payload.version,
+    })
+    await loadTrace(true)
+    savedMessage.value = t('execution.analysis.commentSaved')
+  } catch (caught) {
+    const code = caught instanceof ApiError ? caught.code : null
+    commentError.value = t(code === 'version_conflict' ? 'execution.analysis.commentConflict' : 'execution.analysis.commentError')
+  } finally {
+    commentSaving.value = null
+  }
+}
+
 async function save(advance = false): Promise<void> {
   if (!trace.value?.next?.target || !draft.value || saving.value) return
   const values = draft.value.loads.map(parseLoad)
@@ -227,7 +249,7 @@ watch(selectedTraceId, () => void loadTrace(), { immediate: true })
           @save="saveSetupNote"
         />
         <LoadPerSetStrip :trace="trace" :draft="draft" />
-        <ExerciseTraceTable :trace="trace" :draft="draft" />
+        <ExerciseTraceTable :trace="trace" :draft="draft" :comment-saving="commentSaving" :comment-error="commentError" @comment="saveExposureComment" />
       </template>
     </section>
     <PrescriptionEditor v-if="trace" :trace="trace" :draft="draft" :saving="saving" :error-code="saveErrorCode" @load="setLoad" @comment="setComment" @prescription-comment="setPrescriptionComment" @selected="setSelected" @selected-all="setAllSelected" @replace-loads="replaceLoads" @step-all="stepAll" @apply="applyBulk" @discard="discard" @save="save(false)" @save-next="save(true)" @reload="loadTrace(true)" />

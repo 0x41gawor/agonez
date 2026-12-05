@@ -36,6 +36,8 @@ from agonez_api.modules.execution.schemas import (
     EventDTO,
     EventListResponse,
     EventPatch,
+    ExercisePrescriptionCommentPatch,
+    ExercisePrescriptionCommentResponse,
     ExercisePrescriptionPut,
     ExerciseTraceResponse,
     LoadSeriesResponse,
@@ -308,6 +310,29 @@ class ExecutionService:
             plan_run_id=plan_run_id,
             session_id=session_id,
             exercise_track_id=exercise_track_id,
+        )
+
+    async def update_exercise_prescription_comment(
+        self,
+        *,
+        plan_run_id: int,
+        session_id: int,
+        exercise_track_id: int,
+        payload: ExercisePrescriptionCommentPatch,
+    ) -> ExercisePrescriptionCommentResponse:
+        written = await self._repository.update_exercise_prescription_comment(
+            plan_run_id=plan_run_id,
+            session_id=session_id,
+            exercise_track_id=exercise_track_id,
+            payload=payload,
+        )
+        return ExercisePrescriptionCommentResponse.model_validate(
+            {
+                "exercise_prescription_id": written["id"],
+                "prescription_comment": written["prescription_comment"],
+                "version": version_of(written["updated_at"]),
+                "updated_at": written["updated_at"],
+            }
         )
 
     async def update_workout_prescription_comment(
@@ -1285,6 +1310,7 @@ class ExecutionService:
                     },
                     "prescription": {
                         "exercise_prescription_id": prescription["id"],
+                        "version": version_of(prescription["updated_at"]),
                         "exercise": self._exercise_ref(
                             prescription["prescribed_exercise_id"],
                             prescription["prescribed_exercise_slug"],

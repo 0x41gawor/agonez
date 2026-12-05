@@ -106,7 +106,7 @@ export default {
       setSkipped: 'set skipped', notSynced: 'not synced', additional: '+ADD', missed: 'Missed', cancelled: 'Cancelled', scheduled: 'Scheduled', inProgress: 'In progress',
       substituted: 'Substituted: {exercise}', exerciseSkipped: 'Exercise skipped — no sets performed', noComment: 'No comment',
       revision: 'Plan revision r{from} → r{to}', revisionBody: 'Effective from MC{mc} · {date}. {changes}. Same exercise trace continues.', compare: 'Compare revisions',
-      expand: 'Expand MC{mc} details', collapse: 'Collapse MC{mc} details', session: 'Session', recorded: 'Recorded', setComment: 'Set comment',
+      expand: 'Expand MC{mc} details', collapse: 'Collapse MC{mc} details', session: 'Session', recorded: 'Recorded', setComment: 'Set comment', prescrComment: 'Prescr comment', athleteComment: 'Athlete comment', hasSetComment: 'This set has a comment', commentEdit: 'Double-click to write a note on this exposure', commentPlaceholder: 'Your note on this exposure', commentLabel: 'Note on this exposure', commentAccept: 'Save the note', commentRevert: 'Discard the changes', commentSaving: 'Saving…', commentSaved: 'Note saved', commentError: 'The note could not be saved.', commentConflict: 'This note changed elsewhere. Reload the trace before editing it again.',
       performanceAfterSync: 'Performance appears after the session is synced from mobile.',
       flags: { substituted: 'Substituted', skipped: 'Skipped', additional_set: 'Additional set', reps_below_range: 'Reps below range', reps_at_floor: 'Reps at range floor', top_of_range: 'Top of range', load_reduced: 'Load reduced', personal_record: 'Personal record' },
     },

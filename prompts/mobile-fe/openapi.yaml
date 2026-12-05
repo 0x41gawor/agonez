@@ -1587,6 +1587,70 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+    patch:
+      tags:
+      - Execution
+      summary: Update Exercise Prescription Comment
+      description: 'Annotate an exposure''s prescription without touching its loads.
+
+
+        Open on any exposure of the run, including historical ones, which the full
+
+        ``PUT`` refuses with ``session_locked``.'
+      operationId: update_exercise_prescription_comment_api_v1_exec_plan_runs__plan_run_id__sessions__session_id__exercise_prescriptions__exercise_trace_id__patch
+      parameters:
+      - name: plan_run_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          title: Plan Run Id
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          title: Session Id
+      - name: exercise_trace_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          title: Exercise Trace Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExercisePrescriptionCommentPatch'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExercisePrescriptionCommentResponse'
+        '404':
+          description: Execution resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Execution state conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Execution request validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/exec/plan-runs/{plan_run_id}/sessions/{session_id}/prescription:
     patch:
       tags:
@@ -5068,6 +5132,50 @@ components:
       - rev
       - sets
       title: ExercisePerformance
+    ExercisePrescriptionCommentPatch:
+      properties:
+        prescription_comment:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Prescription Comment
+        expected_version:
+          type: string
+          title: Expected Version
+      additionalProperties: false
+      type: object
+      required:
+      - prescription_comment
+      - expected_version
+      title: ExercisePrescriptionCommentPatch
+      description: 'Comment-only write. Unlike the full ``PUT`` this is allowed on a historical
+
+        exposure: the coach is annotating what was prescribed, and every load stays frozen.'
+    ExercisePrescriptionCommentResponse:
+      properties:
+        exercise_prescription_id:
+          type: integer
+          title: Exercise Prescription Id
+        prescription_comment:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Prescription Comment
+        version:
+          type: string
+          title: Version
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      additionalProperties: false
+      type: object
+      required:
+      - exercise_prescription_id
+      - prescription_comment
+      - version
+      - updated_at
+      title: ExercisePrescriptionCommentResponse
     ExercisePrescriptionPut:
       properties:
         based_on_exercise_performance_id:
@@ -5455,6 +5563,9 @@ components:
         exercise_prescription_id:
           type: integer
           title: Exercise Prescription Id
+        version:
+          type: string
+          title: Version
         exercise:
           $ref: '#/components/schemas/ExerciseRef'
         plan_comment:
@@ -5481,6 +5592,7 @@ components:
       type: object
       required:
       - exercise_prescription_id
+      - version
       - exercise
       - plan_comment
       - prescription_comment

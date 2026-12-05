@@ -18,6 +18,8 @@ from agonez_api.modules.execution.schemas import (
     EventDTO,
     EventListResponse,
     EventPatch,
+    ExercisePrescriptionCommentPatch,
+    ExercisePrescriptionCommentResponse,
     ExercisePrescriptionPut,
     ExerciseTraceResponse,
     LoadSeriesResponse,
@@ -304,6 +306,31 @@ async def delete_exercise_prescription(
         exercise_track_id=exercise_trace_id,
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.patch(
+    "/plan-runs/{plan_run_id}/sessions/{session_id}/exercise-prescriptions/{exercise_trace_id}",
+    response_model=ExercisePrescriptionCommentResponse,
+    responses=ERROR_RESPONSES,
+)
+async def update_exercise_prescription_comment(
+    plan_run_id: Identifier,
+    session_id: Identifier,
+    exercise_trace_id: Identifier,
+    payload: Annotated[ExercisePrescriptionCommentPatch, Body()],
+    service: Annotated[ExecutionService, Depends(get_execution_service)],
+) -> ExercisePrescriptionCommentResponse:
+    """Annotate an exposure's prescription without touching its loads.
+
+    Open on any exposure of the run, including historical ones, which the full
+    ``PUT`` refuses with ``session_locked``.
+    """
+    return await service.update_exercise_prescription_comment(
+        plan_run_id=plan_run_id,
+        session_id=session_id,
+        exercise_track_id=exercise_trace_id,
+        payload=payload,
+    )
 
 
 @router.patch(

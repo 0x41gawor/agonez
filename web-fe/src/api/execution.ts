@@ -2,7 +2,8 @@ import { ApiError, deleteRequest, getJson, patchJson, postJson, putJson } from '
 import type {
   AnalysisQueue, CalendarResponse, EventDTO, EventListResponse, ExerciseTraceResponse,
   LoadSeriesResponse, MicrocycleClassification, MicrocycleTimeline, PlanRunListResponse,
-  PlanRunOverview, PlanRunPreview, PlanRunStatus, PrescriptionPut, PrescriptionWriteResponse,
+  PlanRunOverview, PlanRunPreview, PlanRunStatus, PrescriptionCommentPatch, PrescriptionCommentWritten,
+  PrescriptionPut, PrescriptionWriteResponse,
   RunPlanApplyRequest, RunPlanApplyResult, RunPlanDiscardRequest, RunPlanErrorCode,
   RunPlanErrorDetails, RunPlanState, SessionStatus, SetupNotePut, SetupNoteWritten,
   WorkoutTraceList, WorkoutTraceResponse,
@@ -22,6 +23,7 @@ export const executionApi = {
   exerciseTrace: (runId: number, traceId: number, signal?: AbortSignal) => getJson<ExerciseTraceResponse>(`${root}/${runId}/exercise-traces/${traceId}`, undefined, signal),
   saveSetupNote: (runId: number, traceId: number, payload: SetupNotePut, signal?: AbortSignal) => putJson<SetupNoteWritten>(`${root}/${runId}/exercise-traces/${traceId}/setup-note`, payload, signal),
   savePrescription: (runId: number, sessionId: number, traceId: number, payload: PrescriptionPut, signal?: AbortSignal) => putJson<PrescriptionWriteResponse>(`${root}/${runId}/sessions/${sessionId}/exercise-prescriptions/${traceId}`, payload, signal),
+  savePrescriptionComment: (runId: number, sessionId: number, traceId: number, payload: PrescriptionCommentPatch, signal?: AbortSignal) => patchJson<PrescriptionCommentWritten>(`${root}/${runId}/sessions/${sessionId}/exercise-prescriptions/${traceId}`, payload, signal),
   deletePrescription: (runId: number, sessionId: number, traceId: number, signal?: AbortSignal) => deleteRequest(`${root}/${runId}/sessions/${sessionId}/exercise-prescriptions/${traceId}`, signal),
   workoutTraces: (runId: number, signal?: AbortSignal) => getJson<WorkoutTraceList>(`${root}/${runId}/workout-traces`, undefined, signal),
   workoutTrace: (runId: number, traceId: number, signal?: AbortSignal) => getJson<WorkoutTraceResponse>(`${root}/${runId}/workout-traces/${traceId}`, undefined, signal),

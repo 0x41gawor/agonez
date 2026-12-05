@@ -53,6 +53,7 @@ function exposure(ordinal: number, status: SessionStatus, prescribedLoad: number
     session: { session_id: ordinal, scheduled_date: date, status, completion_mode: status === 'completed' ? 'as_prescribed' : null },
     prescription: {
       exercise_prescription_id: ordinal,
+      version: `2026-10-0${ordinal}T09:00:00+00:00`,
       exercise: trace.trace.current_plan.exercise,
       plan_comment: null,
       prescription_comment: null,
@@ -298,6 +299,57 @@ describe('Execution critical workflows', () => {
     // A target the editor cannot write to keeps its exposure: the NEXT row only says why.
     const locked = { ...saved, next: { ...next, state: 'locked' as const } }
     expect(mount(ExerciseTraceTable, { props: { trace: locked, draft } }).findAll('.trace-exposure-label:not(.next-row)')).toHaveLength(2)
+  })
+
+  it('opens the exposure note on a double click and writes it with the version it was read at', async () => {
+    const annotated = structuredClone(trace)
+    annotated.exposures = [exposure(1, 'completed', 65, [65, 65, 65])]
+    annotated.exposures[0]!.prescription.prescription_comment = 'Keep the bar slow'
+    const wrapper = mount(ExerciseTraceTable, { props: { trace: annotated, draft: undefined, commentSaving: null, commentError: null } })
+    const cell = wrapper.get('.trace-comment-cell.prescribed')
+
+    // One click does nothing: the cell is read until it is asked twice.
+    await cell.get('.comment-open').trigger('click')
+    expect(wrapper.find('textarea').exists()).toBe(false)
+
+    await cell.get('.comment-open').trigger('dblclick')
+    const editor = wrapper.get<HTMLTextAreaElement>('textarea')
+    expect(editor.element.value).toBe('Keep the bar slow')
+
+    await editor.setValue('He was short on sleep')
+    await wrapper.get('.comment-editor-actions button').trigger('click')
+    expect(wrapper.emitted('comment')).toEqual([[{ sessionId: 1, version: '2026-10-01T09:00:00+00:00', text: 'He was short on sleep' }]])
+
+    // A refused write keeps the editor open over what was typed; a clean one closes it.
+    await wrapper.setProps({ commentSaving: 1 })
+    await wrapper.setProps({ commentSaving: null, commentError: 'Nope' })
+    expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('He was short on sleep')
+    await wrapper.setProps({ commentSaving: 1 })
+    await wrapper.setProps({ commentSaving: null, commentError: null })
+    expect(wrapper.find('textarea').exists()).toBe(false)
+  })
+
+  it('marks the sets that carry a comment and shows both sides of it once expanded', async () => {
+    const annotated = structuredClone(trace)
+    annotated.exposures = [exposure(1, 'completed', 65, [65, 65, 65])]
+    const only = annotated.exposures[0]!
+    only.prescription.sets[1]!.comment = 'Pause on the chest'
+    only.performance!.sets[2]!.comment = 'Grinder'
+    // An unperformed week still lists its prescribed sets, which the old detail table could not.
+    annotated.exposures.push(exposure(2, 'missed', 70, null))
+
+    const wrapper = mount(ExerciseTraceTable, { props: { trace: annotated, draft: undefined } })
+    expect(wrapper.findAll('.set-comment-dot')).toHaveLength(2)
+    expect(wrapper.get('.set-comment-count').text()).toBe('2')
+
+    await wrapper.findAll('.trace-exposure-label > button')[0]!.trigger('click')
+    const rows = wrapper.findAll('.trace-exposure-detail tbody tr')
+    expect(rows).toHaveLength(3)
+    expect(rows[1]!.text()).toContain('Pause on the chest')
+    expect(rows[2]!.text()).toContain('Grinder')
+
+    await wrapper.findAll('.trace-exposure-label > button')[1]!.trigger('click')
+    expect(wrapper.findAll('.trace-exposure-detail')[1]!.findAll('tbody tr')).toHaveLength(3)
   })
 
   it('edits the current standing setup note with its revision', async () => {

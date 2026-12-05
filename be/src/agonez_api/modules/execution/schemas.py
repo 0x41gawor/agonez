@@ -538,6 +538,7 @@ class ExposureSession(APIModel):
 
 class ExposurePrescription(APIModel):
     exercise_prescription_id: int
+    version: str
     exercise: ExerciseRef
     plan_comment: str | None
     prescription_comment: str | None
@@ -658,6 +659,21 @@ class ExercisePrescriptionPut(APIModel):
 class PrescriptionWriteResponse(APIModel):
     next: NextPrescription
     workout_prescription_completeness: PrescriptionCompleteness
+
+
+class ExercisePrescriptionCommentPatch(APIModel):
+    """Comment-only write. Unlike the full ``PUT`` this is allowed on a historical
+    exposure: the coach is annotating what was prescribed, and every load stays frozen."""
+
+    prescription_comment: str | None
+    expected_version: str
+
+
+class ExercisePrescriptionCommentResponse(APIModel):
+    exercise_prescription_id: int
+    prescription_comment: str | None
+    version: str
+    updated_at: datetime
 
 
 class WorkoutPrescriptionPatch(APIModel):
