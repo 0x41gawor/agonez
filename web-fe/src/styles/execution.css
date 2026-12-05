@@ -128,8 +128,12 @@
 .queue-state.saved { color: var(--execCompleted); }
 .analysis-trace { flex: 1 1 auto; min-width: 0; }
 .trace-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 16px 22px 12px; border-bottom: 1px solid var(--border); }
-.trace-identity { display: flex; min-width: 0; gap: 13px; }
-.trace-exercise-thumb { flex: 0 0 auto; width: 54px; height: 54px; overflow: hidden; border: 1px solid var(--border); border-radius: 9px; background: var(--bg2); }
+.trace-identity { display: flex; min-width: 0; align-items: flex-start; gap: 13px; }
+/* The nudge is the eyebrow's half-leading: it puts the thumbnail's top edge on the cap
+   height of the first line rather than on its line box, which sits a few pixels higher.
+   Anchored to the first line, not centred on the block, so a wrapped plan note below
+   cannot drift the picture away from the name it belongs to. */
+.trace-exercise-thumb { flex: 0 0 auto; width: 54px; height: 54px; margin-top: 5px; overflow: hidden; border: 1px solid var(--border); border-radius: 9px; background: var(--bg2); }
 .trace-exercise-thumb img, .trace-exercise-thumb .placeholder-media { width: 100%; height: 100%; object-fit: cover; }
 .trace-exercise-thumb .placeholder-media { padding: 4px; font-size: 7px; }
 .trace-identity-copy { min-width: 0; }
@@ -490,7 +494,7 @@
   .execution-tabs { padding-inline: 12px; }
   .execution-overview, .exec-page, .loads-content { padding: 14px 12px 48px; }
   .trace-header { flex-direction: column; padding-inline: 14px; }
-  .trace-exercise-thumb { width: 42px; height: 42px; }
+  .trace-exercise-thumb { width: 42px; height: 42px; margin-top: 4px; }
   .trace-header-actions { width: 100%; justify-content: space-between; }
   .setup-note-trigger { min-width: 0; flex: 1 1 auto; }
   .setup-note-panel { padding-inline: 14px; }

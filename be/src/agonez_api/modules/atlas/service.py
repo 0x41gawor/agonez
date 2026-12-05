@@ -73,10 +73,13 @@ class AtlasService:
             offset=(page - 1) * per_page,
             locale=locale,
         )
+        # A grid renders a page of these at card size, so it asks for the previews: the
+        # originals average two megabytes, and the detail hero below is the one place
+        # that wants the full picture.
         items = [
             ExerciseListItem(
                 **row,
-                image_url=self._media.image_url("exercises", row["slug"]),
+                image_url=self._media.preview_url("exercises", row["slug"]),
             )
             for row in rows
         ]
@@ -139,10 +142,11 @@ class AtlasService:
 
     async def list_exercise_catalog(self, *, locale: str = "en") -> ExerciseCatalogResponse:
         rows = await self._repository.list_exercise_catalog(locale=locale)
+        # The whole catalog in one response, drawn as 48px thumbnails in the plan editor.
         items = [
             ExerciseCatalogItem(
                 **row,
-                image_url=self._media.image_url("exercises", row["slug"]),
+                image_url=self._media.preview_url("exercises", row["slug"]),
             )
             for row in rows
         ]

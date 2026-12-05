@@ -139,8 +139,9 @@ class FakeRepository:
 @pytest.fixture
 def service(tmp_path: Path) -> AtlasService:
     exercise_dir = tmp_path / "exercises"
-    exercise_dir.mkdir()
+    (exercise_dir / "shrunk").mkdir(parents=True)
     (exercise_dir / "dragon_flag.png").write_bytes(b"png")
+    (exercise_dir / "shrunk" / "dragon_flag.webp").write_bytes(b"webp")
     return AtlasService(  # type: ignore[arg-type]
         FakeRepository(),
         MediaResolver(root=tmp_path, url_prefix="/media"),
@@ -162,7 +163,8 @@ async def test_exercise_list_is_shaped_for_the_contract(service: AtlasService) -
 
     assert response.total == 1
     assert response.facets.body_part == {"Core": 1}
-    assert response.items[0].image_url == "/media/exercises/dragon_flag.png"
+    # A card grid takes the preview; the detail hero is the one place that loads the original.
+    assert response.items[0].image_url == "/media/exercises/shrunk/dragon_flag.webp"
     assert response.items[0].has_engine_vectors is True
     assert response.items[0].created_at.isoformat() == "2026-08-20T10:00:00+00:00"
     assert response.items[0].updated_at.isoformat() == "2026-08-21T10:00:00+00:00"
@@ -184,7 +186,7 @@ async def test_exercise_catalog_returns_all_editor_fields_without_pagination(
     assert response.items[0].systemic_propulsive_fcsa_demand == 115
     assert response.items[0].default_load_step_kg == 2.5
     assert response.items[0].recommended_rep_profile.high_load is None
-    assert response.items[0].image_url == "/media/exercises/dragon_flag.png"
+    assert response.items[0].image_url == "/media/exercises/shrunk/dragon_flag.webp"
 
 
 async def test_related_exercises_put_measured_values_first(service: AtlasService) -> None:
