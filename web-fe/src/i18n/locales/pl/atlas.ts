@@ -88,7 +88,7 @@ export default {
       massReference: 'Źródło masy', type: 'Typ', optimalFiberLength: 'Optymalna długość włókna', pennationAngle: 'Kąt pennacji',
       smhFactor: 'Współczynnik SMH', strengthCurve: 'Krzywa siły', leveragePeak: 'Szczyt dźwigni', projectedFcsaShort: 'Prog. FCSA',
       fiberComposition: 'Skład włókien', typeI: 'Typ I', typeII: 'Typ II',
-      relatedTitle: 'Ćwiczenia angażujące ten mięsień', byTarget: 'według kategorii docelowej',
+      relatedEtu: 'ETU', relatedTitle: 'Ćwiczenia angażujące ten mięsień', byTarget: 'według kategorii docelowej',
       noRelations: 'Brak zmierzonych lub opartych o kategorię docelową powiązań ćwiczeń.',
       videos: 'Filmy demonstracyjne', addVideo: 'Dodaj film', addVideoLabel: 'Dodaj film demonstracyjny', youtubeLink: 'Link YouTube', pasteYoutube: 'Wklej link YouTube',
       saving: 'Zapisywanie…', save: 'Zapisz', cancel: 'Anuluj', invalidYoutube: 'Wklej prawidłowy link do filmu YouTube.', videoSaveFailed: 'Nie udało się zapisać filmu.',

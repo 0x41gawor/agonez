@@ -88,7 +88,7 @@ export default {
       massReference: 'Massareferentie', type: 'Type', optimalFiberLength: 'Optimale vezellengte', pennationAngle: 'Pennatiehoek',
       smhFactor: 'SMH-factor', strengthCurve: 'Krachtcurve', leveragePeak: 'Hefboompiek', projectedFcsaShort: 'Geschat. FCSA',
       fiberComposition: 'Vezelsamenstelling', typeI: 'Type I', typeII: 'Type II',
-      relatedTitle: 'Oefeningen die deze spier trainen', byTarget: 'op doelcategorie',
+      relatedEtu: 'ETU', relatedTitle: 'Oefeningen die deze spier trainen', byTarget: 'op doelcategorie',
       noRelations: 'Er zijn geen gemeten of op doelcategorie gebaseerde koppelingen met oefeningen.',
       videos: 'Demonstratievideo’s', addVideo: 'Video toevoegen', addVideoLabel: 'Een demonstratievideo toevoegen', youtubeLink: 'YouTube-link', pasteYoutube: 'Plak een YouTube-link',
       saving: 'Opslaan…', save: 'Opslaan', cancel: 'Annuleren', invalidYoutube: 'Plak een geldige link naar een YouTube-video.', videoSaveFailed: 'De video kon niet worden opgeslagen.',

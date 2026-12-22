@@ -61,7 +61,7 @@ export default {
       optimalFiberLength: 'Longitud óptima de fibra', pennationAngle: 'Ángulo de penación', smhFactor: 'Factor SMH',
       strengthCurve: 'Curva de fuerza', leveragePeak: 'Pico de palanca', projectedFcsaShort: 'FCSA proy.',
       fiberComposition: 'Composición de fibras', typeI: 'Tipo I', typeII: 'Tipo II',
-      relatedTitle: 'Ejercicios dirigidos a este músculo', byTarget: 'por categoría objetivo',
+      relatedEtu: 'ETU', relatedTitle: 'Ejercicios dirigidos a este músculo', byTarget: 'por categoría objetivo',
       noRelations: 'No hay relaciones de ejercicios medidas ni por categoría objetivo.',
       videos: 'Vídeos de demostración', addVideo: 'Añadir vídeo', addVideoLabel: 'Añadir un vídeo de demostración',
       youtubeLink: 'Enlace de YouTube', pasteYoutube: 'Pega un enlace de YouTube', saving: 'Guardando…', save: 'Guardar',

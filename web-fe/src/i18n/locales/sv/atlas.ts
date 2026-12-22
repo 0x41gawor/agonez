@@ -88,7 +88,7 @@ export default {
       massReference: 'Massreferens', type: 'Typ', optimalFiberLength: 'Optimal fiberlängd', pennationAngle: 'Pennationsvinkel',
       smhFactor: 'SMH-faktor', strengthCurve: 'Styrkekurva', leveragePeak: 'Hävstångstopp', projectedFcsaShort: 'Ber. FCSA',
       fiberComposition: 'Fibersammansättning', typeI: 'Typ I', typeII: 'Typ II',
-      relatedTitle: 'Övningar som tränar den här muskeln', byTarget: 'efter målkategori',
+      relatedEtu: 'ETU', relatedTitle: 'Övningar som tränar den här muskeln', byTarget: 'efter målkategori',
       noRelations: 'Det finns inga uppmätta eller målkategoribaserade kopplingar till övningar.',
       videos: 'Demonstrationsvideor', addVideo: 'Lägg till video', addVideoLabel: 'Lägg till en demonstrationsvideo', youtubeLink: 'YouTube-länk', pasteYoutube: 'Klistra in en YouTube-länk',
       saving: 'Sparar…', save: 'Spara', cancel: 'Avbryt', invalidYoutube: 'Klistra in en giltig länk till en YouTube-video.', videoSaveFailed: 'Videon kunde inte sparas.',

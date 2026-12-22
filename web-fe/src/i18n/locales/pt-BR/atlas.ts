@@ -88,7 +88,7 @@ export default {
       massReference: 'Referência de massa', type: 'Tipo', optimalFiberLength: 'Comprimento ótimo das fibras', pennationAngle: 'Ângulo de penação',
       smhFactor: 'Fator SMH', strengthCurve: 'Curva de força', leveragePeak: 'Pico de alavanca', projectedFcsaShort: 'FCSA proj.',
       fiberComposition: 'Composição das fibras', typeI: 'Tipo I', typeII: 'Tipo II',
-      relatedTitle: 'Exercícios que trabalham este músculo', byTarget: 'por categoria-alvo',
+      relatedEtu: 'ETU', relatedTitle: 'Exercícios que trabalham este músculo', byTarget: 'por categoria-alvo',
       noRelations: 'Não há relações com exercícios, nem medidas nem por categoria-alvo.',
       videos: 'Vídeos demonstrativos', addVideo: 'Adicionar vídeo', addVideoLabel: 'Adicionar um vídeo demonstrativo', youtubeLink: 'Link do YouTube', pasteYoutube: 'Cole um link do YouTube',
       saving: 'Salvando…', save: 'Salvar', cancel: 'Cancelar', invalidYoutube: 'Cole um link válido de vídeo do YouTube.', videoSaveFailed: 'Não foi possível salvar o vídeo.',

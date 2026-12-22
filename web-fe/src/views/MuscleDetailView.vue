@@ -116,7 +116,7 @@ const groups = computed(() => muscle.value ? [
         </section>
 
         <section class="related-panel panel">
-          <header><h2>{{ $t('atlas.detail.relatedTitle') }}</h2></header>
+          <header><h2>{{ $t('atlas.detail.relatedTitle') }}</h2><span class="mono">{{ $t('atlas.detail.relatedEtu') }}</span></header>
           <div v-if="related.length">
             <RouterLink v-for="item in related" :key="item.slug" class="related-row" :to="{ name: 'exercise-detail', params: { slug: item.slug } }">
               <span><strong>{{ item.name }}</strong><small>{{ prettyToken(item.mechanics_tier) }} · {{ item.name_full }}</small></span>

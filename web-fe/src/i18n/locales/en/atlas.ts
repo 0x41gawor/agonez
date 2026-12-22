@@ -88,7 +88,7 @@ export default {
       massReference: 'Mass reference', type: 'Type', optimalFiberLength: 'Optimal fiber length', pennationAngle: 'Pennation angle',
       smhFactor: 'SMH factor', strengthCurve: 'Strength curve', leveragePeak: 'Leverage peak', projectedFcsaShort: 'Proj. FCSA',
       fiberComposition: 'Fiber composition', typeI: 'Type I', typeII: 'Type II',
-      relatedTitle: 'Exercises targeting this muscle', byTarget: 'by target category',
+      relatedEtu: 'ETU', relatedTitle: 'Exercises targeting this muscle', byTarget: 'by target category',
       noRelations: 'No measured or target-category exercise relationships are available.',
       videos: 'Demonstration videos', addVideo: 'Add video', addVideoLabel: 'Add a demonstration video', youtubeLink: 'YouTube link', pasteYoutube: 'Paste a YouTube link',
       saving: 'Saving…', save: 'Save', cancel: 'Cancel', invalidYoutube: 'Paste a valid YouTube video link.', videoSaveFailed: 'The video could not be saved.',

@@ -61,7 +61,7 @@ export default {
       type: 'Type', optimalFiberLength: 'Longueur optimale des fibres', pennationAngle: 'Angle de pennation',
       smhFactor: 'Facteur SMH', strengthCurve: 'Courbe de force', leveragePeak: 'Pic de levier', projectedFcsaShort: 'FCSA proj.',
       fiberComposition: 'Composition des fibres', typeI: 'Type I', typeII: 'Type II',
-      relatedTitle: 'Exercices ciblant ce muscle', byTarget: 'par catégorie cible',
+      relatedEtu: 'ETU', relatedTitle: 'Exercices ciblant ce muscle', byTarget: 'par catégorie cible',
       noRelations: "Aucune relation d’exercice mesurée ou par catégorie cible n’est disponible.",
       videos: 'Vidéos de démonstration', addVideo: 'Ajouter une vidéo', addVideoLabel: 'Ajouter une vidéo de démonstration',
       youtubeLink: 'Lien YouTube', pasteYoutube: 'Collez un lien YouTube', saving: 'Enregistrement…', save: 'Enregistrer',

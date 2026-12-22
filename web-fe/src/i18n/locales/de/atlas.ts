@@ -61,7 +61,7 @@ export default {
       optimalFiberLength: 'Optimale Faserlänge', pennationAngle: 'Fiederungswinkel', smhFactor: 'SMH-Faktor',
       strengthCurve: 'Kraftkurve', leveragePeak: 'Hebelmaximum', projectedFcsaShort: 'Proj. FCSA',
       fiberComposition: 'Faserzusammensetzung', typeI: 'Typ I', typeII: 'Typ II',
-      relatedTitle: 'Übungen für diesen Muskel', byTarget: 'nach Zielkategorie',
+      relatedEtu: 'ETU', relatedTitle: 'Übungen für diesen Muskel', byTarget: 'nach Zielkategorie',
       noRelations: 'Keine gemessenen oder zielkategoriebasierten Übungsbeziehungen verfügbar.',
       videos: 'Demonstrationsvideos', addVideo: 'Video hinzufügen', addVideoLabel: 'Demonstrationsvideo hinzufügen',
       youtubeLink: 'YouTube-Link', pasteYoutube: 'YouTube-Link einfügen', saving: 'Wird gespeichert…', save: 'Speichern',

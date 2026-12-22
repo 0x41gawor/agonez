@@ -88,7 +88,7 @@ export default {
       massReference: 'Kütle referansı', type: 'Tip', optimalFiberLength: 'Optimal lif uzunluğu', pennationAngle: 'Pennasyon açısı',
       smhFactor: 'SMH çarpanı', strengthCurve: 'Kuvvet eğrisi', leveragePeak: 'Kaldıraç zirvesi', projectedFcsaShort: 'Öng. FCSA',
       fiberComposition: 'Lif bileşimi', typeI: 'Tip I', typeII: 'Tip II',
-      relatedTitle: 'Bu kası hedefleyen egzersizler', byTarget: 'hedef kategoriye göre',
+      relatedEtu: 'ETU', relatedTitle: 'Bu kası hedefleyen egzersizler', byTarget: 'hedef kategoriye göre',
       noRelations: 'Ölçülmüş veya hedef kategoriye dayalı egzersiz ilişkisi bulunmuyor.',
       videos: 'Gösterim videoları', addVideo: 'Video ekle', addVideoLabel: 'Gösterim videosu ekle', youtubeLink: 'YouTube bağlantısı', pasteYoutube: 'Bir YouTube bağlantısı yapıştırın',
       saving: 'Kaydediliyor…', save: 'Kaydet', cancel: 'İptal', invalidYoutube: 'Geçerli bir YouTube video bağlantısı yapıştırın.', videoSaveFailed: 'Video kaydedilemedi.',

@@ -88,7 +88,7 @@ export default {
       massReference: 'Джерело маси', type: 'Тип', optimalFiberLength: 'Оптимальна довжина волокна', pennationAngle: 'Кут перистості',
       smhFactor: 'Коефіцієнт SMH', strengthCurve: 'Крива сили', leveragePeak: 'Пік важеля', projectedFcsaShort: 'Прогн. FCSA',
       fiberComposition: 'Склад волокон', typeI: 'Тип I', typeII: 'Тип II',
-      relatedTitle: 'Вправи, що залучають цей м’яз', byTarget: 'за цільовою категорією',
+      relatedEtu: 'ETU', relatedTitle: 'Вправи, що залучають цей м’яз', byTarget: 'за цільовою категорією',
       noRelations: 'Немає ні виміряних, ні заснованих на цільовій категорії зв’язків із вправами.',
       videos: 'Демонстраційні відео', addVideo: 'Додати відео', addVideoLabel: 'Додати демонстраційне відео', youtubeLink: 'Посилання YouTube', pasteYoutube: 'Встав посилання YouTube',
       saving: 'Збереження…', save: 'Зберегти', cancel: 'Скасувати', invalidYoutube: 'Встав коректне посилання на відео YouTube.', videoSaveFailed: 'Не вдалося зберегти відео.',
