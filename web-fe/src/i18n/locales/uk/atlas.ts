@@ -55,7 +55,7 @@ export default {
     anatomy: {
       label: 'Анатомія', interactive: 'Інтерактивна анатомія', views: 'спереду · ззаду',
       sideLater: '· збоку v2', close: 'Закрити анатомію', relativeExposure: 'Відносна експозиція',
-      lowHigh: 'низька → висока', hoverPrompt: 'Наведи курсор на запис, щоб побачити його на силуеті.',
+      lowHigh: 'низька → висока',
       unavailable: 'Анатомія недоступна', front: 'СПЕРЕДУ', rear: 'ЗЗАДУ',
       relativeIntensity: 'Відносна інтенсивність', fresh: 'відновлено (0 год)', hoursToFresh: '{hours} год до відновлення',
     },
@@ -88,7 +88,7 @@ export default {
       massReference: 'Джерело маси', type: 'Тип', optimalFiberLength: 'Оптимальна довжина волокна', pennationAngle: 'Кут перистості',
       smhFactor: 'Коефіцієнт SMH', strengthCurve: 'Крива сили', leveragePeak: 'Пік важеля', projectedFcsaShort: 'Прогн. FCSA',
       fiberComposition: 'Склад волокон', typeI: 'Тип I', typeII: 'Тип II',
-      relatedTitle: 'Вправи, що залучають цей м’яз', relatedSubtitle: 'виміряне ETU · інакше за цільовою категорією', byTarget: 'за цільовою категорією',
+      relatedTitle: 'Вправи, що залучають цей м’яз', byTarget: 'за цільовою категорією',
       noRelations: 'Немає ні виміряних, ні заснованих на цільовій категорії зв’язків із вправами.',
       videos: 'Демонстраційні відео', addVideo: 'Додати відео', addVideoLabel: 'Додати демонстраційне відео', youtubeLink: 'Посилання YouTube', pasteYoutube: 'Встав посилання YouTube',
       saving: 'Збереження…', save: 'Зберегти', cancel: 'Скасувати', invalidYoutube: 'Встав коректне посилання на відео YouTube.', videoSaveFailed: 'Не вдалося зберегти відео.',
@@ -96,7 +96,6 @@ export default {
       references: 'Джерела', externalReference: 'Зовнішнє джерело', noReferences: 'Зовнішніх джерел ще не збережено.',
       comments: 'Коментарі', noComments: 'Коментарів чи застережень ще не збережено — вони зберігаються окремо від канонічної техніки.',
       muscleBible: 'Біблія м’яза', databaseContent: 'вміст із бази даних', noBible: 'Редакційний вміст для цього м’яза ще не написано.',
-      highlightedStatus: '{name} підсвічено · непов’язану анатомію приглушено',
     },
     technique: {
       title: 'Техніка', subtitle: 'Канонічний посібник із виконання', protocol: 'упорядкований протокол', empty: 'Канонічні інструкції з виконання цієї вправи ще не підготовлено.',

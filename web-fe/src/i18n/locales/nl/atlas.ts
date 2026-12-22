@@ -55,7 +55,7 @@ export default {
     anatomy: {
       label: 'Anatomie', interactive: 'Interactieve anatomie', views: 'voor · achter',
       sideLater: '· zijkant v2', close: 'Anatomie sluiten', relativeExposure: 'Relatieve blootstelling',
-      lowHigh: 'laag → hoog', hoverPrompt: 'Beweeg over een item om het op het lichaam te zien.',
+      lowHigh: 'laag → hoog',
       unavailable: 'Anatomie niet beschikbaar', front: 'VOOR', rear: 'ACHTER',
       relativeIntensity: 'Relatieve intensiteit', fresh: 'hersteld (0 u)', hoursToFresh: '{hours} u tot herstel',
     },
@@ -88,7 +88,7 @@ export default {
       massReference: 'Massareferentie', type: 'Type', optimalFiberLength: 'Optimale vezellengte', pennationAngle: 'Pennatiehoek',
       smhFactor: 'SMH-factor', strengthCurve: 'Krachtcurve', leveragePeak: 'Hefboompiek', projectedFcsaShort: 'Geschat. FCSA',
       fiberComposition: 'Vezelsamenstelling', typeI: 'Type I', typeII: 'Type II',
-      relatedTitle: 'Oefeningen die deze spier trainen', relatedSubtitle: 'gemeten ETU · anders op doel', byTarget: 'op doelcategorie',
+      relatedTitle: 'Oefeningen die deze spier trainen', byTarget: 'op doelcategorie',
       noRelations: 'Er zijn geen gemeten of op doelcategorie gebaseerde koppelingen met oefeningen.',
       videos: 'Demonstratievideo’s', addVideo: 'Video toevoegen', addVideoLabel: 'Een demonstratievideo toevoegen', youtubeLink: 'YouTube-link', pasteYoutube: 'Plak een YouTube-link',
       saving: 'Opslaan…', save: 'Opslaan', cancel: 'Annuleren', invalidYoutube: 'Plak een geldige link naar een YouTube-video.', videoSaveFailed: 'De video kon niet worden opgeslagen.',
@@ -96,7 +96,6 @@ export default {
       references: 'Bronnen', externalReference: 'Externe bron', noReferences: 'Nog geen externe bronnen opgeslagen.',
       comments: 'Opmerkingen', noComments: 'Nog geen opmerkingen of kanttekeningen opgeslagen — die blijven gescheiden van de canonieke techniek.',
       muscleBible: 'Spierbijbel', databaseContent: 'inhoud uit de database', noBible: 'Er is nog geen redactionele inhoud voor deze spier geschreven.',
-      highlightedStatus: '{name} gemarkeerd · niet-gerelateerde anatomie gedimd',
     },
     technique: {
       title: 'Techniek', subtitle: 'Canonieke uitvoeringsgids', protocol: 'geordend protocol', empty: 'Er zijn nog geen canonieke uitvoeringsinstructies voor deze oefening geschreven.',

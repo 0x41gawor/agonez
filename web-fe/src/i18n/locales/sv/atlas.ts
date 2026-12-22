@@ -55,7 +55,7 @@ export default {
     anatomy: {
       label: 'Anatomi', interactive: 'Interaktiv anatomi', views: 'fram · bak',
       sideLater: '· sida v2', close: 'Stäng anatomi', relativeExposure: 'Relativ exponering',
-      lowHigh: 'låg → hög', hoverPrompt: 'Håll muspekaren över en post för att se den på kroppen.',
+      lowHigh: 'låg → hög',
       unavailable: 'Anatomi saknas', front: 'FRAM', rear: 'BAK',
       relativeIntensity: 'Relativ intensitet', fresh: 'återhämtad (0 h)', hoursToFresh: '{hours} h till återhämtning',
     },
@@ -88,7 +88,7 @@ export default {
       massReference: 'Massreferens', type: 'Typ', optimalFiberLength: 'Optimal fiberlängd', pennationAngle: 'Pennationsvinkel',
       smhFactor: 'SMH-faktor', strengthCurve: 'Styrkekurva', leveragePeak: 'Hävstångstopp', projectedFcsaShort: 'Ber. FCSA',
       fiberComposition: 'Fibersammansättning', typeI: 'Typ I', typeII: 'Typ II',
-      relatedTitle: 'Övningar som tränar den här muskeln', relatedSubtitle: 'uppmätt ETU · annars efter målkategori', byTarget: 'efter målkategori',
+      relatedTitle: 'Övningar som tränar den här muskeln', byTarget: 'efter målkategori',
       noRelations: 'Det finns inga uppmätta eller målkategoribaserade kopplingar till övningar.',
       videos: 'Demonstrationsvideor', addVideo: 'Lägg till video', addVideoLabel: 'Lägg till en demonstrationsvideo', youtubeLink: 'YouTube-länk', pasteYoutube: 'Klistra in en YouTube-länk',
       saving: 'Sparar…', save: 'Spara', cancel: 'Avbryt', invalidYoutube: 'Klistra in en giltig länk till en YouTube-video.', videoSaveFailed: 'Videon kunde inte sparas.',
@@ -96,7 +96,6 @@ export default {
       references: 'Källor', externalReference: 'Extern källa', noReferences: 'Inga externa källor har sparats än.',
       comments: 'Kommentarer', noComments: 'Inga kommentarer eller förbehåll har sparats än — de hålls åtskilda från den kanoniska tekniken.',
       muscleBible: 'Muskelbibel', databaseContent: 'innehåll från databasen', noBible: 'Redaktionellt innehåll för den här muskeln har inte skrivits än.',
-      highlightedStatus: '{name} markerad · orelaterad anatomi nedtonad',
     },
     technique: {
       title: 'Teknik', subtitle: 'Kanonisk utförandeguide', protocol: 'ordnat protokoll', empty: 'Kanoniska utförandeinstruktioner har inte skrivits för den här övningen än.',

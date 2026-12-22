@@ -49,13 +49,13 @@ function select(slug: string): void {
         @hover="emit('hover', $event)"
         @select="select"
       />
-      <footer>
+      <footer v-if="vector || status">
         <div v-if="vector" class="anatomy-legend">
           <strong>{{ legendTitle ?? $t('atlas.anatomy.relativeExposure') }}</strong>
           <span :style="{ background: gradient }" />
           <small class="mono">{{ $t('atlas.anatomy.lowHigh') }}</small>
         </div>
-        <p>{{ status ?? $t('atlas.anatomy.hoverPrompt') }}</p>
+        <p v-if="status">{{ status }}</p>
       </footer>
     </div>
   </aside>

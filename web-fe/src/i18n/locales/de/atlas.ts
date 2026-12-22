@@ -24,7 +24,7 @@ export default {
     anatomy: {
       label: 'Anatomie', interactive: 'Interaktive Anatomie', views: 'vorne · hinten', sideLater: '· Seite v2',
       close: 'Anatomie schließen', relativeExposure: 'Relative Belastung', lowHigh: 'niedrig → hoch',
-      hoverPrompt: 'Bewege den Mauszeiger über einen Eintrag, um ihn am Körper anzuzeigen.', unavailable: 'Anatomie nicht verfügbar',
+      unavailable: 'Anatomie nicht verfügbar',
       front: 'VORNE', rear: 'HINTEN', relativeIntensity: 'Relative Intensität', fresh: 'erholt (0 h)',
       hoursToFresh: '{hours} h bis erholt',
     },
@@ -61,7 +61,7 @@ export default {
       optimalFiberLength: 'Optimale Faserlänge', pennationAngle: 'Fiederungswinkel', smhFactor: 'SMH-Faktor',
       strengthCurve: 'Kraftkurve', leveragePeak: 'Hebelmaximum', projectedFcsaShort: 'Proj. FCSA',
       fiberComposition: 'Faserzusammensetzung', typeI: 'Typ I', typeII: 'Typ II',
-      relatedTitle: 'Übungen für diesen Muskel', relatedSubtitle: 'gemessene ETU · Ziel-Fallback', byTarget: 'nach Zielkategorie',
+      relatedTitle: 'Übungen für diesen Muskel', byTarget: 'nach Zielkategorie',
       noRelations: 'Keine gemessenen oder zielkategoriebasierten Übungsbeziehungen verfügbar.',
       videos: 'Demonstrationsvideos', addVideo: 'Video hinzufügen', addVideoLabel: 'Demonstrationsvideo hinzufügen',
       youtubeLink: 'YouTube-Link', pasteYoutube: 'YouTube-Link einfügen', saving: 'Wird gespeichert…', save: 'Speichern',
@@ -72,7 +72,6 @@ export default {
       comments: 'Kommentare', noComments: 'Noch keine kontextbezogenen Kommentare oder Hinweise – getrennt von der kanonischen Technik.',
       muscleBible: 'Muskel-Bibel', databaseContent: 'Datenbankinhalt',
       noBible: 'Für diesen Muskel wurde noch kein redaktioneller Inhalt verfasst.',
-      highlightedStatus: '{name} hervorgehoben · nicht betroffene Anatomie abgeblendet',
     },
     technique: {
       title: 'Technik', subtitle: 'Kanonischer Ausführungsleitfaden', protocol: 'geordnetes Protokoll',

@@ -55,7 +55,7 @@ export default {
     anatomy: {
       label: 'Anatomia', interactive: 'Anatomia interattiva', views: 'fronte · retro',
       sideLater: '· lato v2', close: 'Chiudi anatomia', relativeExposure: 'Esposizione relativa',
-      lowHigh: 'bassa → alta', hoverPrompt: 'Passa il cursore su una voce per vederla sul corpo.',
+      lowHigh: 'bassa → alta',
       unavailable: 'Anatomia non disponibile', front: 'FRONTE', rear: 'RETRO',
       relativeIntensity: 'Intensità relativa', fresh: 'recuperato (0 h)', hoursToFresh: '{hours} h al recupero',
     },
@@ -88,7 +88,7 @@ export default {
       massReference: 'Riferimento della massa', type: 'Tipo', optimalFiberLength: 'Lunghezza ottimale delle fibre', pennationAngle: 'Angolo di pennazione',
       smhFactor: 'Fattore SMH', strengthCurve: 'Curva di forza', leveragePeak: 'Picco di leva', projectedFcsaShort: 'FCSA stim.',
       fiberComposition: 'Composizione delle fibre', typeI: 'Tipo I', typeII: 'Tipo II',
-      relatedTitle: 'Esercizi che coinvolgono questo muscolo', relatedSubtitle: 'ETU misurato · in alternativa per target', byTarget: 'per categoria target',
+      relatedTitle: 'Esercizi che coinvolgono questo muscolo', byTarget: 'per categoria target',
       noRelations: 'Non sono disponibili relazioni con esercizi, né misurate né per categoria target.',
       videos: 'Video dimostrativi', addVideo: 'Aggiungi video', addVideoLabel: 'Aggiungi un video dimostrativo', youtubeLink: 'Link YouTube', pasteYoutube: 'Incolla un link YouTube',
       saving: 'Salvataggio…', save: 'Salva', cancel: 'Annulla', invalidYoutube: 'Incolla un link valido a un video YouTube.', videoSaveFailed: 'Impossibile salvare il video.',
@@ -96,7 +96,6 @@ export default {
       references: 'Fonti', externalReference: 'Fonte esterna', noReferences: 'Nessuna fonte esterna salvata.',
       comments: 'Commenti', noComments: 'Nessun commento o avvertenza salvati — restano separati dalla tecnica canonica.',
       muscleBible: 'Bibbia del muscolo', databaseContent: 'contenuto dal database', noBible: 'Il contenuto editoriale per questo muscolo non è ancora stato scritto.',
-      highlightedStatus: '{name} evidenziato · anatomia non correlata attenuata',
     },
     technique: {
       title: 'Tecnica', subtitle: 'Guida canonica all’esecuzione', protocol: 'protocollo ordinato', empty: 'Le istruzioni canoniche di esecuzione per questo esercizio non sono ancora state scritte.',

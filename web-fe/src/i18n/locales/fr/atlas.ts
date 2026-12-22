@@ -24,7 +24,7 @@ export default {
     anatomy: {
       label: 'Anatomie', interactive: 'Anatomie interactive', views: 'avant · arrière', sideLater: '· côté v2',
       close: "Fermer l’anatomie", relativeExposure: 'Exposition relative', lowHigh: 'faible → élevée',
-      hoverPrompt: 'Survolez une entrée pour la prévisualiser sur le corps.', unavailable: 'Anatomie indisponible',
+      unavailable: 'Anatomie indisponible',
       front: 'AVANT', rear: 'ARRIÈRE', relativeIntensity: 'Intensité relative', fresh: 'récupéré (0 h)',
       hoursToFresh: '{hours} h avant récupération',
     },
@@ -61,7 +61,7 @@ export default {
       type: 'Type', optimalFiberLength: 'Longueur optimale des fibres', pennationAngle: 'Angle de pennation',
       smhFactor: 'Facteur SMH', strengthCurve: 'Courbe de force', leveragePeak: 'Pic de levier', projectedFcsaShort: 'FCSA proj.',
       fiberComposition: 'Composition des fibres', typeI: 'Type I', typeII: 'Type II',
-      relatedTitle: 'Exercices ciblant ce muscle', relatedSubtitle: 'ETU mesuré · cible de secours', byTarget: 'par catégorie cible',
+      relatedTitle: 'Exercices ciblant ce muscle', byTarget: 'par catégorie cible',
       noRelations: "Aucune relation d’exercice mesurée ou par catégorie cible n’est disponible.",
       videos: 'Vidéos de démonstration', addVideo: 'Ajouter une vidéo', addVideoLabel: 'Ajouter une vidéo de démonstration',
       youtubeLink: 'Lien YouTube', pasteYoutube: 'Collez un lien YouTube', saving: 'Enregistrement…', save: 'Enregistrer',
@@ -72,7 +72,6 @@ export default {
       comments: 'Commentaires', noComments: 'Aucun commentaire contextuel ni aucune réserve enregistrés — séparés de la technique canonique.',
       muscleBible: 'Bible du muscle', databaseContent: 'contenu de la base de données',
       noBible: "Le contenu éditorial de ce muscle n’a pas encore été rédigé.",
-      highlightedStatus: '{name} mis en évidence · anatomie sans rapport atténuée',
     },
     technique: {
       title: 'Technique', subtitle: "Guide d’exécution canonique", protocol: 'protocole ordonné',

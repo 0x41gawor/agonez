@@ -55,7 +55,7 @@ export default {
     anatomy: {
       label: 'Anatomy', interactive: 'Interactive anatomy', views: 'front · rear',
       sideLater: '· side v2', close: 'Close anatomy', relativeExposure: 'Relative exposure',
-      lowHigh: 'low → high', hoverPrompt: 'Hover an entry to preview it on the body.',
+      lowHigh: 'low → high',
       unavailable: 'Anatomy unavailable', front: 'FRONT', rear: 'REAR',
       relativeIntensity: 'Relative intensity', fresh: 'fresh (0 h)', hoursToFresh: '{hours} h to fresh',
     },
@@ -88,7 +88,7 @@ export default {
       massReference: 'Mass reference', type: 'Type', optimalFiberLength: 'Optimal fiber length', pennationAngle: 'Pennation angle',
       smhFactor: 'SMH factor', strengthCurve: 'Strength curve', leveragePeak: 'Leverage peak', projectedFcsaShort: 'Proj. FCSA',
       fiberComposition: 'Fiber composition', typeI: 'Type I', typeII: 'Type II',
-      relatedTitle: 'Exercises targeting this muscle', relatedSubtitle: 'measured ETU · target fallback', byTarget: 'by target category',
+      relatedTitle: 'Exercises targeting this muscle', byTarget: 'by target category',
       noRelations: 'No measured or target-category exercise relationships are available.',
       videos: 'Demonstration videos', addVideo: 'Add video', addVideoLabel: 'Add a demonstration video', youtubeLink: 'YouTube link', pasteYoutube: 'Paste a YouTube link',
       saving: 'Saving…', save: 'Save', cancel: 'Cancel', invalidYoutube: 'Paste a valid YouTube video link.', videoSaveFailed: 'The video could not be saved.',
@@ -96,7 +96,6 @@ export default {
       references: 'References', externalReference: 'External reference', noReferences: 'No external references stored yet.',
       comments: 'Comments', noComments: 'No contextual comments or caveats are stored yet — kept separate from canonical technique.',
       muscleBible: 'Muscle Bible', databaseContent: 'database content', noBible: 'Editorial content for this muscle has not been authored yet.',
-      highlightedStatus: '{name} highlighted · unrelated anatomy de-emphasized',
     },
     technique: {
       title: 'Technique', subtitle: 'Canonical execution guide', protocol: 'ordered protocol', empty: 'Canonical execution instructions have not been authored for this exercise yet.',

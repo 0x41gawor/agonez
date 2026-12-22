@@ -55,7 +55,7 @@ export default {
     anatomy: {
       label: 'Anatomi', interactive: 'Etkileşimli anatomi', views: 'ön · arka',
       sideLater: '· yan v2', close: 'Anatomiyi kapat', relativeExposure: 'Göreli maruziyet',
-      lowHigh: 'düşük → yüksek', hoverPrompt: 'Vücut üzerinde önizlemek için bir kaydın üzerine gelin.',
+      lowHigh: 'düşük → yüksek',
       unavailable: 'Anatomi kullanılamıyor', front: 'ÖN', rear: 'ARKA',
       relativeIntensity: 'Göreli yoğunluk', fresh: 'dinç (0 sa)', hoursToFresh: 'dinçliğe {hours} sa',
     },
@@ -88,7 +88,7 @@ export default {
       massReference: 'Kütle referansı', type: 'Tip', optimalFiberLength: 'Optimal lif uzunluğu', pennationAngle: 'Pennasyon açısı',
       smhFactor: 'SMH çarpanı', strengthCurve: 'Kuvvet eğrisi', leveragePeak: 'Kaldıraç zirvesi', projectedFcsaShort: 'Öng. FCSA',
       fiberComposition: 'Lif bileşimi', typeI: 'Tip I', typeII: 'Tip II',
-      relatedTitle: 'Bu kası hedefleyen egzersizler', relatedSubtitle: 'ölçülmüş ETU · hedef yedeği', byTarget: 'hedef kategoriye göre',
+      relatedTitle: 'Bu kası hedefleyen egzersizler', byTarget: 'hedef kategoriye göre',
       noRelations: 'Ölçülmüş veya hedef kategoriye dayalı egzersiz ilişkisi bulunmuyor.',
       videos: 'Gösterim videoları', addVideo: 'Video ekle', addVideoLabel: 'Gösterim videosu ekle', youtubeLink: 'YouTube bağlantısı', pasteYoutube: 'Bir YouTube bağlantısı yapıştırın',
       saving: 'Kaydediliyor…', save: 'Kaydet', cancel: 'İptal', invalidYoutube: 'Geçerli bir YouTube video bağlantısı yapıştırın.', videoSaveFailed: 'Video kaydedilemedi.',
@@ -96,7 +96,6 @@ export default {
       references: 'Kaynaklar', externalReference: 'Harici kaynak', noReferences: 'Henüz harici kaynak kaydedilmedi.',
       comments: 'Yorumlar', noComments: 'Henüz bağlamsal yorum veya çekince kaydedilmedi — standart teknikten ayrı tutulur.',
       muscleBible: 'Kas Rehberi', databaseContent: 'veritabanı içeriği', noBible: 'Bu kas için editoryal içerik henüz hazırlanmadı.',
-      highlightedStatus: '{name} vurgulandı · ilgisiz anatominin vurgusu azaltıldı',
     },
     technique: {
       title: 'Teknik', subtitle: 'Standart uygulama rehberi', protocol: 'sıralı protokol', empty: 'Bu egzersiz için standart uygulama talimatları henüz hazırlanmadı.',

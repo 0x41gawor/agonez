@@ -24,7 +24,7 @@ export default {
     anatomy: {
       label: 'Anatomía', interactive: 'Anatomía interactiva', views: 'frontal · posterior', sideLater: '· lateral v2',
       close: 'Cerrar anatomía', relativeExposure: 'Exposición relativa', lowHigh: 'baja → alta',
-      hoverPrompt: 'Pasa el cursor sobre una entrada para verla en el cuerpo.', unavailable: 'Anatomía no disponible',
+      unavailable: 'Anatomía no disponible',
       front: 'FRONTAL', rear: 'POSTERIOR', relativeIntensity: 'Intensidad relativa', fresh: 'recuperado (0 h)',
       hoursToFresh: '{hours} h hasta la recuperación',
     },
@@ -61,7 +61,7 @@ export default {
       optimalFiberLength: 'Longitud óptima de fibra', pennationAngle: 'Ángulo de penación', smhFactor: 'Factor SMH',
       strengthCurve: 'Curva de fuerza', leveragePeak: 'Pico de palanca', projectedFcsaShort: 'FCSA proy.',
       fiberComposition: 'Composición de fibras', typeI: 'Tipo I', typeII: 'Tipo II',
-      relatedTitle: 'Ejercicios dirigidos a este músculo', relatedSubtitle: 'ETU medido · objetivo alternativo', byTarget: 'por categoría objetivo',
+      relatedTitle: 'Ejercicios dirigidos a este músculo', byTarget: 'por categoría objetivo',
       noRelations: 'No hay relaciones de ejercicios medidas ni por categoría objetivo.',
       videos: 'Vídeos de demostración', addVideo: 'Añadir vídeo', addVideoLabel: 'Añadir un vídeo de demostración',
       youtubeLink: 'Enlace de YouTube', pasteYoutube: 'Pega un enlace de YouTube', saving: 'Guardando…', save: 'Guardar',
@@ -72,7 +72,6 @@ export default {
       comments: 'Comentarios', noComments: 'Aún no hay comentarios contextuales ni advertencias; se mantienen separados de la técnica canónica.',
       muscleBible: 'Biblia del músculo', databaseContent: 'contenido de la base de datos',
       noBible: 'Todavía no se ha redactado contenido editorial para este músculo.',
-      highlightedStatus: '{name} resaltado · anatomía no relacionada atenuada',
     },
     technique: {
       title: 'Técnica', subtitle: 'Guía de ejecución canónica', protocol: 'protocolo ordenado',

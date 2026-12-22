@@ -55,7 +55,7 @@ export default {
     anatomy: {
       label: 'Anatomia', interactive: 'Interaktywna anatomia', views: 'przód · tył',
       sideLater: '· bok v2', close: 'Zamknij anatomię', relativeExposure: 'Względna ekspozycja',
-      lowHigh: 'niska → wysoka', hoverPrompt: 'Najedź na pozycję, aby zobaczyć ją na sylwetce.',
+      lowHigh: 'niska → wysoka',
       unavailable: 'Anatomia niedostępna', front: 'PRZÓD', rear: 'TYŁ',
       relativeIntensity: 'Względna intensywność', fresh: 'zregenerowany (0 h)', hoursToFresh: '{hours} h do regeneracji',
     },
@@ -88,7 +88,7 @@ export default {
       massReference: 'Źródło masy', type: 'Typ', optimalFiberLength: 'Optymalna długość włókna', pennationAngle: 'Kąt pennacji',
       smhFactor: 'Współczynnik SMH', strengthCurve: 'Krzywa siły', leveragePeak: 'Szczyt dźwigni', projectedFcsaShort: 'Prog. FCSA',
       fiberComposition: 'Skład włókien', typeI: 'Typ I', typeII: 'Typ II',
-      relatedTitle: 'Ćwiczenia angażujące ten mięsień', relatedSubtitle: 'zmierzone ETU · zastępczo według celu', byTarget: 'według kategorii docelowej',
+      relatedTitle: 'Ćwiczenia angażujące ten mięsień', byTarget: 'według kategorii docelowej',
       noRelations: 'Brak zmierzonych lub opartych o kategorię docelową powiązań ćwiczeń.',
       videos: 'Filmy demonstracyjne', addVideo: 'Dodaj film', addVideoLabel: 'Dodaj film demonstracyjny', youtubeLink: 'Link YouTube', pasteYoutube: 'Wklej link YouTube',
       saving: 'Zapisywanie…', save: 'Zapisz', cancel: 'Anuluj', invalidYoutube: 'Wklej prawidłowy link do filmu YouTube.', videoSaveFailed: 'Nie udało się zapisać filmu.',
@@ -96,7 +96,6 @@ export default {
       references: 'Źródła', externalReference: 'Źródło zewnętrzne', noReferences: 'Nie zapisano jeszcze źródeł zewnętrznych.',
       comments: 'Komentarze', noComments: 'Nie zapisano jeszcze komentarzy ani zastrzeżeń — pozostają oddzielone od kanonicznej techniki.',
       muscleBible: 'Biblia mięśnia', databaseContent: 'treść z bazy danych', noBible: 'Treść redakcyjna dla tego mięśnia nie została jeszcze napisana.',
-      highlightedStatus: 'Podświetlono: {name} · niepowiązana anatomia została przygaszona',
     },
     technique: {
       title: 'Technika', subtitle: 'Kanoniczny przewodnik wykonania', protocol: 'uporządkowany protokół', empty: 'Kanoniczna instrukcja wykonania nie została jeszcze przygotowana dla tego ćwiczenia.',
