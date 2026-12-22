@@ -20,5 +20,5 @@ docker run --name agonez-db \
   -e POSTGRES_PASSWORD="$AGANDSKODE" \
   -v "$(pwd)/pgdata:/var/lib/postgresql/data" \
   -v "$(pwd)/init.sql:/docker-entrypoint-initdb.d/init.sql:ro" \
-  -p $MINA:5432 \
+  -p 127.0.0.1:$MINA:5432 -p 172.17.0.1:$MINA:5432 \
   -d postgres:15
