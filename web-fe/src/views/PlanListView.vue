@@ -152,7 +152,6 @@ onMounted(() => void loadPlans())
       <div>
         <span class="eyebrow">{{ $t('plans.creator') }}</span>
         <h1>{{ $t('plans.title') }}</h1>
-        <p>{{ $t('plans.list.subtitle') }}</p>
       </div>
       <div class="plans-index-actions">
         <button class="button" type="button" @click="chooseImportFile">{{ $t('plans.list.importJson') }}</button>
@@ -269,7 +268,6 @@ onMounted(() => void loadPlans())
     <div v-else class="new-plan-empty panel">
       <span class="empty-plan-mark mono">PLAN</span>
       <h2>{{ $t('plans.list.emptyTitle') }}</h2>
-      <p>{{ $t('plans.list.emptyMessage') }}</p>
       <div class="new-plan-empty-actions">
         <button class="button" type="button" @click="chooseImportFile">{{ $t('plans.list.importJson') }}</button>
         <button class="button primary" type="button" @click="createOpen = true">{{ $t('plans.list.createFirst') }}</button>

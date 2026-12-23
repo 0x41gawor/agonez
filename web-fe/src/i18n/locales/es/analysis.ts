@@ -3,7 +3,7 @@ export default {
     labels: {
       weekdays: ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'],
       fresh: 'Recuperado · 0 h', modeledDebt: '{value} h de deuda modelada', toFresh: '{value} h para recuperarse',
-      malformed: 'Datos del motor no válidos',
+      malformed: 'Datos del modelo no válidos',
       joints: {
         acromioclavicular_joint: 'Articulación acromioclavicular', cervical_spine: 'Columna cervical', elbow_joint: 'Codo',
         glenohumeral_joint: 'Articulación glenohumeral', hip_joint: 'Cadera', lumbar_spine: 'Columna lumbar',
@@ -36,7 +36,7 @@ export default {
       label: 'Captura del análisis', title: 'Estado resuelto del plan', subtitle: 'El análisis inspecciona una captura guardada de volumen × zona objetivo.',
       revision: 'Borrador r{revision} · v{version}', volume: 'Volumen', defaultLevel: 'Predeterminado · Nivel {level}', modulationLater: 'Modulación más adelante',
       basis: 'Base ETU', basisAria: 'Base temporal de ETU', fullCycle: 'Ciclo completo', perWeek: 'Por 7 días', focus: 'Enfoque', none: 'Ninguno',
-      outOfDate: 'Desactualizado', unsaved: 'El plan tiene cambios sin guardar.', lockMismatch: 'La versión bloqueada del análisis difiere del plan cargado.',
+      outOfDate: 'Desactualizado', unsaved: 'El plan tiene cambios sin guardar.', lockMismatch: 'El análisis se basa en otra versión guardada de este plan.',
       changed: 'El plan guardado cambió después de cargar este análisis.', versionNote: 'Los valores mostrados siguen basados en la versión {version} del borrador guardado.',
       savePlan: 'Guardar PLAN', reviewPlan: 'Revisar PLAN', refresh: 'Actualizar análisis', recoveryModel: 'Modelo de recuperación',
       converged: 'Estado estable alcanzado', divergent: 'La deuda de recuperación diverge', divergenceHelp: 'Los microciclos repetidos no se estabilizaron con {version}. Es un diagnóstico del modelo, no un diagnóstico fisiológico.',
@@ -46,7 +46,7 @@ export default {
       beforeWorkout: 'antes de ≥1 sesión', simulation: 'Simulación', cycles: 'ciclos evaluados',
     },
     timeline: {
-      label: 'Cronología del microciclo', title: 'Selecciona un límite de día', subtitle: 'Cronología del backend · los días de descanso conservan los intervalos de recuperación.',
+      label: 'Cronología del microciclo', title: 'Selecciona un límite de día', subtitle: 'Los días de descanso conservan los intervalos de recuperación.',
       lengthDays: '{days} días', lengthWeeks: '{days} días · {weeks} semanas', week: 'Semana {number}', range: 'Días {start}–{end}',
       aria: 'Semana {number} del microciclo analizado', recoveryBoundary: 'Límite de recuperación de {hours} h', debts: '{count} deudas activas',
       fresh: 'Entrada recuperada', rest: 'Descanso',
@@ -61,7 +61,7 @@ export default {
     },
     recovery: {
       label: 'Recuperación muscular local', debt: 'Deuda de recuperación modelada', bands: 'Bandas de recuperación',
-      note: 'El color se limita a 72 h para facilitar la lectura. El cursor y los detalles conservan el valor real del backend.',
+      note: 'La escala de color se limita a 72 h para facilitar la lectura. El cursor y los detalles muestran el valor completo del modelo.',
       state: 'Estado de recuperación', strongest: 'Mayores deudas modeladas', showRanking: 'Mostrar clasificación', current: 'Estado actual',
       workoutEtu: 'ETU del entrenamiento', microcycleEtu: 'ETU del microciclo', weeklyEtu: 'ETU / 7 días', normalizedEtu: 'ETU / FCSA',
       workoutMru: 'MRU del entrenamiento', caveat: 'Deuda local modelada de rendimiento/recuperación; no mide dolor, síntesis de proteínas, lesiones ni curación literal.',
@@ -82,8 +82,8 @@ export default {
       displayed: 'Estímulo mostrado', projected: 'FCSA proyectada', intentionalShare: 'Proporción intencional', ofMuscle: 'del ETU muscular',
       planDay: 'Día del plan', savedContribution: 'Contribución guardada', linkTitle: 'Clic para inspeccionar series · Ctrl/Cmd+clic para abrir en Atlas',
       ofTotal: '{value} % del total', set: 'Serie {number}', effectiveReps: '{value} repeticiones efectivas',
-      omitted: 'Se omiten {count} series adicionales en esta vista compacta.', noMuscleData: 'No se devolvió procedencia ETU por serie para este músculo.',
-      jointHelp: 'Fuentes devueltas por el backend para la exposición a carga articular y JRU.', load: '{value} de carga', dayFallback: 'Día n.º {id}',
+      omitted: 'Se omiten {count} series adicionales en esta vista compacta.', noMuscleData: 'No hay un desglose de ETU por serie para este músculo.',
+      jointHelp: 'Fuentes de la exposición a carga articular y JRU.', load: '{value} de carga', dayFallback: 'Día n.º {id}',
     },
     joints: {
       label: 'Recuperación de carga articular', title: 'Coste modelado de disponibilidad articular', subtitle: 'JRU y las horas para recuperarse no representan el tiempo literal de curación del tejido.',

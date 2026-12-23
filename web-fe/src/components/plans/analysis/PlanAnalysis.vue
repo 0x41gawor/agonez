@@ -57,9 +57,7 @@ const hasTrainingSessions = computed(
   <div class="analysis-page">
     <div v-if="loading && !result" class="analysis-loading" :aria-label="$t('analysis.page.analyzingAria')">
       <div class="analysis-loading-copy">
-        <span class="section-label">{{ $t('analysis.page.authoritative') }}</span>
         <h2>{{ $t('analysis.page.analyzing') }}</h2>
-        <p>{{ $t('analysis.page.resolving') }}</p>
       </div>
       <div class="analysis-loading-grid">
         <div class="skeleton" />
@@ -78,7 +76,6 @@ const hasTrainingSessions = computed(
     <div v-else-if="!result" class="analysis-empty panel">
       <span class="analysis-empty-mark" aria-hidden="true">∑</span>
       <h2>{{ $t('analysis.page.noSnapshot') }}</h2>
-      <p>{{ $t('analysis.page.noSnapshotHelp') }}</p>
       <button class="button primary" type="button" @click="$emit('refresh')">{{ $t('analysis.page.run') }}</button>
     </div>
 
@@ -148,7 +145,7 @@ const hasTrainingSessions = computed(
         :exercises="exercises"
       />
 
-      <AnalysisDiagnostics :diagnostics="result.diagnostics" :muscles="muscles" />
+      <AnalysisDiagnostics :diagnostics="result.diagnostics" :muscles="muscles" :exercises="exercises" />
       <AnalysisModelDetails :result="result" />
     </template>
   </div>

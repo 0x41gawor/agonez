@@ -76,7 +76,6 @@ onBeforeUnmount(() => {
     >
       <header>
         <div>
-          <span class="eyebrow">{{ $t('plans.export.eyebrow') }}</span>
           <h2 id="plan-export-title">{{ $t('plans.export.title') }}</h2>
           <p>{{ $t('plans.export.summary', { days: document.days.length, exercises: exerciseCount }) }}</p>
         </div>
@@ -96,7 +95,6 @@ onBeforeUnmount(() => {
 
       <footer>
         <p v-if="copyError" role="alert">{{ copyError }}</p>
-        <span v-else>{{ $t('plans.export.ready') }}</span>
         <div>
           <button class="button" type="button" @click="copyJson">
             {{ copied ? $t('plans.export.copied') : $t('plans.export.copy') }}

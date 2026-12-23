@@ -48,9 +48,7 @@ const displayedTotalEtu = computed(() =>
   <section class="analysis-snapshot panel">
     <header class="analysis-section-heading">
       <div>
-        <span class="section-label">{{ $t('analysis.snapshot.label') }}</span>
-        <h2>{{ $t('analysis.snapshot.title') }}</h2>
-        <p>{{ $t('analysis.snapshot.subtitle') }}</p>
+        <h2>{{ $t('analysis.snapshot.label') }}</h2>
       </div>
       <span class="revision-chip mono">{{ $t('analysis.snapshot.revision', { revision: result.revision_no, version: result.lock_version }) }}</span>
     </header>

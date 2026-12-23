@@ -3,7 +3,7 @@ export default {
     labels: {
       weekdays: ['MA', 'DI', 'WO', 'DO', 'VR', 'ZA', 'ZO'],
       fresh: 'Hersteld · 0 u', modeledDebt: 'Gemodelleerde schuld: {value} u', toFresh: '{value} u tot herstel',
-      malformed: 'Ongeldige enginegegevens',
+      malformed: 'Ongeldige modelgegevens',
       joints: {
         acromioclavicular_joint: 'Acromioclaviculair gewricht', cervical_spine: 'Cervicale wervelkolom', elbow_joint: 'Ellebooggewricht',
         glenohumeral_joint: 'Glenohumeraal gewricht', hip_joint: 'Heupgewricht', lumbar_spine: 'Lumbale wervelkolom',
@@ -36,7 +36,7 @@ export default {
       label: 'Momentopname van Analyse', title: 'Berekende toestand van het plan', subtitle: 'Analyse bekijkt één opgeslagen momentopname van volume × focusgebied.',
       revision: 'Concept r{revision} · v{version}', volume: 'Volume', defaultLevel: 'Standaard · niveau {level}', modulationLater: 'Modulatie later',
       basis: 'ETU-basis', basisAria: 'Tijdsbasis voor ETU', fullCycle: 'Volledige cyclus', perWeek: 'Per 7 dagen', focus: 'Focus', none: 'Geen',
-      outOfDate: 'Verouderd', unsaved: 'Het plan heeft niet-opgeslagen wijzigingen.', lockMismatch: 'De vergrendelingsversie van Analyse wijkt af van het geladen plan.',
+      outOfDate: 'Verouderd', unsaved: 'Het plan heeft niet-opgeslagen wijzigingen.', lockMismatch: 'De Analyse is gebaseerd op een andere opgeslagen versie van dit programma.',
       changed: 'Het opgeslagen plan is gewijzigd nadat deze Analyse werd geladen.', versionNote: 'De getoonde waarden zijn nog gebaseerd op opgeslagen concept v{version}.',
       savePlan: 'PLAN opslaan', reviewPlan: 'PLAN bekijken', refresh: 'Analyse vernieuwen', recoveryModel: 'Herstelmodel',
       converged: 'Stabiele toestand bereikt', divergent: 'Herstelschuld divergeert',
@@ -47,7 +47,7 @@ export default {
       beforeWorkout: 'vóór ≥1 training', simulation: 'Simulatie', cycles: 'beoordeelde cycli',
     },
     timeline: {
-      label: 'Tijdlijn van de microcyclus', title: 'Kies een daggrens', subtitle: 'Chronologie van de backend · rustdagen behouden de herstelintervallen.',
+      label: 'Tijdlijn van de microcyclus', title: 'Kies een daggrens', subtitle: 'Rustdagen behouden de herstelintervallen.',
       lengthDays: '{days} d', lengthWeeks: '{days} d · {weeks} wk', week: 'Week {number}', range: 'Dag {start}–{end}',
       aria: 'Geanalyseerde microcyclus, week {number}', recoveryBoundary: 'Herstelgrens: {hours} u', debts: 'Actieve schulden: {count}',
       fresh: 'Herstelde start', rest: 'Rust',
@@ -62,7 +62,7 @@ export default {
     },
     recovery: {
       label: 'Lokaal spierherstel', debt: 'Gemodelleerde herstelschuld', bands: 'Herstelbanden',
-      note: 'De kleur is voor de leesbaarheid begrensd op 72 u. Tooltip en details tonen de werkelijke backendwaarde.',
+      note: 'De kleurschaal is voor de leesbaarheid begrensd op 72 u. Tooltip en details tonen de volledige modelwaarde.',
       state: 'Hersteltoestand', strongest: 'Grootste gemodelleerde schulden', showRanking: 'Ranglijst tonen', current: 'Huidige toestand',
       workoutEtu: 'ETU van de training', microcycleEtu: 'ETU van de microcyclus', weeklyEtu: 'ETU / 7 dagen', normalizedEtu: 'ETU / FCSA',
       workoutMru: 'MRU van de training', caveat: 'Gemodelleerde lokale prestatie-/herstelschuld — geen spierpijn, eiwitsynthese, blessure of letterlijke genezing.',
@@ -83,8 +83,8 @@ export default {
       displayed: 'Getoonde prikkel', projected: 'Geschatte FCSA', intentionalShare: 'Bedoeld aandeel', ofMuscle: 'van de spier-ETU',
       planDay: 'Plandag', savedContribution: 'Opgeslagen bijdrage', linkTitle: 'Klik om sets te bekijken · Ctrl/Cmd+klik om te openen in Atlas',
       ofTotal: '{value}% van het totaal', set: 'Set {number}', effectiveReps: 'Effectieve herh.: {value}',
-      omitted: 'Extra setrecords weggelaten in deze compacte weergave: {count}.', noMuscleData: 'De backend gaf voor deze spier geen ETU-herkomst per set terug.',
-      jointHelp: 'Door de backend teruggegeven bronnen voor blootstelling aan gewrichtsbelasting en JRU.', load: 'Belasting: {value}', dayFallback: 'Dag #{id}',
+      omitted: 'Extra setrecords weggelaten in deze compacte weergave: {count}.', noMuscleData: 'Voor deze spier is geen ETU-verdeling per set beschikbaar.',
+      jointHelp: 'Bronnen van gewrichtsbelasting en JRU.', load: 'Belasting: {value}', dayFallback: 'Dag #{id}',
     },
     joints: {
       label: 'Herstel van gewrichtsbelasting', title: 'Gemodelleerde paraatheidskosten van gewrichten', subtitle: 'JRU en uren tot herstel zijn niet de letterlijke genezingstijd van weefsel.',

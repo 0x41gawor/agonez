@@ -5,7 +5,7 @@ export default {
       betaBadge: 'PRIVATE BETA · FALL 2026',
       eyebrow: 'EXERCISE ATLAS · PLAN BUILDER · PROGRESSION COACHING',
       title: 'Understand your training and build a plan that makes sense.',
-      lead: 'See what your exercise really targets. Build those exercises into a weekly plan and see what that plan does to your body.',
+      lead: 'Explore the modeled targets of each exercise, build a weekly plan, and inspect its estimated stimulus and recovery demands.',
       waitlist: {
         label: 'Email address',
         placeholder: "you{'@'}example.com",
@@ -35,7 +35,7 @@ export default {
       advanced: {
         tag: 'I WANT TO GO DEEPER',
         title: 'Been training a while and want to really understand your plan?',
-        body: 'Compare exercise variants, analyse stimulus distribution, joint loading and modelled recovery debt. Check whether your plan is optimal.',
+        body: 'Compare exercise variants and inspect modeled stimulus distribution, joint load, and recovery debt.',
         link: 'See how Analysis works',
       },
       coach: {
@@ -48,7 +48,7 @@ export default {
     loop: {
       s1: { title: 'Learn the exercises', body: 'Technique, muscles, recommended rep ranges.' },
       s2: { title: 'Lay out your split', body: 'PPL, full body or your own division — sets, RIR, load and progression models.' },
-      s3: { title: 'Run the analysis', body: 'Stimulus distribution and muscle and joint recovery — all the way down to the set.' },
+      s3: { title: 'Run the analysis', body: 'Modeled stimulus distribution and recovery demand, down to each set.' },
       s4: { title: 'Run the plan and track progress', body: 'Execution, set history and strength trend — the next stage of your development.' },
     },
     exerciseAtlas: {
@@ -78,7 +78,7 @@ export default {
     planAnalysis: {
       eyebrow: '04 · PLAN ANALYSIS',
       title: 'A plan is more than the sum of its sets.',
-      body: 'Run analysis on a saved draft and see where the stimulus goes, which muscles perform targeted or incidental work, and whether they can recover between days.',
+      body: 'Analyze a saved draft to see modeled stimulus distribution, targeted and incidental work, and estimated recovery between days.',
       strip: { left: 'MICROCYCLE · DAY BOUNDARIES', right: 'saved-draft analysis · refresh after changes' },
       recovery: { title: 'Recovery after training', meta: 'hours_to_fresh' },
       ranking: { title: 'Weekly set count for each muscle', meta: 'ETU/cm²/7d' },
@@ -104,10 +104,10 @@ export default {
       eyebrow: '06 · MORE CAPABILITIES',
       title: 'The rest of the system, briefly',
       technique: { title: 'Technique library', body: 'Setup, movement, ROM, cues, technical failure, RIR and common mistakes.' },
-      io: { title: 'Plan import / export', body: 'Download or upload a plan as text. With AI, importing your own plans is easy.' },
+      io: { title: 'Plan import / export', body: 'Download or upload a plan as JSON.' },
       mobile: { title: 'Mobile training mode', body: 'Open the app during training and it guides you through the session.' },
       progress: { title: 'Progress tracking', body: 'Execution history, strength trends and automated progression models — including athlete coaching.' },
-      knowledge: { title: 'Knowledge base', body: 'A science-based blog knowledge base. The Atlas will also cover movements and joints.' },
+      knowledge: { title: 'Knowledge base', body: 'Training articles, with movement and joint coverage planned for the Atlas.' },
     },
     model: {
       eyebrow: '07 · UNDER THE HOOD',
@@ -169,7 +169,7 @@ export default {
     },
     cta: {
       eyebrow: 'AN OPEN INVITATION',
-      title: 'Help the humanity to obtain excellence in training',
+      title: 'Help build better training tools',
       body: 'Agonez is at an early stage. We are building it at the intersection of training, science, engineering and product.',
       bodySecondary: 'If you work in one of these fields and want to co-create a tool grounded in real problems, domain expertise and critical feedback, we are looking for you.',
       rolesLabel: 'People and perspectives we would like to meet',

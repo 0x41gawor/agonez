@@ -37,7 +37,6 @@ function toggleVariableSets(enabled: boolean): void {
   <section class="exercise-unit-metadata" :class="{ open }">
     <button class="exercise-unit-metadata-toggle" type="button" :aria-expanded="open" @click="open = !open">
       <span>
-        <small>{{ $t('plans.exerciseMetadata.eyebrow') }}</small>
         <strong>{{ $t('plans.exerciseMetadata.title') }}</strong>
       </span>
       <span class="exercise-unit-metadata-summary">

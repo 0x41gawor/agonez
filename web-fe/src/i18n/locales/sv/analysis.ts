@@ -3,7 +3,7 @@ export default {
     labels: {
       weekdays: ['MÅN', 'TIS', 'ONS', 'TOR', 'FRE', 'LÖR', 'SÖN'],
       fresh: 'Återhämtad · 0 h', modeledDebt: 'Modellerad skuld: {value} h', toFresh: '{value} h till återhämtning',
-      malformed: 'Ogiltiga motordata',
+      malformed: 'Ogiltiga modelldata',
       joints: {
         acromioclavicular_joint: 'Akromioklavikularleden', cervical_spine: 'Halsryggen', elbow_joint: 'Armbågsleden',
         glenohumeral_joint: 'Glenohumeralleden', hip_joint: 'Höftleden', lumbar_spine: 'Ländryggen',
@@ -36,7 +36,7 @@ export default {
       label: 'Ögonblicksbild av Analys', title: 'Planens beräknade tillstånd', subtitle: 'Analys granskar en sparad ögonblicksbild av volym × fokusområde.',
       revision: 'Utkast r{revision} · v{version}', volume: 'Volym', defaultLevel: 'Standard · nivå {level}', modulationLater: 'Modulering senare',
       basis: 'ETU-bas', basisAria: 'Tidsbas för ETU', fullCycle: 'Hel cykel', perWeek: 'Per 7 dagar', focus: 'Fokus', none: 'Inget',
-      outOfDate: 'Inaktuell', unsaved: 'Planen har osparade ändringar.', lockMismatch: 'Analysens låsversion skiljer sig från den laddade planen.',
+      outOfDate: 'Inaktuell', unsaved: 'Planen har osparade ändringar.', lockMismatch: 'Analysen bygger på en annan sparad version av programmet.',
       changed: 'Den sparade planen ändrades efter att den här analysen laddades.', versionNote: 'Visade värden bygger fortfarande på sparat utkast v{version}.',
       savePlan: 'Spara PLAN', reviewPlan: 'Granska PLAN', refresh: 'Uppdatera Analys', recoveryModel: 'Återhämtningsmodell',
       converged: 'Stationärt tillstånd nått', divergent: 'Återhämtningsskulden divergerar',
@@ -47,7 +47,7 @@ export default {
       beforeWorkout: 'före ≥1 pass', simulation: 'Simulering', cycles: 'utvärderade cykler',
     },
     timeline: {
-      label: 'Mikrocykelns tidslinje', title: 'Välj en dagsgräns', subtitle: 'Backendens tidsordning · vilodagar bevarar återhämtningsintervallen.',
+      label: 'Mikrocykelns tidslinje', title: 'Välj en dagsgräns', subtitle: 'Vilodagar bevarar återhämtningsintervallen.',
       lengthDays: '{days} d', lengthWeeks: '{days} d · {weeks} v.', week: 'Vecka {number}', range: 'Dag {start}–{end}',
       aria: 'Analyserad mikrocykel, vecka {number}', recoveryBoundary: 'Återhämtningsgräns: {hours} h', debts: 'Aktiva skulder: {count}',
       fresh: 'Återhämtad start', rest: 'Vila',
@@ -62,7 +62,7 @@ export default {
     },
     recovery: {
       label: 'Lokal muskelåterhämtning', debt: 'Modellerad återhämtningsskuld', bands: 'Återhämtningsintervall',
-      note: 'Färgen begränsas till 72 h för läsbarhetens skull. Verktygstips och detaljer visar backendens faktiska värde.',
+      note: 'Färgskalan begränsas till 72 h för läsbarhetens skull. Verktygstips och detaljer visar hela modellvärdet.',
       state: 'Återhämtningstillstånd', strongest: 'Största modellerade skulder', showRanking: 'Visa rangordning', current: 'Nuvarande tillstånd',
       workoutEtu: 'Passets ETU', microcycleEtu: 'Mikrocykelns ETU', weeklyEtu: 'ETU / 7 dagar', normalizedEtu: 'ETU / FCSA',
       workoutMru: 'Passets MRU', caveat: 'Modellerad lokal prestations-/återhämtningsskuld — inte träningsvärk, proteinsyntes, skada eller bokstavlig läkning.',
@@ -83,8 +83,8 @@ export default {
       displayed: 'Visat stimulus', projected: 'Beräknad FCSA', intentionalShare: 'Avsiktlig andel', ofMuscle: 'av muskelns ETU',
       planDay: 'Plandag', savedContribution: 'Sparat bidrag', linkTitle: 'Klicka för att granska set · Ctrl/Cmd+klick för att öppna i Atlas',
       ofTotal: '{value} % av totalen', set: 'Set {number}', effectiveReps: 'Effektiva reps: {value}',
-      omitted: 'Ytterligare setposter utelämnade i den här kompakta vyn: {count}.', noMuscleData: 'Backend returnerade inget ETU-ursprung per set för den här muskeln.',
-      jointHelp: 'Källor från backend för exponering för ledbelastning och JRU.', load: 'Belastning: {value}', dayFallback: 'Dag #{id}',
+      omitted: 'Ytterligare setposter utelämnade i den här kompakta vyn: {count}.', noMuscleData: 'Ingen ETU-uppdelning per set är tillgänglig för den här muskeln.',
+      jointHelp: 'Källor till ledbelastning och JRU.', load: 'Belastning: {value}', dayFallback: 'Dag #{id}',
     },
     joints: {
       label: 'Återhämtning från ledbelastning', title: 'Modellerad beredskapskostnad för leder', subtitle: 'JRU och timmar till återhämtning motsvarar inte bokstavlig läkningstid för vävnad.',

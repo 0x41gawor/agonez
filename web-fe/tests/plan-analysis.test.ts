@@ -132,8 +132,8 @@ describe('Plan Analysis presentation', () => {
     expect(wrapper.emitted('selectDay')).toEqual([[32]])
     expect(wrapper.text()).toContain('Recovery debt diverges')
     expect(wrapper.text()).toContain('Complete microcycle stimulus')
-    expect(wrapper.text()).toContain('RECOVERY_DIVERGENCE')
-    expect(wrapper.text()).toContain('MISSING_ETU_VECTOR')
+    expect(wrapper.text()).toContain('Recovery model did not reach steady state')
+    expect(wrapper.text()).toContain('ETU data unavailable')
   })
 
   it('uses returned BEFORE/AFTER recovery values locally without deriving them', async () => {

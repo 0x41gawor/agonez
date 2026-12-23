@@ -3,7 +3,7 @@ export default {
     labels: {
       weekdays: ['PZT', 'SAL', 'ÇAR', 'PER', 'CUM', 'CMT', 'PAZ'],
       fresh: 'Dinç · 0 sa', modeledDebt: '{value} sa modellenmiş borç', toFresh: 'dinçliğe {value} sa',
-      malformed: 'Bozuk motor verisi',
+      malformed: 'Geçersiz model verisi',
       joints: {
         acromioclavicular_joint: 'Akromiyoklaviküler eklem', cervical_spine: 'Servikal omurga', elbow_joint: 'Dirsek eklemi',
         glenohumeral_joint: 'Glenohumeral eklem', hip_joint: 'Kalça eklemi', lumbar_spine: 'Lomber omurga',
@@ -36,7 +36,7 @@ export default {
       label: 'Analiz anlık görüntüsü', title: 'Çözümlenmiş plan durumu', subtitle: 'Analiz, kalıcı bir hacim × odak alanı anlık görüntüsünü inceler.',
       revision: 'Taslak r{revision} · v{version}', volume: 'Hacim', defaultLevel: 'Varsayılan · Seviye {level}', modulationLater: 'Modülasyon daha sonra',
       basis: 'ETU temeli', basisAria: 'ETU zaman temeli', fullCycle: 'Tam döngü', perWeek: '7 gün başına', focus: 'Odak', none: 'Yok',
-      outOfDate: 'Güncel değil', unsaved: 'Planda kaydedilmemiş değişiklikler var.', lockMismatch: 'Analiz kilit sürümü yüklenen planla eşleşmiyor.',
+      outOfDate: 'Güncel değil', unsaved: 'Planda kaydedilmemiş değişiklikler var.', lockMismatch: 'Analiz, bu planın farklı bir kayıtlı sürümüne dayanıyor.',
       changed: 'Kaydedilmiş plan bu Analiz yüklendikten sonra değişti.', versionNote: 'Gösterilen değerler kaydedilmiş taslağın {version}. sürümüne dayanmaya devam eder.',
       savePlan: 'PLAN’ı kaydet', reviewPlan: 'PLAN’ı incele', refresh: 'Analizi yenile', recoveryModel: 'Toparlanma modeli',
       converged: 'Kararlı duruma ulaşıldı', divergent: 'Toparlanma borcu ıraksıyor', divergenceHelp: 'Yinelenen mikro döngüler {version} altında dengelenmedi. Bu bir model tanısıdır, fizyolojik tanı değildir.',
@@ -46,7 +46,7 @@ export default {
       beforeWorkout: '≥1 antrenman öncesi', simulation: 'Simülasyon', cycles: 'değerlendirilen döngü',
     },
     timeline: {
-      label: 'Mikro döngü zaman çizelgesi', title: 'Bir gün sınırı seçin', subtitle: 'Backend kronolojisi · dinlenme günleri toparlanma aralıklarını korur.',
+      label: 'Mikro döngü zaman çizelgesi', title: 'Bir gün sınırı seçin', subtitle: 'Dinlenme günleri toparlanma aralıklarını korur.',
       lengthDays: '{days} gün', lengthWeeks: '{days} gün · {weeks} hafta', week: '{number}. hafta', range: '{start}–{end}. günler',
       aria: 'Analiz edilen mikro döngü, {number}. hafta', recoveryBoundary: '{hours} sa toparlanma sınırı', debts: '{count} aktif borç',
       fresh: 'Dinç giriş', rest: 'Dinlenme',
@@ -61,7 +61,7 @@ export default {
     },
     recovery: {
       label: 'Yerel kas toparlanması', debt: 'Modellenmiş toparlanma borcu', bands: 'Toparlanma gösterim aralıkları',
-      note: 'Okunabilirlik için renk 72 saatte sınırlandırılır. Üzerine gelme ve ayrıntılar gerçek backend değerini korur.',
+      note: 'Okunabilirlik için renk ölçeği 72 saatte sınırlandırılır. Üzerine gelme ve ayrıntılar tam model değerini gösterir.',
       state: 'Toparlanma durumu', strongest: 'En güçlü modellenmiş borçlar', showRanking: 'Sıralamayı göster', current: 'Mevcut durum',
       workoutEtu: 'Antrenman ETU', microcycleEtu: 'Mikro döngü ETU', weeklyEtu: 'ETU / 7 gün', normalizedEtu: 'ETU / FCSA',
       workoutMru: 'Antrenman MRU', caveat: 'Modellenmiş yerel performans/toparlanma borcu — kas ağrısı, protein sentezi, sakatlık veya gerçek iyileşme değildir.',
@@ -82,8 +82,8 @@ export default {
       displayed: 'Gösterilen uyaran', projected: 'Öngörülen FCSA', intentionalShare: 'Hedefli pay', ofMuscle: 'kas ETU’sunun',
       planDay: 'Plan günü', savedContribution: 'Kaydedilmiş katkı', linkTitle: 'Setleri incelemek için tıklayın · Atlas’ta açmak için Ctrl/Cmd+tıklayın',
       ofTotal: 'toplamın %{value} kadarı', set: 'Set {number}', effectiveReps: '{value} etkili tekrar',
-      omitted: 'Bu kompakt görünümde {count} ek set kaydı gösterilmedi.', noMuscleData: 'Bu kas için set düzeyinde ETU kökeni döndürülmedi.',
-      jointHelp: 'Eklem yükü maruziyeti ve JRU için backend tarafından döndürülen kaynaklar.', load: '{value} yük', dayFallback: 'Gün #{id}',
+      omitted: 'Bu kompakt görünümde {count} ek set kaydı gösterilmedi.', noMuscleData: 'Bu kas için set düzeyinde ETU dağılımı bulunmuyor.',
+      jointHelp: 'Eklem yükü maruziyeti ve JRU kaynakları.', load: '{value} yük', dayFallback: 'Gün #{id}',
     },
     joints: {
       label: 'Eklem yükü toparlanması', title: 'Modellenmiş eklem hazır oluş maliyeti', subtitle: 'JRU ve dinçliğe kalan saat gerçek doku iyileşme süresini temsil etmez.',

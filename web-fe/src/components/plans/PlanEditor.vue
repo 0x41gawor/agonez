@@ -133,7 +133,6 @@ defineExpose({ focusEditorTarget })
     <div class="plan-view-switch-row">
       <div>
         <span class="eyebrow">{{ $t('plans.editor.orderedMicrocycle') }}</span>
-        <p>{{ $t('plans.glance.viewHelp') }}</p>
       </div>
       <div class="plan-view-switch" role="group" :aria-label="$t('plans.glance.viewLabel')">
         <button type="button" :class="{ active: planView === 'editor' }" @click="emit('update:planView', 'editor')">

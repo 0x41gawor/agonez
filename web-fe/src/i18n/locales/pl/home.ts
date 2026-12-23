@@ -5,7 +5,7 @@ export default {
       betaBadge: 'PRYWATNA BETA · JESIEŃ 2026',
       eyebrow: 'ATLAS ĆWICZEŃ · KREATOR PLANÓW · PROWADZENIE PROGRESJI',
       title: 'Zrozum trening i zbuduj plan, który ma sens.',
-      lead: 'Sprawdź, na co naprawdę działa Twoje ćwiczenie. Ułóż z nich tygodniowy plan i zobacz, co ten plan robi z Twoim ciałem.',
+      lead: 'Poznaj modelowane cele ćwiczeń, ułóż tygodniowy plan i sprawdź szacowany bodziec oraz wymagania regeneracyjne.',
       waitlist: {
         label: 'Adres e-mail', placeholder: "ty{'@'}przyklad.pl", button: 'Zapisz się', note: 'Bez spamu. Tylko jedna wiadomość, gdy Twoje zaproszenie będzie gotowe.', submitting: 'Zapisuję…', joined: 'Zapisano', success: 'Jesteś na liście. Napiszemy, gdy Twoje zaproszenie będzie gotowe.', error: 'Nie udało się zapisać adresu. Spróbuj ponownie.',
         emailSubject: 'Prywatna beta Agonez — zgłoszenie', emailBody: 'Cześć,\n\nchcę dołączyć do listy oczekujących na prywatną betę Agonez.\n\nMój e-mail: {email}\n\nDo czego chcę używać Agonez:\n',
@@ -19,13 +19,13 @@ export default {
       eyebrow: '01 · DLA KOGO',
       title: 'A Ty — na którym etapie jesteś?',
       beginner: { tag: 'DOPIERO ZACZYNAM', title: 'Zaczynasz ćwiczyć i wszystko wydaje się super skomplikowane?', body: 'Sprawdź, które mięśnie pracują w danym ćwiczeniu, zobacz technikę krok po kroku. Pobaw się kreatorem planu.', link: 'Otwórz Atlas ćwiczeń' },
-      advanced: { tag: 'CHCĘ WEJŚĆ GŁĘBIEJ', title: 'Trenujesz już jakiś czas i chcesz naprawdę zrozumieć swój plan?', body: 'Porównuj warianty ćwiczeń, analizuj rozkład bodźca, obciążenie stawów i modelowany dług regeneracyjny. Sprawdź, czy Twój plan jest optymalny.', link: 'Zobacz, jak działa Analiza' },
+      advanced: { tag: 'CHCĘ WEJŚĆ GŁĘBIEJ', title: 'Trenujesz już jakiś czas i chcesz naprawdę zrozumieć swój plan?', body: 'Porównuj warianty ćwiczeń oraz modelowany rozkład bodźca, obciążenie stawów i dług regeneracyjny.', link: 'Zobacz, jak działa Analiza' },
       coach: { tag: 'UKŁADAM PLANY INNYM', title: 'Prowadzisz zawodników i chcesz mieć profesjonalne narzędzie?', body: 'Buduj mikrocykle z jasno zdefiniowanymi rolami ćwiczeń, zamiennikami, celami, RIR i modelami progresji. Potem monitoruj progres zawodników.', link: 'Zobacz sekcję dla trenerów' },
     },
     loop: {
       s1: { title: 'Poznaj ćwiczenia', body: 'Technika, mięśnie, zalecane zakresy powtórzeń.' },
       s2: { title: 'Ułóż swój split', body: 'PPL, FBW czy własny podział — serie, RIR, obciążenie, modele progresji.' },
-      s3: { title: 'Uruchom analizę', body: 'Rozkład bodźca, regeneracja mięśni i stawów — wszystko z dokładnością do serii.' },
+      s3: { title: 'Uruchom analizę', body: 'Modelowany rozkład bodźca i wymagania regeneracyjne z dokładnością do serii.' },
       s4: { title: 'Wdróż plan i monitoruj progres', body: 'Wykonanie, historia serii i trend siły — kolejny etap Twojego rozwoju.' },
     },
     exerciseAtlas: {
@@ -46,7 +46,7 @@ export default {
       panelDays: { left: 'ORDERED MICROCYCLE', right: '7 dni · D01–D07' }, panelSlot: { left: 'SLOT · RECEPTA SERII', right: 'rola · domyślne ćwiczenie · RIR' },
     },
     planAnalysis: {
-      eyebrow: '04 · ANALIZA PLANU', title: 'Plan to więcej niż suma serii.', body: 'Uruchom analizę zapisanego szkicu i zobacz, gdzie trafia bodziec, które mięśnie wykonują pracę celową lub poboczną oraz czy dadzą radę zregenerować się między dniami.',
+      eyebrow: '04 · ANALIZA PLANU', title: 'Plan to więcej niż suma serii.', body: 'Przeanalizuj zapisany szkic: modelowany rozkład bodźca, pracę celową i poboczną oraz szacowaną regenerację między dniami.',
       strip: { left: 'MIKROCYKL · GRANICE DNI', right: 'analiza zapisanego szkicu · odśwież po zmianach' }, recovery: { title: 'Regeneracja po treningu', meta: 'hours_to_fresh' }, ranking: { title: 'Tygodniowa liczba serii na każdy mięsień', meta: 'ETU/cm²/7d' },
       debts: { title: 'Stan regeneracji mięśni', body: 'Kiedy mięsień będzie znowu świeży?' }, targeted: { title: 'Praca celowa i poboczna', body: 'Zobacz nie tylko to, co plan miał trenować, ale także pracę poboczną wynikającą z dobranych ćwiczeń.' }, provenance: { title: 'Każda suma ma źródło', body: 'Wynik prowadzi do dnia planu, ćwiczenia i serii — razem z efektywnymi powtórzeniami i parametrami modelu.' },
       disclaimer: 'wynik modelu · nie jest to bolesność, czas gojenia tkanek ani ocena ryzyka kontuzji',
@@ -59,10 +59,10 @@ export default {
     features: {
       eyebrow: '06 · POZOSTAŁE MOŻLIWOŚCI', title: 'Reszta systemu, krótko',
       technique: { title: 'Biblioteka techniki', body: 'Ustawienie, ruch, ROM, wskazówki, upadek techniczny, RIR i częste błędy.' },
-      io: { title: 'Import / eksport planu', body: 'Plan można łatwo pobrać lub wgrać jako tekst. Z pomocą AI łatwo wgrasz swoje plany.' },
+      io: { title: 'Import / eksport planu', body: 'Pobierz lub wgraj plan w formacie JSON.' },
       mobile: { title: 'Trening na telefonie', body: 'Odpalasz apkę podczas treningu, która prowadzi Cię przez sesję.' },
       progress: { title: 'Monitorowanie progresu', body: 'Historia wykonania, trend siły i zautomatyzowane modele progresji — także w prowadzeniu zawodnika.' },
-      knowledge: { title: 'Baza wiedzy', body: 'Baza wiedzy w postaci bloga "Science-Based". Atlas obejmie również ruchy i stawy.' },
+      knowledge: { title: 'Baza wiedzy', body: 'Artykuły o treningu. W Atlasie planowane są też informacje o ruchach i stawach.' },
     },
     model: {
       eyebrow: '07 · POD MASKĄ', title: 'Nie mierzymy biologii z ekranu. Budujemy jawny model.', body: 'Trening siłowy odbywa się pod niepewnością. Agonez porządkuje założenia, estymuje konsekwencje planu i pokazuje, skąd bierze się wynik. Tam, gdzie nie ma pomiaru, nazywamy rzecz modelem.', chain: ['ćwiczenie', 'mięśnie', 'bodziec mechaniczny', 'regeneracja', 'tydzień planu', 'progresja'], expandHint: 'ROZWIŃ, JEŚLI CHCESZ ZOBACZYĆ SZCZEGÓŁY',
@@ -82,7 +82,7 @@ export default {
       mobile: { title: 'Trening na telefonie', body: 'Podczas treningu liczy się następna seria. Planowany tryb mobilny pokaże dzisiejszy trening i da szybki dostęp do techniki bez opuszczania sesji.', flow: ['Dzisiejszy trening', 'Zapis wykonania', 'Technika'] },
     },
     cta: {
-      eyebrow: 'OTWARTE ZAPROSZENIE', title: 'Pomóż ludzkości osiągnąć doskonałość w treningu.', body: 'Agonez jest na wczesnym etapie. Budujemy go na styku treningu, nauki, inżynierii i produktu.', bodySecondary: 'Jeśli działasz w którymś z tych obszarów i chcesz współtworzyć narzędzie oparte na rzeczywistych problemach, wiedzy domenowej i krytycznym feedbacku, szukamy właśnie Ciebie.',
+      eyebrow: 'OTWARTE ZAPROSZENIE', title: 'Pomóż tworzyć lepsze narzędzia treningowe.', body: 'Agonez jest na wczesnym etapie. Budujemy go na styku treningu, nauki, inżynierii i produktu.', bodySecondary: 'Jeśli działasz w którymś z tych obszarów i chcesz współtworzyć narzędzie oparte na rzeczywistych problemach, wiedzy domenowej i krytycznej informacji zwrotnej, porozmawiajmy.',
       rolesLabel: 'Osoby i perspektywy, które chcemy poznać', roles: ['trenerzy personalni', 'zawodnicy', 'biomechanicy', 'sports science', 'produkt i inżynieria', 'UX / research', 'marketing', 'pierwsi partnerzy i early adopters'],
       action: 'Porozmawiajmy', note: 'Jesteśmy otwarci na konkretną rozmowę i współpracę o jasnym zakresie. Przycisk otworzy Twoją pocztę.',
       emailSubject: 'Zbudujmy Agonez razem', emailBody: 'Cześć,\n\nchcę porozmawiać o współtworzeniu Agonez.\n\nMoje doświadczenie lub pomysł:\n',

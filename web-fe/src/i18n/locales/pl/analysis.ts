@@ -3,7 +3,7 @@ export default {
     labels: {
       weekdays: ['PON', 'WT', 'ŚR', 'CZW', 'PT', 'SOB', 'ND'],
       fresh: 'Pełna świeżość · 0 h', modeledDebt: '{value} h modelowanego długu', toFresh: '{value} h do świeżości',
-      malformed: 'Nieprawidłowe dane silnika',
+      malformed: 'Nieprawidłowe dane modelu',
       joints: {
         acromioclavicular_joint: 'Staw barkowo-obojczykowy', cervical_spine: 'Odcinek szyjny kręgosłupa', elbow_joint: 'Staw łokciowy',
         glenohumeral_joint: 'Staw ramienny', hip_joint: 'Staw biodrowy', lumbar_spine: 'Odcinek lędźwiowy kręgosłupa',
@@ -36,7 +36,7 @@ export default {
       label: 'Migawka analizy', title: 'Rozwiązany stan planu', subtitle: 'Analiza bada jedną zapisaną migawkę objętości × obszaru skupienia.',
       revision: 'Szkic r{revision} · v{version}', volume: 'Objętość', defaultLevel: 'Domyślna · poziom {level}', modulationLater: 'Modulacja później',
       basis: 'Podstawa ETU', basisAria: 'Podstawa czasowa ETU', fullCycle: 'Pełny cykl', perWeek: 'Na 7 dni', focus: 'Skupienie', none: 'Brak',
-      outOfDate: 'Nieaktualna', unsaved: 'Plan ma niezapisane zmiany.', lockMismatch: 'Wersja blokady Analizy różni się od wersji planu.',
+      outOfDate: 'Nieaktualna', unsaved: 'Plan ma niezapisane zmiany.', lockMismatch: 'Analiza bazuje na innej zapisanej wersji tego planu.',
       changed: 'Zapisany plan zmienił się po wczytaniu tej Analizy.', versionNote: 'Wyświetlane wartości nadal bazują na zapisanym szkicu w wersji {version}.',
       savePlan: 'Zapisz PLAN', reviewPlan: 'Przejrzyj PLAN', refresh: 'Odśwież Analizę', recoveryModel: 'Model regeneracji',
       converged: 'Osiągnięto stan ustalony', divergent: 'Dług regeneracyjny rozbiega się',
@@ -47,7 +47,7 @@ export default {
       beforeWorkout: 'przed ≥1 treningiem', simulation: 'Symulacja', cycles: 'ocenione cykle',
     },
     timeline: {
-      label: 'Oś mikrocyklu', title: 'Wybierz granicę dnia', subtitle: 'Chronologia backendu · dni odpoczynku zachowują przerwy regeneracyjne.',
+      label: 'Oś mikrocyklu', title: 'Wybierz granicę dnia', subtitle: 'Dni odpoczynku zachowują przerwy regeneracyjne.',
       lengthDays: '{days} dni', lengthWeeks: '{days} dni · {weeks} tyg.', week: 'Tydzień {number}', range: 'Dni {start}–{end}',
       aria: 'Analizowany tydzień mikrocyklu {number}', recoveryBoundary: '{hours} h granicy regeneracji', debts: 'Aktywne długi: {count}',
       fresh: 'Pełna świeżość', rest: 'Odpoczynek',
@@ -62,7 +62,7 @@ export default {
     },
     recovery: {
       label: 'Lokalna regeneracja mięśni', debt: 'Modelowany dług regeneracyjny', bands: 'Przedziały regeneracji',
-      note: 'Kolor jest ograniczony do 72 h dla czytelności. Dymek i szczegóły zachowują rzeczywistą wartość backendu.',
+      note: 'Dla czytelności skala koloru kończy się na 72 h. Dymek i szczegóły pokazują pełną wartość modelu.',
       state: 'Stan regeneracji', strongest: 'Największe modelowane długi', showRanking: 'Pokaż ranking', current: 'Bieżący stan',
       workoutEtu: 'ETU treningu', microcycleEtu: 'ETU mikrocyklu', weeklyEtu: 'ETU / 7 dni', normalizedEtu: 'ETU / FCSA',
       workoutMru: 'MRU treningu', caveat: 'Modelowany lokalny dług wydolności/regeneracji — nie bolesność, synteza białek, uraz ani dosłowne gojenie.',
@@ -83,8 +83,8 @@ export default {
       displayed: 'Wyświetlany bodziec', projected: 'Szacowane FCSA', intentionalShare: 'Udział celowy', ofMuscle: 'ETU mięśnia',
       planDay: 'Dzień planu', savedContribution: 'Zapisany wkład', linkTitle: 'Kliknij, aby sprawdzić serie · Ctrl/Cmd+klik, aby otworzyć w Atlasie',
       ofTotal: '{value}% całości', set: 'Seria {number}', effectiveReps: '{value} efektywnych powtórzeń',
-      omitted: 'Pominięto {count} dodatkowych rekordów serii w tym widoku kompaktowym.', noMuscleData: 'Backend nie zwrócił pochodzenia ETU na poziomie serii dla tego mięśnia.',
-      jointHelp: 'Źródła ekspozycji obciążenia stawu i JRU zwrócone przez backend.', load: '{value} obciążenia', dayFallback: 'Dzień #{id}',
+      omitted: 'Pominięto {count} dodatkowych rekordów serii w tym widoku kompaktowym.', noMuscleData: 'Dla tego mięśnia nie ma rozkładu ETU na poziomie serii.',
+      jointHelp: 'Źródła ekspozycji obciążenia stawu i JRU.', load: '{value} obciążenia', dayFallback: 'Dzień #{id}',
     },
     joints: {
       label: 'Regeneracja obciążenia stawów', title: 'Modelowany koszt gotowości stawów', subtitle: 'JRU i godziny do świeżości nie oznaczają dosłownego czasu gojenia tkanek.',

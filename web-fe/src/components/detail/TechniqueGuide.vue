@@ -155,8 +155,7 @@ const empty = computed(() => !tldr.value.length && !groups.value.length && !extr
 <template>
   <section class="technique-guide panel">
     <header>
-      <div><h2>{{ $t('atlas.technique.title') }}</h2><span>{{ $t('atlas.technique.subtitle') }}</span></div>
-      <span class="chip mono">{{ $t('atlas.technique.protocol') }}</span>
+      <h2>{{ $t('atlas.technique.title') }}</h2>
     </header>
 
     <p v-if="empty" class="honest-empty">{{ $t('atlas.technique.empty') }}</p>

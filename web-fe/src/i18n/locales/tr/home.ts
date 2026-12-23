@@ -5,7 +5,7 @@ export default {
       betaBadge: 'ÖZEL BETA · SONBAHAR 2026',
       eyebrow: 'EGZERSİZ ATLASI · PLAN OLUŞTURUCU · PROGRESYON KOÇLUĞU',
       title: 'Antrenmanını anla; anlamlı bir plan oluştur.',
-      lead: 'Bir egzersizin gerçekte neyi hedeflediğini görün. Egzersizleri haftalık bir plana dönüştürün ve bu planın vücudunuza ne yaptığını anlayın.',
+      lead: 'Her egzersizin modellenmiş hedeflerini inceleyin, haftalık bir plan oluşturun ve tahmini uyaran ile toparlanma gereksinimini değerlendirin.',
       waitlist: {
         label: 'E-posta adresi',
         placeholder: "siz{'@'}ornek.com",
@@ -35,7 +35,7 @@ export default {
       advanced: {
         tag: 'DAHA DERİNE İNMEK İSTİYORUM',
         title: 'Bir süredir antrenman yapıyor ve planını gerçekten anlamak mı istiyorsun?',
-        body: 'Egzersiz varyantlarını karşılaştırın; uyaran dağılımını, eklem yükünü ve modellenmiş toparlanma borcunu analiz edin. Planınızın en uygun olup olmadığını kontrol edin.',
+        body: 'Egzersiz varyantlarını karşılaştırın; modellenmiş uyaran dağılımını, eklem yükünü ve toparlanma borcunu inceleyin.',
         link: 'Analizin nasıl çalıştığını gör',
       },
       coach: {
@@ -181,7 +181,7 @@ export default {
     },
     cta: {
       eyebrow: 'AÇIK DAVET',
-      title: 'İnsanlığın antrenmanda mükemmelliğe ulaşmasına yardımcı olun',
+      title: 'Daha iyi antrenman araçları geliştirmemize yardımcı olun',
       body: 'Agonez henüz erken aşamada. Onu antrenman, bilim, mühendislik ve ürünün kesişiminde geliştiriyoruz.',
       bodySecondary: 'Bu alanlardan birinde çalışıyor ve gerçek sorunlara, alan uzmanlığına ve eleştirel geri bildirime dayanan bir aracı birlikte oluşturmak istiyorsanız sizi arıyoruz.',
       rolesLabel: 'Tanışmak istediğimiz insanlar ve bakış açıları',

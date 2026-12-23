@@ -3,7 +3,7 @@ export default {
     labels: {
       weekdays: ['MO', 'DI', 'MI', 'DO', 'FR', 'SA', 'SO'],
       fresh: 'Erholt · 0 h', modeledDebt: '{value} h modellierte Schuld', toFresh: '{value} h bis erholt',
-      malformed: 'Fehlerhafte Engine-Daten',
+      malformed: 'Ungültige Modelldaten',
       joints: {
         acromioclavicular_joint: 'Akromioklavikulargelenk', cervical_spine: 'Halswirbelsäule', elbow_joint: 'Ellenbogengelenk',
         glenohumeral_joint: 'Glenohumeralgelenk', hip_joint: 'Hüftgelenk', lumbar_spine: 'Lendenwirbelsäule',
@@ -36,7 +36,7 @@ export default {
       label: 'Analyseaufnahme', title: 'Aufgelöster Planzustand', subtitle: 'Die Analyse untersucht eine gespeicherte Aufnahme aus Volumen × Fokusbereich.',
       revision: 'Entwurf r{revision} · v{version}', volume: 'Volumen', defaultLevel: 'Standard · Stufe {level}', modulationLater: 'Modulation später',
       basis: 'ETU-Basis', basisAria: 'ETU-Zeitbasis', fullCycle: 'Vollständiger Zyklus', perWeek: 'Pro 7 Tage', focus: 'Fokus', none: 'Keiner',
-      outOfDate: 'Veraltet', unsaved: 'Der Plan enthält ungespeicherte Änderungen.', lockMismatch: 'Die gesperrte Analyseversion weicht vom geladenen Plan ab.',
+      outOfDate: 'Veraltet', unsaved: 'Der Plan enthält ungespeicherte Änderungen.', lockMismatch: 'Die Analyse basiert auf einer anderen gespeicherten Version dieses Plans.',
       changed: 'Der gespeicherte Plan wurde nach dem Laden dieser Analyse geändert.', versionNote: 'Die angezeigten Werte basieren weiterhin auf Entwurfsversion {version}.',
       savePlan: 'PLAN speichern', reviewPlan: 'PLAN prüfen', refresh: 'Analyse aktualisieren', recoveryModel: 'Erholungsmodell',
       converged: 'Stabiler Zustand erreicht', divergent: 'Erholungsschuld divergiert', divergenceHelp: 'Wiederholte Mikrozyklen stabilisierten sich unter {version} nicht. Dies ist eine Modelldiagnose, keine physiologische Diagnose.',
@@ -46,7 +46,7 @@ export default {
       beforeWorkout: 'vor ≥1 Einheit', simulation: 'Simulation', cycles: 'ausgewertete Zyklen',
     },
     timeline: {
-      label: 'Mikrozyklus-Zeitachse', title: 'Tagesgrenze auswählen', subtitle: 'Backend-Chronologie · Ruhetage erhalten die Erholungsintervalle.',
+      label: 'Mikrozyklus-Zeitachse', title: 'Tagesgrenze auswählen', subtitle: 'Ruhetage erhalten die Erholungsintervalle.',
       lengthDays: '{days} Tage', lengthWeeks: '{days} Tage · {weeks} Wochen', week: 'Woche {number}', range: 'Tage {start}–{end}',
       aria: 'Analysierte Mikrozykluswoche {number}', recoveryBoundary: '{hours} h Erholungsgrenze', debts: '{count} aktive Schulden',
       fresh: 'Erholter Einstieg', rest: 'Ruhetag',
@@ -61,7 +61,7 @@ export default {
     },
     recovery: {
       label: 'Lokale Muskelerholung', debt: 'Modellierte Erholungsschuld', bands: 'Erholungsbereiche',
-      note: 'Die Farbe ist zur besseren Lesbarkeit bei 72 h begrenzt. Hover und Details zeigen den tatsächlichen Backend-Wert.',
+      note: 'Die Farbskala ist zur besseren Lesbarkeit bei 72 h begrenzt. Hover und Details zeigen den vollständigen Modellwert.',
       state: 'Erholungszustand', strongest: 'Stärkste modellierte Schulden', showRanking: 'Rangliste anzeigen', current: 'Aktueller Zustand',
       workoutEtu: 'Trainings-ETU', microcycleEtu: 'Mikrozyklus-ETU', weeklyEtu: 'ETU / 7 Tage', normalizedEtu: 'ETU / FCSA',
       workoutMru: 'Trainings-MRU', caveat: 'Modellierte lokale Leistungs-/Erholungsschuld – kein Maß für Muskelkater, Proteinsynthese, Verletzungen oder wörtliche Heilung.',
@@ -82,8 +82,8 @@ export default {
       displayed: 'Angezeigter Stimulus', projected: 'Projizierte FCSA', intentionalShare: 'Beabsichtigter Anteil', ofMuscle: 'der Muskel-ETU',
       planDay: 'Plantag', savedContribution: 'Gespeicherter Beitrag', linkTitle: 'Klicken, um Sätze zu prüfen · Strg/Cmd+Klick, um in Atlas zu öffnen',
       ofTotal: '{value} % der Summe', set: 'Satz {number}', effectiveReps: '{value} effektive Wiederholungen',
-      omitted: '{count} weitere Satzdatensätze sind in dieser kompakten Ansicht ausgeblendet.', noMuscleData: 'Für diesen Muskel wurde keine ETU-Herkunft auf Satzebene zurückgegeben.',
-      jointHelp: 'Vom Backend gelieferte Quellen für Gelenkbelastung und JRU.', load: '{value} Belastung', dayFallback: 'Tag Nr. {id}',
+      omitted: '{count} weitere Satzdatensätze sind in dieser kompakten Ansicht ausgeblendet.', noMuscleData: 'Für diesen Muskel ist keine ETU-Aufschlüsselung auf Satzebene verfügbar.',
+      jointHelp: 'Quellen für Gelenkbelastung und JRU.', load: '{value} Belastung', dayFallback: 'Tag Nr. {id}',
     },
     joints: {
       label: 'Erholung von Gelenkbelastung', title: 'Modellierte Kosten der Gelenkbereitschaft', subtitle: 'JRU und Stunden bis zur Erholung stellen keine wörtliche Gewebeheilungszeit dar.',

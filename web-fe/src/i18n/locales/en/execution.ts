@@ -111,7 +111,7 @@ export default {
       flags: { substituted: 'Substituted', skipped: 'Skipped', additional_set: 'Additional set', reps_below_range: 'Reps below range', reps_at_floor: 'Reps at range floor', top_of_range: 'Top of range', load_reduced: 'Load reduced', personal_record: 'Personal record' },
     },
     setup: {
-      eyebrow: 'Standing exercise setting', title: 'My setup', help: 'Machine, seat, pin and attachment settings for this exercise slot. This note stays until you change it and is shared with the mobile app.',
+      eyebrow: 'Standing exercise setting', title: 'My setup', help: 'Record machine, seat, pin, and attachment settings. The note is saved for this exercise slot and shared with the mobile app.',
       exercisePicker: 'Exercise setup notes', current: 'Current exercise', variant: 'Plan variant', label: 'Setup details', placeholder: 'e.g. Seat 6 · pin K13 · cable on the low pulley',
       updated: 'Updated {date}', neverSet: 'Not set yet', notSet: 'Add machine settings', confirmDiscard: 'Discard the unsaved setup changes?', clear: 'Clear note', saving: 'Saving…', loadCurrent: 'Load current note',
       version_conflict: 'This setup changed on another device. Load the current note before editing it again.', setup_note_too_long: 'A setup note can contain at most 2000 characters.', genericError: 'The setup note could not be saved.', unavailable: 'No setup note is available for this exercise slot.', savedToast: 'My setup saved · {exercise}',
@@ -127,7 +127,7 @@ export default {
       apply: 'Apply', selected: 'to {count} selected', selectAll: 'Select all', clearAll: 'Clear all', prescriptionComment: 'Prescription comment · for this exposure only', commentPlaceholder: 'What should the athlete focus on next time?',
       planSource: 'Set count, rep range and RIR come from plan revision r{revision}.', planOwned: 'To change them for future microcycles, edit the run plan and apply the changes.', planOwnedWeek: 'To change them for future weeks, edit the run plan and apply the changes.',
       discard: 'Discard', save: 'Save', saveNext: 'Save & next exercise', reload: 'Reload trace',
-      invalid: 'Set {set}: enter a valid load from 0 to 1000 kg with at most 2 decimals.', fix: 'Fix invalid loads before saving.', lockedHelp: 'Review the history while waiting; the backend will unlock the editor when the readiness invariant is satisfied.',
+      invalid: 'Set {set}: enter a valid load from 0 to 1000 kg with at most 2 decimals.', fix: 'Fix invalid loads before saving.', lockedHelp: 'The editor unlocks after the previous exposure is completed.',
       stale_basis: 'A newer performance exists. Reload the trace; your typed values will be kept.',
       version_conflict: 'Someone else saved this prescription. Reload to see the latest version; your values will be kept.',
       prescription_blocked: 'The prescription is blocked by a previous exposure.', session_locked: 'The session has started and its prescription is locked.',
@@ -135,7 +135,7 @@ export default {
       savedToast: 'Saved · {exercise} · MC{mc}', noLoadStep: 'The plan does not define a load step; use direct entry.',
     },
     workout: {
-      breadcrumb: 'Analysis / Workout-unit trace', title: '{workout}', subtitle: 'day {day} of each microcycle · {count} exercise slots', subtitleWeek: 'day {day} of each week · {count} exercise slots',
+      breadcrumb: 'Analysis / Workout history', title: '{workout}', subtitle: 'day {day} of each microcycle · {count} exercise slots', subtitleWeek: 'day {day} of each week · {count} exercise slots',
       help: 'Cell = top performed load · reps per set. Open a column or cell to inspect its exercise trace.', occurrence: 'Occurrence', volume: 'Volume-load', comment: 'Workout comment',
       prescribed: 'prescribed', notPerformed: 'not performed', empty: 'not prescribed yet', skipped: 'skipped', locked: 'locked', loadError: 'The workout trace could not be loaded.',
     },
@@ -153,10 +153,10 @@ export default {
       system: 'system event', user: 'logged by user', loadError: 'The timeline could not be loaded.',
     },
     loads: {
-      eyebrow: 'All-loads analysis', title: 'Are the lifts progressing together?', subtitle: 'Finalized performances only; substitutions, skips, missed and cancelled sessions leave gaps.',
+      eyebrow: 'All-loads analysis', title: 'Load progression', subtitle: 'Finalized performances only; substitutions, skips, missed and cancelled sessions leave gaps.',
       traces: 'Exercise traces · {shown} of {total} shown', primary: 'Primary lifts', all: 'All', none: 'None', metric: 'Metric', scale: 'Scale', relative: '% of first exposure', kg: 'kg',
       top_set_load: 'Top-set load', mean_set_load: 'Mean set load', volume_load: 'Volume-load', chart: 'Load progression chart',
-      noSelection: 'No exercise traces selected', noSelectionBody: 'Pick traces on the left or show all.', showAll: 'Show all traces', byUnit: 'By workout-unit', loadError: 'Load analytics could not be loaded.', gap: 'gap: {reason}',
+      noSelection: 'No exercise traces selected', noSelectionBody: 'Pick traces on the left or show all.', showAll: 'Show all traces', byUnit: 'By workout', loadError: 'Load analytics could not be loaded.', gap: 'gap: {reason}',
     },
     newRun: {
       copyNotice: "The run gets its own copy of this plan. Later edits in My Plans won't change it; adjust the run from Execution → Run plan.",

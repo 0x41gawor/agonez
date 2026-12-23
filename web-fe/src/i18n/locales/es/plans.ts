@@ -142,8 +142,8 @@ export default {
     exerciseMetadata: {
       eyebrow: 'Metadatos avanzados', title: 'Bucle de progresión y series activas', own: 'Bucle propio', shared: 'Bucle compartido',
       progressionLoop: 'Identidad de progresión', shareWith: 'Compartir progresión con una unidad de ejercicio',
-      progressionLoopHelp: 'Las unidades compartidas reutilizan un solo bucle de progresión. Las etiquetas son solo para seleccionar; se guarda un UUID estable.',
-      variableSets: 'Series de trabajo activas variables', variableSetsHelp: 'Permite que un futuro resolutor elija cuántas series de trabajo prescritas están activas.',
+      progressionLoopHelp: 'Las unidades de ejercicio compartidas avanzan por el mismo ciclo de progresión.',
+      variableSets: 'Series de trabajo activas variables', variableSetsHelp: 'Define el intervalo de series de trabajo que pueden estar activas en una sesión.',
       minimum: 'Mínimo', maximum: 'Máximo', activeSets: 'series activas', workingAvailable: '{count} series de trabajo prescritas disponibles',
     },
     export: {
