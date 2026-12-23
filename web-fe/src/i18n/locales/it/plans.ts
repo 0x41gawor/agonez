@@ -152,8 +152,8 @@ export default {
     exerciseMetadata: {
       eyebrow: 'Metadati avanzati', title: 'Ciclo di progressione e serie attive', own: 'Ciclo proprio', shared: 'Ciclo condiviso',
       progressionLoop: 'Identità della progressione', shareWith: 'Condividi la progressione con un’unità di esercizio',
-      progressionLoopHelp: 'Le unità condivise riutilizzano lo stesso ciclo di progressione. Le etichette servono solo per la selezione; viene salvato un UUID stabile.',
-      variableSets: 'Serie di lavoro attive variabili', variableSetsHelp: 'Consenti a un futuro risolutore di scegliere quante serie di lavoro prescritte sono attive.',
+      progressionLoopHelp: 'Le unità di esercizio condivise seguono lo stesso ciclo di progressione.',
+      variableSets: 'Serie di lavoro attive variabili', variableSetsHelp: 'Imposta l’intervallo di serie di lavoro che possono essere attive in una sessione.',
       minimum: 'Minimo', maximum: 'Massimo', activeSets: 'serie attive', workingAvailable: '{count} serie di lavoro prescritte disponibili',
     },
     export: {

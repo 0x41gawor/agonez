@@ -230,7 +230,7 @@ function handleExerciseLinkClick(event: MouseEvent): void {
             </summary>
             <div class="provenance-set-list">
               <div v-for="(item, index) in group.sets.slice(0, 24)" :key="`${item.set_id}:${index}`">
-                <span>{{ $t('analysis.provenance.set', { number: index + 1 }) }} <small class="mono">#{{ item.set_id }}</small></span>
+                <span>{{ $t('analysis.provenance.set', { number: index + 1 }) }}</span>
                 <strong>{{ formatNumber(scaledEtu(item.etu_contribution ?? 0), 3) }} {{ metricUnit }}</strong>
                 <em>{{ $t('analysis.provenance.effectiveReps', { value: formatNumber(item.effective_reps, 1) }) }}</em>
               </div>
@@ -269,7 +269,7 @@ function handleExerciseLinkClick(event: MouseEvent): void {
         </summary>
         <div class="provenance-set-list">
           <div v-for="(item, index) in group.sets.slice(0, 24)" :key="`${item.set_id}:${index}`">
-            <span>{{ $t('analysis.provenance.set', { number: index + 1 }) }} <small class="mono">#{{ item.set_id }}</small></span>
+            <span>{{ $t('analysis.provenance.set', { number: index + 1 }) }}</span>
             <strong>{{ $t('analysis.provenance.load', { value: formatNumber(item.joint_load_exposure, 3) }) }}</strong>
             <em>{{ formatNumber(item.jru_contribution, 3) }} JRU</em>
           </div>

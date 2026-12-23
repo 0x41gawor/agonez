@@ -3,7 +3,7 @@ export default {
     labels: {
       weekdays: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
       fresh: 'Fresh · 0 h', modeledDebt: '{value} h modeled debt', toFresh: '{value} h to fresh',
-      malformed: 'Malformed engine data',
+      malformed: 'Invalid model data',
       joints: {
         acromioclavicular_joint: 'Acromioclavicular joint', cervical_spine: 'Cervical spine', elbow_joint: 'Elbow joint',
         glenohumeral_joint: 'Glenohumeral joint', hip_joint: 'Hip joint', lumbar_spine: 'Lumbar spine',
@@ -36,7 +36,7 @@ export default {
       label: 'Analysis snapshot', title: 'Resolved plan state', subtitle: 'Analysis inspects one persisted volume × focus-area snapshot.',
       revision: 'Draft r{revision} · v{version}', volume: 'Volume', defaultLevel: 'Default · Level {level}', modulationLater: 'Modulation later',
       basis: 'ETU basis', basisAria: 'ETU time basis', fullCycle: 'Full cycle', perWeek: 'Per 7 days', focus: 'Focus', none: 'None',
-      outOfDate: 'Out of date', unsaved: 'Plan has unsaved changes.', lockMismatch: 'Analysis lock version differs from the loaded plan.',
+      outOfDate: 'Out of date', unsaved: 'Plan has unsaved changes.', lockMismatch: 'Analysis is based on another saved version of this plan.',
       changed: 'Saved plan changed after this Analysis was loaded.', versionNote: 'Displayed values remain based on saved draft version {version}.',
       savePlan: 'Save PLAN', reviewPlan: 'Review PLAN', refresh: 'Refresh Analysis', recoveryModel: 'Recovery model',
       converged: 'Steady state reached', divergent: 'Recovery debt diverges', divergenceHelp: 'Repeated microcycles did not settle under {version}. This is a model diagnostic, not a physiological diagnosis.',
@@ -46,7 +46,7 @@ export default {
       beforeWorkout: 'before ≥1 workout', simulation: 'Simulation', cycles: 'cycles evaluated',
     },
     timeline: {
-      label: 'Microcycle timeline', title: 'Select a day boundary', subtitle: 'Backend chronology · rest days preserve recovery intervals.',
+      label: 'Microcycle timeline', title: 'Select a day boundary', subtitle: 'Rest days preserve recovery intervals.',
       lengthDays: '{days} days', lengthWeeks: '{days} days · {weeks} weeks', week: 'Week {number}', range: 'Days {start}–{end}',
       aria: 'Analyzed microcycle week {number}', recoveryBoundary: '{hours} h recovery boundary', debts: '{count} active debts',
       fresh: 'Fresh entry', rest: 'Rest',
@@ -61,7 +61,7 @@ export default {
     },
     recovery: {
       label: 'Local muscle recovery', debt: 'Modeled recovery debt', bands: 'Recovery display bands',
-      note: 'Color is capped at 72 h for readability. Hover and details preserve the actual backend value.',
+      note: 'Color is capped at 72 h for readability. Hover and details show the full model value.',
       state: 'Recovery state', strongest: 'Strongest modeled debts', showRanking: 'Show ranking', current: 'Current state',
       workoutEtu: 'Workout ETU', microcycleEtu: 'Microcycle ETU', weeklyEtu: 'ETU / 7 days', normalizedEtu: 'ETU / FCSA',
       workoutMru: 'Workout MRU', caveat: 'Modeled local performance/recovery debt—not soreness, protein synthesis, injury, or literal healing.',
@@ -82,8 +82,8 @@ export default {
       displayed: 'Displayed stimulus', projected: 'Projected FCSA', intentionalShare: 'Intentional share', ofMuscle: 'of muscle ETU',
       planDay: 'Plan day', savedContribution: 'Saved contribution', linkTitle: 'Click to inspect sets · Ctrl/Cmd+click to open in Atlas',
       ofTotal: '{value}% of total', set: 'Set {number}', effectiveReps: '{value} effective reps',
-      omitted: '{count} additional set records omitted from this compact view.', noMuscleData: 'No set-level ETU provenance was returned for this muscle.',
-      jointHelp: 'Backend-returned sources for joint-load exposure and JRU.', load: '{value} load', dayFallback: 'Day #{id}',
+      omitted: '{count} additional set records omitted from this compact view.', noMuscleData: 'No set-level ETU breakdown is available for this muscle.',
+      jointHelp: 'Sources of joint-load exposure and JRU.', load: '{value} load', dayFallback: 'Day #{id}',
     },
     joints: {
       label: 'Joint load recovery', title: 'Modeled joint readiness cost', subtitle: 'JRU and hours-to-fresh do not represent literal tissue-healing time.',

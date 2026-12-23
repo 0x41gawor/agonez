@@ -100,7 +100,7 @@ describe('Home page integration', () => {
       required: '',
     })
     expect(hero.get('.home-waitlist-note').text()).toBe('No spam. Just one email when your invitation is ready.')
-    expect(closing.get('.home-final-content h2').text()).toBe('Help the humanity to obtain excellence in training')
+    expect(closing.get('.home-final-content h2').text()).toBe('Help build better training tools')
     expect(closing.findAll('.home-collaboration-body')).toHaveLength(2)
     expect(closing.findAll('.home-collaboration-roles li')).toHaveLength(8)
     expect(closing.get('.home-collaboration-roles').text()).toContain('Marketing')

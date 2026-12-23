@@ -83,7 +83,6 @@ onBeforeUnmount(() => emit('dirty', false))
   <section class="setup-note-panel" role="region" :aria-labelledby="`setup-note-title-${currentExerciseId}`" @keydown="onKeydown">
     <header>
       <div>
-        <span class="eyebrow accent">{{ $t('execution.setup.eyebrow') }}</span>
         <h2 :id="`setup-note-title-${currentExerciseId}`">{{ $t('execution.setup.title') }}</h2>
         <p>{{ $t('execution.setup.help') }}</p>
       </div>
@@ -105,7 +104,7 @@ onBeforeUnmount(() => emit('dirty', false))
 
     <form v-if="selectedNote" class="setup-note-form" @submit.prevent="save">
       <div class="setup-note-identity">
-        <span><b>{{ selectedNote.exercise.name }}</b><small class="mono">{{ selectedNote.exercise.slug }}</small></span>
+        <span><b>{{ selectedNote.exercise.name }}</b></span>
         <em>{{ $t(selectedNote.exercise_id === currentExerciseId ? 'execution.setup.current' : 'execution.setup.variant') }}</em>
       </div>
       <label :for="`setup-note-${selectedNote.exercise_id}`">{{ $t('execution.setup.label') }}</label>

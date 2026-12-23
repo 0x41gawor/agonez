@@ -95,7 +95,6 @@ const groups = computed(() => muscle.value ? [
           :image-url="muscle.image_url"
           :title="muscle.display_name"
           :subtitle="muscle.name"
-          :slug="muscle.slug"
           :chips="[$t('atlas.detail.bodyChip', { body: muscle.body_part }), $t('atlas.detail.complexChip', { complex: prettyToken(muscle.complex) }), muscle.architecture].filter(Boolean)"
           :stats="[
             { label: $t('atlas.mass'), value: formatNumber(muscle.mass_g, 0), unit: 'g' },

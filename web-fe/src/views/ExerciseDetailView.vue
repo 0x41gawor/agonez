@@ -174,7 +174,6 @@ async function saveVideo(): Promise<void> {
         :image-url="exercise.image_url"
         :title="exercise.name"
         :subtitle="exercise.name_full"
-        :slug="exercise.slug"
         :chips="[$t('atlas.detail.bodyChip', { body: exercise.body_part }), prettyToken(exercise.target_category), prettyToken(exercise.mechanics_tier), prettyToken(exercise.resistance_source), prettyToken(exercise.execution_pattern)]"
         :stats="[
           { label: $t('atlas.loadCapacity'), value: formatNumber(exercise.load_capacity, 0), unit: 'kg' },

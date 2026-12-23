@@ -298,8 +298,8 @@ export default {
     exerciseMetadata: {
       eyebrow: 'Gelişmiş meta veriler', title: 'İlerleme döngüsü ve aktif setler', own: 'Kendi döngüsü', shared: 'Paylaşılan döngü',
       progressionLoop: 'İlerleme kimliği', shareWith: 'İlerlemeyi bir egzersiz birimiyle paylaş',
-      progressionLoopHelp: 'Paylaşılan birimler aynı ilerleme döngüsünü kullanır. Etiketler yalnızca seçim içindir; kararlı bir UUID kaydedilir.',
-      variableSets: 'Değişken aktif çalışma setleri', variableSetsHelp: 'Gelecekteki bir çözümleyicinin kaç tanımlı çalışma setinin aktif olacağını seçmesine izin ver.',
+      progressionLoopHelp: 'Paylaşılan egzersiz birimleri aynı ilerleme döngüsünü izler.',
+      variableSets: 'Değişken aktif çalışma setleri', variableSetsHelp: 'Bir seansta etkin olabilecek çalışma seti aralığını belirleyin.',
       minimum: 'Minimum', maximum: 'Maksimum', activeSets: 'aktif set', workingAvailable: '{count} tanımlı çalışma seti mevcut',
     },
     export: {

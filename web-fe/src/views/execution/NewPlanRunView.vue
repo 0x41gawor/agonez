@@ -88,7 +88,7 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer) })
     <ExecutionSkeleton v-if="loading" :rows="8" />
     <ErrorState v-else-if="error && !plans.length" :title="$t('execution.newRun.loadError')" :message="error" @retry="load" />
     <template v-else>
-      <header class="new-run-header"><RouterLink :to="{ name: 'execution' }">← {{ $t('execution.newRun.back') }}</RouterLink><span class="eyebrow">{{ $t('execution.run.eyebrow') }}</span><h1>{{ $t('execution.newRun.title') }}</h1><p>{{ $t('execution.newRun.subtitle') }}</p></header>
+      <header class="new-run-header"><RouterLink :to="{ name: 'execution' }">← {{ $t('execution.newRun.back') }}</RouterLink><span class="eyebrow">{{ $t('execution.run.eyebrow') }}</span><h1>{{ $t('execution.newRun.title') }}</h1></header>
       <section v-if="!plans.length" class="inline-state panel"><h2>{{ $t('execution.newRun.noPlans') }}</h2><RouterLink class="button primary" to="/plans">{{ $t('app.myPlans') }}</RouterLink></section>
       <div v-else class="new-run-grid">
         <form class="panel new-run-form" @submit.prevent="create">

@@ -61,7 +61,6 @@ const sourceEtuFactor = computed(() =>
       <div>
         <span class="section-label">{{ $t('analysis.muscleSummary.label') }}</span>
         <h2>{{ $t(etuBasis === 'WEEKLY' ? 'analysis.muscleSummary.weeklyTitle' : 'analysis.muscleSummary.cycleTitle') }}</h2>
-        <p>{{ $t('analysis.muscleSummary.subtitle') }}</p>
       </div>
       <div class="summary-controls">
         <div class="metric-switch" :aria-label="$t('analysis.muscleSummary.metricAria')">

@@ -152,8 +152,8 @@ export default {
     exerciseMetadata: {
       eyebrow: 'Metadane zaawansowane', title: 'Pętla progresji i aktywne serie', own: 'Własna pętla', shared: 'Wspólna pętla',
       progressionLoop: 'Tożsamość progresji', shareWith: 'Współdziel progresję z jednostką ćwiczenia',
-      progressionLoopHelp: 'Współdzielone jednostki korzystają z jednej pętli progresji. Etykiety służą tylko do wyboru; zapisywany jest stabilny UUID.',
-      variableSets: 'Zmienna liczba aktywnych serii roboczych', variableSetsHelp: 'Pozwól przyszłemu resolverowi wybrać liczbę aktywnych spośród zapisanych serii roboczych.',
+      progressionLoopHelp: 'Współdzielone jednostki ćwiczeń przechodzą przez tę samą pętlę progresji.',
+      variableSets: 'Zmienna liczba aktywnych serii roboczych', variableSetsHelp: 'Ustaw zakres serii roboczych, które mogą być aktywne w danej sesji.',
       minimum: 'Minimum', maximum: 'Maksimum', activeSets: 'aktywnych serii', workingAvailable: 'Dostępne serie robocze: {count}',
     },
     export: {

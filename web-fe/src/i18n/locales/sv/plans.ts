@@ -152,8 +152,8 @@ export default {
     exerciseMetadata: {
       eyebrow: 'Avancerad metadata', title: 'Progressionsslinga och aktiva set', own: 'Egen slinga', shared: 'Delad slinga',
       progressionLoop: 'Progressionsidentitet', shareWith: 'Dela progression med en övningsenhet',
-      progressionLoopHelp: 'Delade enheter använder samma progressionsslinga. Etiketterna används bara för val; ett stabilt UUID sparas.',
-      variableSets: 'Variabelt antal aktiva arbetsset', variableSetsHelp: 'Låt en framtida resolver välja hur många föreskrivna arbetsset som är aktiva.',
+      progressionLoopHelp: 'Delade övningsenheter följer samma progressionsslinga.',
+      variableSets: 'Variabelt antal aktiva arbetsset', variableSetsHelp: 'Ange intervallet av arbetsset som kan vara aktiva i ett pass.',
       minimum: 'Minimum', maximum: 'Maximum', activeSets: 'aktiva set', workingAvailable: '{count} föreskrivna arbetsset tillgängliga',
     },
     export: {

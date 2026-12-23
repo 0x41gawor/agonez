@@ -111,7 +111,7 @@ describe('PlanCreator Analysis tab integration', () => {
     await flushPromises()
     expect(plansApi.saveDraft).toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('Out of date')
-    expect(wrapper.text()).toContain('Analysis lock version differs from the loaded plan')
+    expect(wrapper.text()).toContain('Analysis is based on another saved version of this plan')
   })
 
   it('exports the saved basic resolution from the PLAN toolbar', async () => {

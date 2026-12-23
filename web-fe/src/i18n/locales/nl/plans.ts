@@ -152,8 +152,8 @@ export default {
     exerciseMetadata: {
       eyebrow: 'Geavanceerde metadata', title: 'Progressielus en actieve sets', own: 'Eigen lus', shared: 'Gedeelde lus',
       progressionLoop: 'Progressie-identiteit', shareWith: 'Progressie delen met een oefeningseenheid',
-      progressionLoopHelp: 'Gedeelde eenheden gebruiken dezelfde progressielus. Labels zijn alleen voor selectie; een stabiele UUID wordt opgeslagen.',
-      variableSets: 'Variabel aantal actieve werksets', variableSetsHelp: 'Laat een toekomstige resolver kiezen hoeveel voorgeschreven werksets actief zijn.',
+      progressionLoopHelp: 'Gedeelde oefeningseenheden volgen dezelfde progressielus.',
+      variableSets: 'Variabel aantal actieve werksets', variableSetsHelp: 'Stel het bereik in van werksets die in een sessie actief kunnen zijn.',
       minimum: 'Minimum', maximum: 'Maximum', activeSets: 'actieve sets', workingAvailable: '{count} voorgeschreven werksets beschikbaar',
     },
     export: {

@@ -95,9 +95,7 @@ watch(
       <div>
         <span class="section-label">{{ $t('analysis.workout.label') }}</span>
         <h2>{{ day.workout?.name || day.day_name }}</h2>
-        <p>
-          {{ $t(day.workout ? 'analysis.workout.workoutHelp' : 'analysis.workout.restHelp') }}
-        </p>
+        <p v-if="!day.workout">{{ $t('analysis.workout.restHelp') }}</p>
       </div>
     </header>
 

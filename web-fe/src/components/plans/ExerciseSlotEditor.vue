@@ -235,7 +235,6 @@ function moveFallback(fallbackIndex: number, direction: -1 | 1): void {
           <div class="initial-step-content">
             <div class="initial-step-heading">
               <strong>{{ $t('plans.slot.chooseExercise') }}</strong>
-              <small>{{ $t('plans.slot.chooseExerciseHelp') }}</small>
             </div>
             <ExerciseSelector
               :model-value="pendingExerciseSlug"

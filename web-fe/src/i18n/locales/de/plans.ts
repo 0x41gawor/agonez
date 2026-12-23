@@ -141,8 +141,8 @@ export default {
     exerciseMetadata: {
       eyebrow: 'Erweiterte Metadaten', title: 'Progressionsschleife und aktive Sätze', own: 'Eigene Schleife', shared: 'Gemeinsame Schleife',
       progressionLoop: 'Progressionsidentität', shareWith: 'Progression mit einer Übungseinheit teilen',
-      progressionLoopHelp: 'Geteilte Einheiten verwenden dieselbe Progressionsschleife. Bezeichnungen dienen nur der Auswahl; gespeichert wird eine stabile UUID.',
-      variableSets: 'Variable aktive Arbeitssätze', variableSetsHelp: 'Erlaubt einem zukünftigen Resolver auszuwählen, wie viele vorgeschriebene Arbeitssätze aktiv sind.',
+      progressionLoopHelp: 'Geteilte Übungseinheiten durchlaufen dieselbe Progressionsschleife.',
+      variableSets: 'Variable aktive Arbeitssätze', variableSetsHelp: 'Lege den Bereich der Arbeitssätze fest, die in einer Einheit aktiv sein können.',
       minimum: 'Minimum', maximum: 'Maximum', activeSets: 'aktive Sätze', workingAvailable: '{count} vorgeschriebene Arbeitssätze verfügbar',
     },
     export: {

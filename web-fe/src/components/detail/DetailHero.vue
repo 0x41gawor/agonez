@@ -5,7 +5,6 @@ defineProps<{
   imageUrl: string | null
   title: string
   subtitle: string
-  slug: string
   chips: string[]
   stats: Array<{ label: string; value: string; unit?: string }>
 }>()
@@ -15,7 +14,7 @@ defineProps<{
   <header class="detail-hero panel">
     <MediaImage :src="imageUrl" :alt="title" :label="$t('common.visualUnavailable')" loading="eager" />
     <div class="detail-identity">
-      <div class="detail-title-row"><h1>{{ title }}</h1><span class="chip mono">{{ slug }}</span></div>
+      <div class="detail-title-row"><h1>{{ title }}</h1></div>
       <p>{{ subtitle }}</p>
       <div class="detail-chips"><span v-for="chip in chips" :key="chip" class="chip">{{ chip }}</span></div>
       <div class="hero-stats">

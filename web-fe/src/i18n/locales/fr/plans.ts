@@ -144,8 +144,8 @@ export default {
     exerciseMetadata: {
       eyebrow: 'Métadonnées avancées', title: 'Boucle de progression et séries actives', own: 'Boucle propre', shared: 'Boucle partagée',
       progressionLoop: 'Identité de progression', shareWith: "Partager la progression avec une unité d’exercice",
-      progressionLoopHelp: "Les unités partagées réutilisent une même boucle de progression. Les libellés servent uniquement à la sélection ; un UUID stable est enregistré.",
-      variableSets: 'Nombre variable de séries de travail actives', variableSetsHelp: 'Autoriser un futur résolveur à choisir combien de séries de travail prescrites sont actives.',
+      progressionLoopHelp: "Les unités d’exercice partagées suivent la même boucle de progression.",
+      variableSets: 'Nombre variable de séries de travail actives', variableSetsHelp: 'Définissez la plage de séries de travail pouvant être actives pendant une séance.',
       minimum: 'Minimum', maximum: 'Maximum', activeSets: 'séries actives', workingAvailable: '{count} séries de travail prescrites disponibles',
     },
     export: {
